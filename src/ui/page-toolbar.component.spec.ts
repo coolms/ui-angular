@@ -317,14 +317,18 @@ describe('PageToolbarComponent bar rendering', () => {
         expect(actions).toEqual([]);
     });
 
-    it('renders labels by default and suppresses them when the host asks for icons only', () => {
-        // The label stays on the NODE either way -- the same node shows its text
-        // in a context menu; only this surface declines to draw it.
+    it('draws every action\'s label: one rule for every row, icons only at rest no longer', () => {
         const nodes = [barNode('/rename', { action: 'rename', label: 'Rename' })];
 
         expect(barFor(nodes).labels).toEqual(['Rename']);
-        expect(barFor(nodes, {}, true).labels).toEqual([]);
-        expect(barFor(nodes, {}, true).actions[0].label).toBe('Rename');
+        expect(barFor(nodes, {}, true).labels).withContext('iconsOnly no longer hides a row action\'s label').toEqual(['Rename']);
+    });
+
+    it('shows a node\'s title where it declares no short label', () => {
+        const { actions, labels } = barFor([barNode('/reload', { action: 'reload', icon: 'arrow-clockwise' })]);
+
+        expect(actions[0].label).toBe('Title for /reload');
+        expect(labels).toEqual(['Title for /reload']);
     });
 });
 
@@ -390,7 +394,7 @@ describe('PageToolbarComponent capability state', () => {
         expect(action.disabled).toBe(false);
         expect(action.locked).toBe(true);
         const button = host.querySelector('.toolbar-btn') as HTMLButtonElement;
-        expect(button.title).toBe('Title for /chmod \u2014 needs an elevated session');
+        expect(button.title).toBe('Title for /chmod: needs an elevated session');
         expect(button.disabled).toBe(false);
         expect(button.classList).toContain('toolbar-btn--locked');
         expect(button.querySelector('.toolbar-btn__lock')).not.toBeNull();
@@ -400,14 +404,14 @@ describe('PageToolbarComponent capability state', () => {
         expect(button.textContent?.replace(/\s+/g, ' ').trim()).toBe('Permissions (needs an elevated session)');
     });
 
-    it('names an icon-only locked action in its screen-reader text, which is then the button\'s only text', () => {
-        // The VFS bar draws icons only: with no label drawn the phrase is the button's whole name, so it must
-        // carry which action this is, not only that it is locked.
+    it('a locked action keeps its label and reason in its text, whatever the host asked of its icons', () => {
+        // One rule for every row: the label is drawn (and, as an icon alone, kept for a screen reader), so the
+        // phrase after it is the reason alone.
         const { host } = rendered({ _capabilities: { 'vfs.node.chmod': 'elevate' } }, true);
         const button = host.querySelector('.toolbar-btn') as HTMLButtonElement;
 
-        expect(button.textContent?.replace(/\s+/g, ' ').trim()).toBe('Title for /chmod (needs an elevated session)');
-        expect(button.title).toBe('Title for /chmod \u2014 needs an elevated session');
+        expect(button.textContent?.replace(/\s+/g, ' ').trim()).toBe('Permissions (needs an elevated session)');
+        expect(button.title).toBe('Title for /chmod: needs an elevated session');
     });
 
     it('says on a denied action how many of the selection refuse it: in its title, and to a screen reader', () => {
@@ -419,7 +423,7 @@ describe('PageToolbarComponent capability state', () => {
 
         expect(action.refusal).toBe('not allowed for 2 of 3 selected items');
         expect(button.disabled).toBe(true);
-        expect(button.title).toBe('Title for /chmod \u2014 not allowed for 2 of 3 selected items');
+        expect(button.title).toBe('Title for /chmod: not allowed for 2 of 3 selected items');
         expect(button.querySelector('.toolbar-btn__lock')).toBeNull();
         expect(button.textContent?.replace(/\s+/g, ' ').trim()).toBe('Permissions (not allowed for 2 of 3 selected items)');
     });
@@ -511,3 +515,79 @@ describe('PageToolbarComponent: a menu button (New)', () => {
         expect(Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.toolbar-btn')).length).toBe(1);
     });
 });
+
+/** One rule for every row of actions: the row gives way in the header's steps, and More never holds one action. */
+describe('PageToolbarComponent giving way', () => {
+    const nodes = [
+        barNode('/upload', { action: 'upload', icon: 'upload', label: 'Upload', primary: true }),
+        barNode('/new-folder', { action: 'new-folder', icon: 'folder-plus', label: 'New folder' }),
+        barNode('/rename', { action: 'rename', icon: 'pencil', label: 'Rename' }),
+        barNode('/delete', { action: 'delete', icon: 'trash', label: 'Delete', danger: true }),
+    ];
+    const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+
+    async function bar(): Promise<{ host: HTMLElement; width: (px: number) => Promise<void> }> {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [PageToolbarComponent],
+            providers: [
+                { provide: HttpClient, useValue: {} },
+                { provide: Router, useValue: {} },
+                { provide: ErrorHandlerService, useValue: {} },
+                { provide: Store, useValue: { selectSnapshot: () => ({ navi: { graphBySlug: '/api/v1/navi/graph/{slug}' } }) } },
+            ],
+        });
+        spyOn(TestBed.inject(NaviGraphService), 'loadTree').and.returnValue(of(nodes));
+        const fixture = TestBed.createComponent(PageToolbarComponent);
+        fixture.componentRef.setInput('treeSlug', 'navi.toolbar.test');
+        const host = fixture.nativeElement as HTMLElement;
+        host.style.display = 'block';
+        document.body.appendChild(host);
+        fixture.detectChanges();
+        await document.fonts.ready;
+        const width = async (px: number): Promise<void> => {
+            host.style.width = px + 'px';
+            await frame();
+            fixture.detectChanges();
+            await frame();
+            fixture.detectChanges();
+        };
+        await width(1200);
+        return { host, width };
+    }
+    const drawn = (e: Element | null): boolean => e !== null && e.getBoundingClientRect().width > 2;
+    const labelOf = (host: HTMLElement, id: string): boolean => drawn(host.querySelector('[data-action-id="' + id + '"] .toolbar-btn__label'));
+    const button = (host: HTMLElement, id: string): Element | null => host.querySelector('[data-action-id="' + id + '"]');
+
+    afterEach(() => TestBed.inject(ContextMenuService).close());
+
+    it("every label while they fit; then the labels one by one, the last declared first; then the primary's; then two into More", async () => {
+        const { host, width } = await bar();
+        expect(['upload', 'new-folder', 'rename', 'delete'].every((id) => labelOf(host, id))).withContext('all labels at 1200').toBeTrue();
+        expect(drawn(host.querySelector('[data-action="more"]'))).toBeFalse();
+        const seen: string[] = [];
+        for (let w = 1200; w > 60; w -= 8) {
+            await width(w);
+            const state = ['new-folder', 'rename', 'delete'].map((id) => !drawn(button(host, id)) ? 'm' : labelOf(host, id) ? 'L' : 'i').join('')
+                + (labelOf(host, 'upload') ? 'P' : drawn(button(host, 'upload')) ? 'p' : '-');
+            if (seen[seen.length - 1] !== state) seen.push(state);
+            const more = drawn(host.querySelector('[data-action="more"]'));
+            const inMore = state.split('').filter((c) => c === 'm' || c === '-').length;
+            expect(inMore === 0 || inMore >= 2).withContext('never one alone in More, at ' + w + ': ' + state).toBeTrue();
+            expect(more).withContext('More drawn only with two or more, at ' + w).toBe(inMore >= 2);
+        }
+        expect(seen.slice(0, 5)).toEqual(['LLLP', 'LLiP', 'LiiP', 'iiiP', 'iiip']);
+        expect(seen).toContain('immp');
+        host.remove();
+    }, 30000);
+
+    it('More lists the primary first, then the actions that went in their giving-way order', async () => {
+        const { host, width } = await bar();
+        for (let w = 1200; w > 40 && drawn(button(host, 'upload')); w -= 8) await width(w);
+        (host.querySelector('[data-action="more"]') as HTMLElement).click();
+        const items = TestBed.inject(ContextMenuService).menu()!.items.map((i) => i.id);
+        expect(items).toEqual(['upload', 'delete', 'rename', 'new-folder']);
+        host.remove();
+    }, 30000);
+});
+

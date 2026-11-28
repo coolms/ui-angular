@@ -277,8 +277,9 @@ let nextId = 0;
             white-space: nowrap;
         }
         .cms-pane-toolbar__measure .cms-pane-toolbar__actions { display: inline-flex; width: max-content; }
-        /* Below breakpoint-desktop each action is a touch target, in the same row height. */
-        @media (max-width: 1199.98px) {
+        /* Where the pointer is coarse (a touch screen), at any width, each action is a touch target, in the same row
+           height; a mouse keeps the desktop size in a narrow window too, so the row gives way the same at every width. */
+        @media (pointer: coarse) {
             .cms-pane-toolbar { padding-block: var(--cms-space-1, 4px); }
             .cms-pane-toolbar__action,
             .cms-pane-toolbar__more {

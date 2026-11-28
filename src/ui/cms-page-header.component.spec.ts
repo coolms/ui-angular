@@ -16,6 +16,7 @@ import type { ToolbarAction } from './page-toolbar.component';
     template: `
         <div style="width: 1200px">
             <cms-page-header title="Chat" icon="chat-dots" [subtitle]="subtitle()" [actions]="actions()"
+                             [backLabel]="backLabel()" (back)="backs = backs + 1"
                              (actionClick)="chosen.push($event)">
                 <span header-meta data-test="meta">draft</span>
                 <span header-actions data-test="status">Online</span>
@@ -27,6 +28,8 @@ import type { ToolbarAction } from './page-toolbar.component';
 })
 class HostComponent {
     readonly subtitle = signal('');
+    readonly backLabel = signal('');
+    backs = 0;
     readonly actions = signal<ToolbarAction[]>([
         { id: 'import', icon: 'upload', label: 'Import', disabled: true, refusal: 'An import is running.' },
         { id: 'new-chat', icon: 'plus-lg', label: 'New chat', primary: true },
@@ -86,29 +89,40 @@ describe('CmsPageHeaderComponent', () => {
         expect(band.getBoundingClientRect().right - actions.getBoundingClientRect().right).toBeCloseTo(20, 0);
     });
 
-    it('the actions are the projected status, then the one primary filled, then More with the others', () => {
+    it('the actions are the projected status, then the others as buttons, then the one primary filled; no More while they fit', () => {
         const actions = q('.page-header__actions');
-        const order = [...actions.querySelectorAll('[data-test="status"], [data-action]')]
-            .map((n) => n.getAttribute('data-test') ?? n.getAttribute('data-action'));
-        expect(order).toEqual(['status', 'primary', 'more']);
+        const drawn = (n: Element): boolean => n.getClientRects().length > 0;
+        const order = [...actions.querySelectorAll('[data-test="status"], [data-action]')].filter(drawn)
+            .map((n) => n.getAttribute('data-test') ?? n.getAttribute('data-action-id') ?? n.getAttribute('data-action'));
+        expect(order).toEqual(['status', 'import', 'settings', 'new-chat']);
         const primary = q<HTMLButtonElement>('[data-action="primary"]');
         expect(primary.classList).toContain('cms-btn-primary');
         expect(primary.textContent!.trim()).toBe('New chat');
-        expect(actions.querySelectorAll('.cms-btn').length).withContext('one button drawn as a button').toBe(1);
+        expect(actions.querySelectorAll('.cms-btn-primary').length).withContext('one filled button').toBe(1);
     });
 
-    it('the primary emits its id; More lists the others in order, a disabled one kept with its reason', async () => {
+    it('each action emits its id; a disabled one stays, its reason its tooltip, and emits nothing', () => {
         q('[data-action="primary"]').click();
-        expect(f.componentInstance.chosen).toEqual(['new-chat']);
-        q('[data-action="more"]').click();
-        f.detectChanges();
-        const menu = TestBed.inject(ContextMenuService).menu()!;
-        expect(menu.items.map((i) => i.label)).toEqual(['Import', 'Settings']);
-        expect(menu.items[0].disabled).toBeTrue();
-        expect(menu.items[0].refusal).toBe('An import is running.');
-        menu.onAction('settings');
-        await Promise.resolve();
+        q('[data-action-id="settings"]').click();
+        const imp = q<HTMLButtonElement>('[data-action-id="import"]');
+        expect(imp.getAttribute('aria-disabled')).toBe('true');
+        expect(imp.title).toBe('An import is running.');
+        imp.click();
         expect(f.componentInstance.chosen).toEqual(['new-chat', 'settings']);
+    });
+
+    it('a way back is drawn before the title, never in the row of actions, named by its label, and says it was chosen', () => {
+        expect(el().querySelector('[data-part="back"]')).withContext('none without a label').toBeNull();
+        f.componentInstance.backLabel.set('Back to chats');
+        f.detectChanges();
+        const back = q<HTMLButtonElement>('[data-part="back"]');
+        expect(back.getAttribute('aria-label')).toBe('Back to chats');
+        expect(back.title).toBe('Back to chats');
+        expect(q('.page-header__actions').contains(back)).withContext('not one of the actions').toBeFalse();
+        expect(back.compareDocumentPosition(q('[data-section-title]')) & Node.DOCUMENT_POSITION_FOLLOWING).withContext('before the title').toBeTruthy();
+        back.click();
+        expect(f.componentInstance.backs).toBe(1);
+        expect(f.componentInstance.chosen).withContext('no action emitted').toEqual([]);
     });
 
     it('no primary and no More without actions; the band stays', () => {

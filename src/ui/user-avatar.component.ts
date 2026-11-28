@@ -5,13 +5,13 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <span class="uav" [style.width.px]="px" [style.height.px]="px">
+        <span class="uav" role="img" [attr.aria-label]="accessibleName" [style.width.px]="px" [style.height.px]="px">
             @if (user?.avatarUrl) {
-                <img [src]="user!.avatarUrl" alt="Avatar"
+                <img [src]="user!.avatarUrl" alt=""
                      [style.width.px]="px" [style.height.px]="px"
                      style="border-radius:50%; object-fit:cover; display:block" />
             } @else {
-                <div [style.width.px]="px" [style.height.px]="px"
+                <div aria-hidden="true" [style.width.px]="px" [style.height.px]="px"
                      [style.background]="user?.avatarColor || 'var(--cms-text-muted)'"
                      [style.fontSize]="fontSize"
                      style="border-radius:50%; display:flex; align-items:center; justify-content:center;
@@ -20,7 +20,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
                 </div>
             }
             @if (dotColor) {
-                <span class="uav__dot"
+                <span class="uav__dot" aria-hidden="true"
                       [style.width.px]="dotPx" [style.height.px]="dotPx"
                       [style.background]="dotColor"
                       [title]="status"></span>
@@ -47,6 +47,12 @@ export class UserAvatarComponent {
 
     @Input() size: 'sm' | 'md' | 'lg' = 'md';
 
+    /**
+     * The host's words for a person with no name to show (none given, or one the viewer may not read), the same
+     * label its lists use: the accessible name when the name is blank. "?" when left out. The avatar still shows "?".
+     */
+    @Input() unnamedLabel?: string | null;
+
  /** Self-set presence status (online/away/busy/offline) -> colored dot,. */
     @Input() status?: string | null;
 
@@ -68,6 +74,13 @@ export class UserAvatarComponent {
     get initial(): string {
         const letter = (this.user?.firstName ?? '').match(/[\p{L}\p{N}]/u);
         return letter ? letter[0].toUpperCase() : '?';
+    }
+
+    /** What a screen reader says: the name, or the host's label for no name, then the presence when it shows. */
+    get accessibleName(): string {
+        const name = (this.user?.firstName ?? '').trim();
+        const named = name !== '' ? name : ((this.unnamedLabel ?? '').trim() || '?');
+        return this.dotColor !== null ? `${named}, ${this.status}` : named;
     }
 
     /** Dot color for the current status, or null when unset/unknown (no dot). */
