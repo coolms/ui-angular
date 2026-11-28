@@ -48,7 +48,7 @@ interface BreadcrumbResponseDto {
  *
  * Optional click-to-edit input mode (gated by the `editable` input):
  * clicking the empty space after the segments swaps the breadcrumb for
- * a monospace text input pre-filled with the current path. Enter
+ * a monospace text input pre-filled with the current path (the breadcrumb itself is ordinary UI text). Enter
  * submits (emits `navigate`); Escape or any click outside cancels.
  *
  * Right-side controls (search, view-mode buttons, ...) are
@@ -138,7 +138,6 @@ interface BreadcrumbResponseDto {
             align-items: center;
             gap: 8px;
             min-height: 14px;
-            font-family: var(--cms-font-mono, monospace);
         }
 
         .explorer-toolbar-row__path {
@@ -266,6 +265,8 @@ interface BreadcrumbResponseDto {
             flex: 1 1 auto;
             min-width: 0;
             font: inherit;
+            /* A path being typed, letter by letter: the one place here set in the monospace face. */
+            font-family: var(--cms-font-mono, monospace);
             font-size: .8125rem;
             padding: 4px 8px;
             border: 1px solid var(--cms-accent);
