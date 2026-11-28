@@ -11,7 +11,7 @@ import { ToolbarAction } from './page-toolbar.component';
 import { CmsSectionActionsComponent, type SectionHeadAction, type SectionHeadPrimary } from './section-head/cms-section-actions.component';
 import { SectionRowFit } from './section-head/section-fit';
 
-/** A page's actions as the section head takes them: the first primary one shown, every other one under More; a title node none. */
+/** A page's actions as the section head takes them: the first primary one, and every other one in the tree's order; a title node none. */
 export function sectionActionsOf(actions: readonly ToolbarAction[]): { primary: SectionHeadPrimary | null; more: SectionHeadAction[] } {
     // A tree's title node (meta.action title) names the section; it is not an action.
     const drawn = actions.filter((a) => !a.hidden && !a.divider && a.id !== 'title');
@@ -24,6 +24,7 @@ export function sectionActionsOf(actions: readonly ToolbarAction[]): { primary: 
         disabled: a.disabled ?? false,
         ...(a.disabled && a.refusal ? { reason: a.refusal } : {}),
         locked: a.locked ?? false,
+        ...(a.overflow === undefined ? {} : { overflow: a.overflow }),
     });
 
     return { primary: first === null ? null : as(first), more: drawn.filter((a) => a !== first).map(as) };
@@ -31,8 +32,9 @@ export function sectionActionsOf(actions: readonly ToolbarAction[]): { primary: 
 
 /**
  * A page's header: a full-width band with the icon and title (and an optional subtitle, the section header's
- * description) on the left, and on the right the page's projected status controls, its one primary action (filled) and
- * More holding its other actions. One line at every width, by the section header's rule (section-fit); the projected
+ * description) on the left, and on the right the page's projected status controls, its other actions as buttons, its
+ * one primary action (filled) and More once actions give way. One line at every width, by the section header's rule
+ * (section-fit, cms-section-actions); the projected
  * meta and controls keep their size.
  */
 @Component({
@@ -45,6 +47,13 @@ export function sectionActionsOf(actions: readonly ToolbarAction[]): { primary: 
         <div class="page-header" [class.page-header--with-subtitle]="!!subtitle()" data-section-row data-fit="0">
             <div class="page-header__main">
                 <div class="page-header__title">
+                    <!-- The way back is navigation, not an action: before the title, never in the row of actions. -->
+                    @if (backLabel()) {
+                        <button type="button" class="page-header__back" data-part="back"
+                                [attr.aria-label]="backLabel()" [attr.title]="backLabel()" (click)="back.emit()">
+                            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                        </button>
+                    }
                     @if (icon()) {
                         <i class="bi" [ngClass]="'bi-' + icon()" aria-hidden="true"></i>
                     }
@@ -60,13 +69,35 @@ export function sectionActionsOf(actions: readonly ToolbarAction[]): { primary: 
             <div class="page-header__actions">
                 <!-- Status controls (an online pill, a save button of the page's own), before the actions. -->
                 <ng-content select="[header-actions]" />
-                <cms-section-actions [primary]="split().primary" [more]="split().more" [moreLabel]="moreLabel()"
+                <cms-section-actions [primary]="split().primary" [secondary]="split().more" [toolbarLabel]="title()" [moreLabel]="moreLabel()"
                                      (action)="actionClick.emit($event)" />
             </div>
         </div>
     `,
     styles: [`
         :host { display: block; }
+
+        .page-header__back {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: none;
+            width: 32px;
+            height: 32px;
+            margin-inline-end: var(--cms-space-1, 4px);
+            padding: 0;
+            border: 0;
+            border-radius: var(--cms-radius-sm, 4px);
+            background: transparent;
+            color: var(--cms-text-muted);
+            cursor: pointer;
+        }
+        /* A touch target where the pointer is coarse, whatever the width. */
+        @media (pointer: coarse) {
+            .page-header__back { width: var(--cms-touch-target-min, 44px); height: var(--cms-touch-target-min, 44px); }
+        }
+        .page-header__back:hover { background: var(--cms-surface-hover); color: var(--cms-text); }
+        .page-header__back:focus-visible { outline: 2px solid var(--cms-focus-ring); outline-offset: 2px; }
 
         .page-header {
             position: relative;
@@ -167,7 +198,11 @@ export class CmsPageHeaderComponent {
     readonly actions     = input<ToolbarAction[]>([]);
     /** More's accessible name and tooltip, from the host's catalogue. */
     readonly moreLabel   = input<string>('More actions');
+    /** Where the page goes back to, said as its accessible name and tooltip ("Back to leads"); empty, no way back drawn. */
+    readonly backLabel   = input<string>('');
     readonly actionClick = output<string>();
+    /** The way back was chosen. */
+    readonly back        = output<void>();
 
     protected readonly fit = inject(SectionRowFit);
     protected readonly split = computed(() => sectionActionsOf(this.actions()));

@@ -7,7 +7,7 @@ export type { SectionHeadAction, SectionHeadPrimary } from './cms-section-action
 /**
  * The components contract's section-header, in this kit cms-section-head (cms-section-header is the group heading):
  * the head of a section from tablet width up. Row 1: the declared title, its description, then the primary action
- * and More (the section's other actions) at the end, on one line at every width (section-fit). Row 2: the section's context, projected
+ * with the section's other actions (buttons, More once they give way) at the end, on one line at every width (section-fit). Row 2: the section's context, projected
  * through [section-context], drawn only when something is projected. No divider lines. fullWidth spans a one-column
  * page. Below tablet width the host draws the screen shell instead.
  */
@@ -30,7 +30,7 @@ export type { SectionHeadAction, SectionHeadPrimary } from './cms-section-action
                 }
                 <div class="cms-section-head__actions">
                     <ng-content select="[section-actions]" />
-                    <cms-section-actions [primary]="primary()" [more]="more()" [moreLabel]="moreLabel()"
+                    <cms-section-actions [primary]="primary()" [secondary]="secondary() ?? more()" [toolbarLabel]="title()" [moreLabel]="moreLabel()"
                                          (action)="action.emit($event)" />
                 </div>
             </div>
@@ -94,6 +94,9 @@ export class CmsSectionHeadComponent {
     readonly icon = input<string>('');
     readonly primary = input<SectionHeadPrimary | null>(null);
     /** The section's other declared actions, in the tree's order. */
+    /** The section's other declared actions, in the tree's order: buttons while they fit, then in More. */
+    readonly secondary = input<SectionHeadAction[] | null>(null);
+    /** The former name of `secondary`, read when `secondary` is not given; kept for one release. */
     readonly more = input<SectionHeadAction[]>([]);
     /** More's accessible name and tooltip, from the host's catalogue. */
     readonly moreLabel = input<string>('More actions');

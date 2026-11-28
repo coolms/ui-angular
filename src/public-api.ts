@@ -19,6 +19,9 @@ export * from './ui/cms-detail-footer.component';
 export * from './ui/cms-list-page.component';
 export * from './ui/cms-page-header.component';
 export * from './ui/section-head/cms-section-head.component';
+// A row's giving-way plans, for a host's tests against the contract's shared fixture.
+export { givingWayUnits } from './ui/section-head/cms-section-actions.component';
+export { sectionPlans, firstFit, menuCount, type SectionPlan, type SectionShape } from './ui/section-head/section-fit';
 export * from './ui/cms-section-header.component';
 export * from './ui/filter-menu/cms-filter-menu.component';
 export * from './ui/code-editor/code-editor.component';

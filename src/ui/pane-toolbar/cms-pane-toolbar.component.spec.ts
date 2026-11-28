@@ -596,6 +596,29 @@ describe('CmsPaneToolbarComponent', () => {
         expect(paneToolbarLayout(3 * 36 + 2 * 4, row, w)).toEqual({ labelsHidden: true, bare: ['b', 'c', 'a'], overflowed: ['m', 'b', 'c'] });
     });
 
+    it('takes the touch size from a coarse pointer, never from the width: a mouse at 700px keeps the desktop size', async () => {
+        // The case this browser can draw: its own pointer, in a narrow row.
+        await at(700);
+        const coarse = matchMedia('(pointer: coarse)').matches;
+        const drawn = actions()[0].getBoundingClientRect().height;
+        if (coarse) {
+            expect(drawn).withContext('a coarse pointer: a touch target').toBeGreaterThanOrEqual(43.5);
+        } else {
+            expect(drawn).withContext('a fine pointer at 700px: the desktop size').toBeLessThan(43.5);
+        }
+        // The other case, from the rules the browser holds: the touch size is declared under a coarse pointer, and
+        // under no width.
+        const media: CSSMediaRule[] = [];
+        for (const sheet of Array.from(document.styleSheets)) {
+            let rules: CSSRuleList;
+            try { rules = sheet.cssRules; } catch { continue; }
+            for (const r of Array.from(rules)) if (r instanceof CSSMediaRule && r.cssText.includes('cms-pane-toolbar__action')) media.push(r);
+        }
+        const touching = media.filter((r) => r.cssText.includes('touch-target-min'));
+        expect(touching.length).withContext('a touch rule for the row is loaded').toBeGreaterThan(0);
+        expect(touching.map((r) => r.conditionText)).withContext('each under a coarse pointer, none under a width').toEqual(touching.map(() => '(pointer: coarse)'));
+    });
+
     it('puts data-action on the drawn controls only, never on the measuring copies', async () => {
         await atNarrowest();
         const all = Array.from(root().querySelectorAll('[data-action]'));
