@@ -82,8 +82,8 @@ export function sectionActionsOf(actions: readonly ToolbarAction[]): { primary: 
             align-items: center;
             justify-content: center;
             flex: none;
-            width: var(--cms-touch-target-min, 32px);
-            height: var(--cms-touch-target-min, 32px);
+            width: 32px;
+            height: 32px;
             margin-inline-end: var(--cms-space-1, 4px);
             padding: 0;
             border: 0;
@@ -91,6 +91,10 @@ export function sectionActionsOf(actions: readonly ToolbarAction[]): { primary: 
             background: transparent;
             color: var(--cms-text-muted);
             cursor: pointer;
+        }
+        /* A touch target where the pointer is coarse, whatever the width. */
+        @media (pointer: coarse) {
+            .page-header__back { width: var(--cms-touch-target-min, 44px); height: var(--cms-touch-target-min, 44px); }
         }
         .page-header__back:hover { background: var(--cms-surface-hover); color: var(--cms-text); }
         .page-header__back:focus-visible { outline: 2px solid var(--cms-focus-ring); outline-offset: 2px; }
