@@ -10,7 +10,8 @@ import { ContextMenuService } from '../../context-menu/context-menu.service';
 import { CmsPageHeaderComponent } from '../cms-page-header.component';
 import type { ToolbarAction } from '../page-toolbar.component';
 import { CmsSectionHeadComponent, type SectionHeadAction, type SectionHeadPrimary } from './cms-section-head.component';
-import { firstFit, sectionFits, titleKeepsFloor } from './section-fit';
+import { givingWayUnits } from './cms-section-actions.component';
+import { firstFit, sectionPlans, titleKeepsFloor, type SectionPlan, type SectionShape } from './section-fit';
 
 const TITLE = 'Mail of the design team';
 const WIDE = 900;
@@ -65,13 +66,43 @@ class HostComponent {
     readonly chosen: string[] = [];
 }
 
+/** A plan as one word: fit/bare (then "p" with the primary bare)/moved, then "pm" with the primary in More. */
+const said = (p: SectionPlan): string => `${p.fit}/${p.bare}${p.primaryBare ? 'p' : ''}/${p.moved}${p.primaryMoved ? '/pm' : ''}`;
+const plansOf = (shape: Partial<SectionShape>): string[] => {
+    const units = shape.units ?? [];
+    return sectionPlans({ primary: 'icon', menuOnly: 0, ...shape, units, unitIcons: shape.unitIcons ?? units.map(() => true) }).map(said);
+};
+
 describe('what a header draws on its one line', () => {
-    it('gives way in one order: the description, the chips said elsewhere and the title, the primary as its icon, the primary in More', () => {
-        expect(sectionFits('icon')).toEqual([0, 1, 2, 3, 4, 5]);
-        expect(sectionFits('label')).withContext('no icon to stay as').toEqual([0, 1, 2, 4, 5]);
-        expect(sectionFits('none')).withContext('nothing to move').toEqual([0, 1, 2, 5]);
+    it('gives way in one order: the description, the chips and the title, the other actions\' labels a unit at a time, the primary\'s label, then into More, the primary last', () => {
+        expect(plansOf({ units: [1, 1, 1] })).toEqual(['0/0/0', '1/0/0', '2/0/0', '2/1/0', '2/2/0', '2/3/0', '2/3p/0', '2/3p/2', '2/3p/3', '2/3p/3/pm', '5/3p/3/pm']);
+    });
+
+    it('never leaves one action alone in More: the first move takes two, and a lone primary keeps its icon', () => {
+        expect(plansOf({ units: [1] })).withContext('one other action: it and the primary go together').toEqual(['0/0/0', '1/0/0', '2/0/0', '2/1/0', '2/1p/0', '2/1p/1/pm', '5/1p/1/pm']);
+        expect(plansOf({ units: [] })).withContext('the primary alone').toEqual(['0/0/0', '1/0/0', '2/0/0', '2/0p/0', '5/0p/0']);
+        expect(plansOf({ units: [2, 1] })).withContext('a unit of two may go first').toEqual(['0/0/0', '1/0/0', '2/0/0', '2/1/0', '2/2/0', '2/2p/0', '2/2p/1', '2/2p/2', '2/2p/2/pm', '5/2p/2/pm']);
+        expect(plansOf({ units: [1], menuOnly: 1 })).withContext('a menu-only action is in More already').toEqual(['0/0/0', '1/0/0', '2/0/0', '2/1/0', '2/1p/0', '2/1p/1', '2/1p/1/pm', '5/1p/1/pm']);
+    });
+
+    it('skips the label steps of actions with no icon, and with no primary moves only the others', () => {
+        expect(plansOf({ primary: 'label', units: [1, 1], unitIcons: [false, false] })).toEqual(['0/0/0', '1/0/0', '2/0/0', '2/0/2', '2/0/2/pm', '5/0/2/pm']);
+        expect(plansOf({ units: [1, 1], unitIcons: [false, true] })).withContext('a unit with no icon keeps its label').toEqual(['0/0/0', '1/0/0', '2/0/0', '2/2/0', '2/2p/0', '2/2p/2', '2/2p/2/pm', '5/2p/2/pm']);
+        expect(plansOf({ primary: 'none', units: [1, 1] })).toEqual(['0/0/0', '1/0/0', '2/0/0', '2/1/0', '2/2/0', '2/2/2', '5/2/2']);
+        expect(plansOf({ primary: 'none', units: [] })).toEqual(['0/0/0', '1/0/0', '2/0/0', '5/0/0']);
+    });
+
+    it('takes the first plan that fits, else the last', () => {
         expect(firstFit([0, 1, 2, 3], (s) => s >= 2)).toBe(2);
         expect(firstFit([0, 1], () => false)).withContext('the last step, when none fits').toBe(1);
+    });
+
+    it('gives way by the server\'s priority, lower first and one number together; then the rest, the last declared first; 0 never', () => {
+        const units = givingWayUnits([
+            { id: 'a', label: 'A' }, { id: 'b', label: 'B', overflow: 2 }, { id: 'c', label: 'C', overflow: 1 },
+            { id: 'd', label: 'D', overflow: 2 }, { id: 'e', label: 'E' }, { id: 'x', label: 'X', overflow: 0 },
+        ]);
+        expect(Object.fromEntries(units)).toEqual({ c: 1, b: 2, d: 2, e: 3, a: 4 });
     });
 
     it('keeps 64px of a title, or all of a shorter one', () => {
@@ -92,8 +123,15 @@ for (const page of [false, true]) {
         const description = (): HTMLElement => q('[data-section-description]');
         const primary = (): HTMLElement => q('[data-action="primary"]');
         const more = (): HTMLElement | null => el().querySelector('[data-action="more"]');
-        const label = (): HTMLElement => q('.cms-section-head__label');
+        const label = (): HTMLElement => q('[data-action="primary"] .cms-section-head__label');
+        const other = (): HTMLElement => q('[data-action="other"]');
+        const otherLabel = (): HTMLElement => q('[data-action="other"] .cms-section-head__label');
         const fit = (): number => Number(row().getAttribute('data-fit'));
+        const bare = (): number => Number(row().getAttribute('data-bare'));
+        const primaryBare = (): boolean => row().hasAttribute('data-primary-bare');
+        const inMore = (): boolean => row().hasAttribute('data-primary-moved');
+        /** The row's plan as one word: fit/bare ("p" with the primary bare), then "pm" with the primary in More. */
+        const stage = (): string => `${fit()}/${bare()}${primaryBare() ? 'p' : ''}${inMore() ? '/pm' : ''}`;
         const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
         const draws = (e: HTMLElement | null): boolean => e !== null && e.getBoundingClientRect().width > 2;
 
@@ -107,13 +145,13 @@ for (const page of [false, true]) {
             f.componentInstance.width.set(px);
             await settle();
         }
-        /** The first width, from wide to narrow, that draws the step (or, `orLater`, any later one). */
-        async function narrowTo(step: number, orLater = false): Promise<number> {
+        /** The first width, from wide to narrow, that draws the plan. */
+        async function narrowTo(plan: string): Promise<number> {
             for (let w = START; w > 20; w -= STEP) {
                 await wide(w);
-                if (fit() === step || (orLater && fit() > step)) return w;
+                if (stage() === plan) return w;
             }
-            throw new Error(`no width draws step ${step}`);
+            throw new Error(`no width draws ${plan}`);
         }
         /** Nothing the row draws reaches over another part of it, or past it. */
         function oneLine(): void {
@@ -157,11 +195,11 @@ for (const page of [false, true]) {
             for (; w > 100; w -= STEP) {
                 await wide(w);
                 each(w);
-                if (fit() === 4) break;
+                if (inMore()) break;
             }
             return w;
         }
-        const state = (): string => [fit(), draws(description()), draws(elsewhere()), title().clientWidth, draws(label()), draws(primary())].join(' ');
+        const state = (): string => [stage(), draws(description()), draws(elsewhere()), title().clientWidth, draws(label()), draws(otherLabel()), draws(primary())].join(' ');
 
         beforeEach(async () => {
             TestBed.configureTestingModule({
@@ -201,10 +239,10 @@ for (const page of [false, true]) {
             await wide(2000);
             const from = needed() + 1;
             const seen: Record<number, string> = {};
-            const steps: number[] = [];
+            const steps: string[] = [];
             const last = await sweep(from, (w) => {
                 seen[w] = state();
-                if (steps[steps.length - 1] !== fit()) steps.push(fit());
+                if (steps[steps.length - 1] !== stage()) steps.push(stage());
                 expect(row().getBoundingClientRect().height).withContext(`one line at ${w}`).toBe(height);
                 oneLine();
                 expect(draws(description())).withContext(`the description at ${w}`).toBe(fit() === 0);
@@ -213,9 +251,12 @@ for (const page of [false, true]) {
                 expect(draws(elsewhere())).withContext(`the chip said elsewhere at ${w}`).toBe(fit() < 2);
                 if (cut()) expect(draws(elsewhere())).withContext(`the chip gives way before the title is cut, at ${w}`).toBeFalse();
                 expect(onlyHere().getBoundingClientRect().width).withContext(`the chip said only here, at ${w}`).toBe(chip);
-                expect(draws(label())).withContext(`the label at ${w}`).toBe(fit() < 3);
+                expect(draws(otherLabel())).withContext(`the other action's label at ${w}`).toBe(bare() < 1);
+                expect(draws(other())).withContext(`the other action a button at ${w}`).toBe(!inMore());
+                expect(draws(label())).withContext(`the primary's label at ${w}`).toBe(!primaryBare());
+                expect(draws(more())).withContext(`More at ${w}`).toBe(inMore());
             });
-            expect(steps).withContext(`every step, once and in order, from ${from} to ${last}`).toEqual([0, 1, 2, 3, 4]);
+            expect(steps).withContext(`every step, once and in order, from ${from} to ${last}`).toEqual(['0/0', '1/0', '2/0', '2/1', '2/1p', '2/1p/pm']);
             for (let w = last; w <= from; w += STEP) {
                 await wide(w);
                 expect(state()).withContext(`back at ${w}`).toBe(seen[w]);
@@ -223,10 +264,10 @@ for (const page of [false, true]) {
             expect(title().scrollWidth).toBe(whole);
         }, 30000);
 
-        it('cuts the title down to 64px before the primary gives its label up, and keeps a shorter title whole', async () => {
-            const at = await narrowTo(3);
+        it('cuts the title down to 64px before an action gives its label up, and keeps a shorter title whole', async () => {
+            const at = await narrowTo('2/1');
             await wide(at + STEP);
-            expect(fit()).toBe(2);
+            expect(stage()).toBe('2/0');
             expect(title().clientWidth).withContext('cut').toBeLessThan(title().scrollWidth);
             expect(title().clientWidth).withContext('down to about its least').toBeLessThan(64 + 2 * STEP);
             expect(getComputedStyle(title()).textOverflow).toBe('ellipsis');
@@ -236,12 +277,12 @@ for (const page of [false, true]) {
             f.componentInstance.title.set('Hi');
             f.componentInstance.width.set(WIDE);
             await settle();
-            await narrowTo(3);
+            await narrowTo('2/1');
             expect(title().scrollWidth - title().clientWidth).withContext('the short title is whole').toBeLessThanOrEqual(1);
         }, 30000);
 
         it('leaves the description where assistive technology reads it', async () => {
-            await narrowTo(1);
+            await narrowTo('1/0');
             const css = getComputedStyle(description());
             expect(css.display).not.toBe('none');
             expect(css.visibility).toBe('visible');
@@ -250,8 +291,15 @@ for (const page of [false, true]) {
             expect(draws(description())).toBeFalse();
         }, 30000);
 
-        it('the primary as its icon: its label is its tooltip and its name; disabled, the label then the reason', async () => {
-            await narrowTo(3);
+        it('an action as its icon: its label is its tooltip and its name; the primary keeps its accent; disabled, the label then the reason', async () => {
+            await narrowTo('2/1');
+            expect(draws(other().querySelector('.bi-plus-lg'))).toBeTrue();
+            expect(draws(otherLabel())).toBeFalse();
+            expect(other().title).toBe('Add mailbox');
+            expect(other().textContent!.trim()).withContext('its name').toBe('Add mailbox');
+            expect(draws(label())).withContext('the primary still with its label').toBeTrue();
+            await narrowTo('2/1p');
+            expect(primary().classList).withContext('its accent kept').toContain('cms-btn-primary');
             expect(draws(primary())).toBeTrue();
             expect(draws(primary().querySelector('.bi-pencil-square'))).toBeTrue();
             expect(draws(label())).toBeFalse();
@@ -263,7 +311,7 @@ for (const page of [false, true]) {
             f.componentInstance.primary.set({ id: 'compose', label: 'Compose', icon: 'pencil-square', disabled: true, reason });
             f.componentInstance.actions.set([{ id: 'compose', icon: 'pencil-square', label: 'Compose', primary: true, disabled: true, refusal: reason }, { id: 'add-mailbox', icon: 'plus-lg', label: 'Add mailbox' }]);
             await settle();
-            expect(fit()).toBe(3);
+            expect(stage()).toBe('2/1p');
             expect(primary().title).toBe(`Compose: ${reason}`);
             expect(el().querySelector('#' + primary().getAttribute('aria-describedby')!)!.textContent).toBe(reason);
             expect(primary().querySelector('.cms-section-head__label')!.textContent).toBe('Compose');
@@ -272,9 +320,12 @@ for (const page of [false, true]) {
             expect(primary().title).withContext('with its label, the reason alone').toBe(reason);
         }, 30000);
 
-        it('in More: first in its menu, and it emits as ever; More is drawn for it alone and leaves with it', async () => {
-            await narrowTo(4);
+        it('in More, the primary goes last and is first in its menu, with the other action; it emits as ever; More leaves with them', async () => {
+            await wide(WIDE);
+            expect(draws(more())).withContext('no More while the actions fit').toBeFalse();
+            await narrowTo('2/1p/pm');
             expect(draws(primary())).toBeFalse();
+            expect(draws(other())).toBeFalse();
             more()!.click();
             f.detectChanges();
             const menu = TestBed.inject(ContextMenuService).menu()!;
@@ -287,50 +338,77 @@ for (const page of [false, true]) {
             f.componentInstance.more.set([]);
             f.componentInstance.actions.set([{ id: 'compose', icon: 'pencil-square', label: 'Compose', primary: true }]);
             await settle();
+            for (const w of [WIDE, 300, 160, 90]) {
+                await wide(w);
+                expect(draws(more())).withContext(`never a More for one action, at ${w}`).toBeFalse();
+                expect(draws(primary())).withContext(`the primary stays, at ${w}`).toBeTrue();
+            }
+        }, 30000);
+
+        it('a menu-only action is in More at every width; alone there, it is a button', async () => {
+            f.componentInstance.more.set([{ id: 'add-mailbox', label: 'Add mailbox', icon: 'plus-lg' }, { id: 'remove', label: 'Remove', icon: 'trash', danger: true, overflow: 0 }]);
+            f.componentInstance.actions.set([
+                { id: 'compose', icon: 'pencil-square', label: 'Compose', primary: true },
+                { id: 'add-mailbox', icon: 'plus-lg', label: 'Add mailbox' },
+                { id: 'remove', icon: 'trash', label: 'Remove', danger: true, overflow: 0 },
+            ]);
+            await settle();
             await wide(WIDE);
-            expect(more()).withContext('no More with room for the primary').toBeNull();
-            // More costs what the icon did: with no other action, the next step is the chips' cut, with the primary in More.
-            await narrowTo(4, true);
-            expect(draws(more())).withContext('More for the primary alone').toBeTrue();
+            const lone = (): HTMLElement => q('[data-action="menu-only"]');
+            expect(draws(lone())).withContext('alone, a button').toBeTrue();
+            expect(draws(more())).toBeFalse();
+            // Narrower: the other action goes into More alone, as the menu-only one makes it two there.
+            let w = WIDE;
+            for (; w > 20 && !row().hasAttribute('data-menu'); w -= STEP) await wide(w);
+            expect(inMore()).withContext('the primary still out').toBeFalse();
+            expect(draws(other())).withContext('gone into More with the menu-only one').toBeFalse();
+            expect(draws(lone())).toBeFalse();
+            expect(draws(more())).toBeTrue();
+            more()!.click();
+            f.detectChanges();
+            expect(TestBed.inject(ContextMenuService).menu()!.items.map((i) => i.id)).toEqual(['add-mailbox', 'remove']);
         }, 30000);
 
         it('the focus goes with the primary into More, and back', async () => {
-            await narrowTo(4);
+            await narrowTo('2/1p/pm');
             await wide(WIDE);
             primary().focus();
             expect(document.activeElement).toBe(primary());
-            await narrowTo(4);
+            await narrowTo('2/1p/pm');
             expect(document.activeElement).withContext('on More').toBe(more());
             await wide(WIDE);
             expect(document.activeElement).withContext('back on the primary').toBe(primary());
 
             more()!.focus();
-            await narrowTo(4);
+            await narrowTo('2/1p/pm');
             await wide(WIDE);
-            expect(document.activeElement).withContext('More keeps a focus of its own').toBe(more());
+            // More leaves with nothing in it; the focus it had goes to an action the row still draws, never to the page.
+            expect(draws(more())).toBeFalse();
+            expect(row().contains(document.activeElement)).withContext('the focus stays in the row').toBeTrue();
+            expect(draws(document.activeElement as HTMLElement)).withContext('on an action drawn').toBeTrue();
         }, 30000);
 
-        it('without a primary only the description, the chips and the title give way; one with no icon goes from its label into More', async () => {
+        it('without a primary the other action goes to its icon, never alone into More; a primary with no icon keeps its label', async () => {
             f.componentInstance.primary.set(null);
             f.componentInstance.actions.set([{ id: 'add-mailbox', icon: 'plus-lg', label: 'Add mailbox' }]);
             await settle();
             for (const w of [300, 160, 90]) {
                 await wide(w);
-                expect([0, 1, 2, 5]).withContext(`at ${w}`).toContain(fit());
+                expect(['0/0', '1/0', '2/0', '2/1', '5/1']).withContext(`at ${w}`).toContain(stage());
+                expect(draws(more())).withContext(`no More for one action, at ${w}`).toBeFalse();
             }
             f.componentInstance.primary.set({ id: 'compose', label: 'Compose' });
+            f.componentInstance.more.set([]);
             f.componentInstance.actions.set([{ id: 'compose', icon: '', label: 'Compose', primary: true }]);
-            await wide(2000);
-            const steps: number[] = [];
-            await sweep(needed() + 1, (w) => {
-                if (steps[steps.length - 1] !== fit()) steps.push(fit());
-                if (fit() < 4) expect(draws(label())).withContext(`its label at ${w}`).toBeTrue();
-            });
-            expect(steps).toEqual([0, 1, 2, 4]);
+            for (const w of [2000, 300, 160, 90]) {
+                await wide(w);
+                expect(draws(label())).withContext(`its label at ${w}`).toBeTrue();
+                expect(draws(more())).toBeFalse();
+            }
         }, 30000);
 
         it('answers a change of its content, with no change of its width', async () => {
-            await wide(WIDE);
+            await wide(2000);
             expect(fit()).toBe(0);
             f.componentInstance.description.set('A description far too long for this header to draw whole beside its title, whatever the size of its text: '.repeat(3));
             await settle();
@@ -346,11 +424,11 @@ for (const page of [false, true]) {
             await wide(START);
             expect(fit()).toBe(0);
             await wide(page ? 190 : 100);
-            expect(fit()).toBeGreaterThan(2);
+            expect(bare() > 0 || primaryBare()).withContext('an action gave its label up').toBeTrue();
         });
 
         it('a chip said elsewhere hides before the title is cut; a chip said only here keeps its size', async () => {
-            const at = await narrowTo(2);
+            const at = await narrowTo('2/0');
             expect(draws(elsewhere())).toBeFalse();
             expect(getComputedStyle(elsewhere()).display).toBe('none');
             expect(draws(onlyHere())).toBeTrue();
@@ -439,12 +517,12 @@ for (const page of [false, true]) {
                     id: 'upload', label: 'Upload', icon: 'upload', menuLabel: 'More ways to add', menu: [{ id: 'new-folder', label: 'New folder' }],
                 });
                 await settle();
-                await narrowTo(3);
+                await narrowTo('2/1p');
                 expect(draws(primary())).toBeTrue();
                 expect(draws(q('[data-action="primary-menu"]'))).toBeTrue();
                 expect(draws(label())).toBeFalse();
                 oneLine();
-                await narrowTo(4);
+                await narrowTo('2/1p/pm');
                 expect(draws(q('[data-action="primary-menu"]'))).toBeFalse();
                 more()!.click();
                 f.detectChanges();

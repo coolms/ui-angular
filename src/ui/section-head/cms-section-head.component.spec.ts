@@ -57,33 +57,50 @@ describe('CmsSectionHeadComponent', () => {
         el().remove();
     });
 
-    it('row 1 holds the title, then the primary with its icon and label, then More', () => {
+    it('row 1 holds the title, then the other actions as buttons, then the primary with its icon and label; no More while they fit', () => {
         const row = q('[data-row="1"]')!;
         expect(row.querySelector('h1')!.textContent!.trim()).toBe('Email');
         const primary = row.querySelector<HTMLButtonElement>('[data-action="primary"]')!;
         expect(primary.textContent!.trim()).toBe('Compose');
         expect(primary.querySelector('.bi-pencil-square')).not.toBeNull();
-        const buttons = [...row.querySelectorAll('[data-action]')].map((b) => b.getAttribute('data-action'));
-        expect(buttons).toEqual(['primary', 'more']);
+        const shown = [...row.querySelectorAll<HTMLElement>('[data-action]')].filter((b) => b.getClientRects().length > 0);
+        expect(shown.map((b) => b.getAttribute('data-action-id') ?? b.getAttribute('data-action'))).toEqual(['add-mailbox', 'module-settings', 'import', 'compose']);
         expect(row.querySelector('[data-action="more"]')!.getAttribute('aria-label')).toBe('More actions');
+        expect(row.querySelector('[data-action="more"]')!.getClientRects().length).withContext('More not drawn while all fit').toBe(0);
     });
 
-    it('the primary emits its id; More lists the other actions in order, a disabled one kept with its reason', async () => {
+    it('each action emits its id; a disabled one stays, says its reason in its tooltip and emits nothing', () => {
         q('[data-action="primary"]')!.click();
-        expect(f.componentInstance.chosen).toEqual(['compose']);
-
-        q('[data-action="more"]')!.click();
-        f.detectChanges();
-        const menu = TestBed.inject(ContextMenuService).menu()!;
-        expect(menu.items.map((i) => i.label)).toEqual(['Add mailbox', 'Email settings', 'Import']);
-        const imp = menu.items[2];
-        expect(imp.disabled).toBeTrue();
-        expect(imp.refusal).toBe('Choose a mailbox first.');
-        expect(q('[data-action="more"]')!.getAttribute('aria-expanded')).toBe('true');
-
-        menu.onAction('add-mailbox');
-        await Promise.resolve();
+        q('[data-action-id="add-mailbox"]')!.click();
+        const imp = q('[data-action-id="import"]')!;
+        expect(imp.getAttribute('aria-disabled')).toBe('true');
+        expect(imp.title).toBe('Choose a mailbox first.');
+        imp.click();
         expect(f.componentInstance.chosen).toEqual(['compose', 'add-mailbox']);
+    });
+
+    it('the actions are one toolbar: one Tab stop, Left and Right between them, Home and End to the ends', async () => {
+        await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+        f.detectChanges();
+        const bar = q('[role="toolbar"]')!;
+        expect(bar).not.toBeNull();
+        expect(bar.getAttribute('aria-label')).withContext('named by the title').toBe('Email');
+        const shown = [...bar.querySelectorAll<HTMLElement>('button')].filter((b) => b.getClientRects().length > 0);
+        expect(shown.filter((b) => b.tabIndex === 0).length).withContext('one Tab stop').toBe(1);
+        shown[0].focus();
+        shown[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        expect(document.activeElement).toBe(shown[1]);
+        expect(shown[1].tabIndex).withContext('the Tab stop follows the focus').toBe(0);
+        shown[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+        expect(document.activeElement).toBe(shown[shown.length - 1]);
+        shown[shown.length - 1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+        expect(document.activeElement).toBe(shown[0]);
+    });
+
+    it('takes the other actions as secondary, and still reads more for one release', () => {
+        f.componentInstance.more.set([{ id: 'only-more', label: 'Only more' }]);
+        f.detectChanges();
+        expect(q('[data-action-id="only-more"]')).withContext('more read when secondary is not given').not.toBeNull();
     });
 
     it('a disabled primary stays in place, says its reason, and emits nothing', () => {
@@ -110,12 +127,13 @@ describe('CmsSectionHeadComponent', () => {
         expect(TestBed.inject(ContextMenuService).menu()!.items.map((i) => i.id)).toEqual(['new-folder']);
     });
 
-    it('no More without other actions, no primary without one, and no row 2 without a context', () => {
+    it('no other actions without any, no primary without one, and no row 2 without a context', () => {
         f.componentInstance.more.set([]);
         f.componentInstance.primary.set(null);
         f.componentInstance.context.set(false);
         f.detectChanges();
         expect(q('[data-action="more"]')).toBeNull();
+        expect(q('[data-action="other"]')).toBeNull();
         expect(q('[data-action="primary"]')).toBeNull();
         expect(getComputedStyle(q('[data-row="2"]')!).display).toBe('none');
     });
@@ -131,7 +149,7 @@ describe('CmsSectionHeadComponent', () => {
 });
 
 describe('sectionActionsOf', () => {
-    it('takes the first primary action as the primary and every other drawn action under More, the title node none', () => {
+    it('takes the first primary action as the primary and every other drawn action in order, the title node none', () => {
         const { primary, more } = sectionActionsOf([
             { id: 'title', icon: '', label: 'Mail' },
             { id: 'add-mailbox', icon: 'plus-lg', label: 'Add mailbox' },
@@ -139,14 +157,16 @@ describe('sectionActionsOf', () => {
             { id: 'gone', icon: 'x', label: 'Gone', hidden: true },
             { id: 'import', icon: 'upload', label: 'Import', title: 'Import a file', disabled: true, refusal: 'An import is running.' },
             { id: 'compose', icon: 'pencil-square', label: 'Compose', primary: true },
+            { id: 'remove', icon: 'trash', label: 'Remove', danger: true, overflow: 0 },
         ]);
         expect(primary).toEqual(jasmine.objectContaining({ id: 'compose', label: 'Compose' }));
-        expect(more.map((a) => a.id)).toEqual(['add-mailbox', 'import']);
+        expect(more.find((a) => a.id === 'remove')).withContext('the server\'s priority carried').toEqual(jasmine.objectContaining({ overflow: 0, danger: true }));
+        expect(more.map((a) => a.id)).toEqual(['add-mailbox', 'import', 'remove']);
         expect(more[1]).toEqual(jasmine.objectContaining({ disabled: true, reason: 'An import is running.' }));
         expect(more[0].reason).toBeUndefined();
     });
 
-    it('with no primary action, every action is under More', () => {
+    it('with no primary action, every action is another action', () => {
         const { primary, more } = sectionActionsOf([{ id: 'refresh', icon: 'arrow-clockwise', label: 'Refresh' }]);
         expect(primary).toBeNull();
         expect(more.map((a) => a.id)).toEqual(['refresh']);

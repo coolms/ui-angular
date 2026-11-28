@@ -11,7 +11,7 @@ import { ToolbarAction } from './page-toolbar.component';
 import { CmsSectionActionsComponent, type SectionHeadAction, type SectionHeadPrimary } from './section-head/cms-section-actions.component';
 import { SectionRowFit } from './section-head/section-fit';
 
-/** A page's actions as the section head takes them: the first primary one shown, every other one under More; a title node none. */
+/** A page's actions as the section head takes them: the first primary one, and every other one in the tree's order; a title node none. */
 export function sectionActionsOf(actions: readonly ToolbarAction[]): { primary: SectionHeadPrimary | null; more: SectionHeadAction[] } {
     // A tree's title node (meta.action title) names the section; it is not an action.
     const drawn = actions.filter((a) => !a.hidden && !a.divider && a.id !== 'title');
@@ -24,6 +24,7 @@ export function sectionActionsOf(actions: readonly ToolbarAction[]): { primary: 
         disabled: a.disabled ?? false,
         ...(a.disabled && a.refusal ? { reason: a.refusal } : {}),
         locked: a.locked ?? false,
+        ...(a.overflow === undefined ? {} : { overflow: a.overflow }),
     });
 
     return { primary: first === null ? null : as(first), more: drawn.filter((a) => a !== first).map(as) };
@@ -31,8 +32,9 @@ export function sectionActionsOf(actions: readonly ToolbarAction[]): { primary: 
 
 /**
  * A page's header: a full-width band with the icon and title (and an optional subtitle, the section header's
- * description) on the left, and on the right the page's projected status controls, its one primary action (filled) and
- * More holding its other actions. One line at every width, by the section header's rule (section-fit); the projected
+ * description) on the left, and on the right the page's projected status controls, its other actions as buttons, its
+ * one primary action (filled) and More once actions give way. One line at every width, by the section header's rule
+ * (section-fit, cms-section-actions); the projected
  * meta and controls keep their size.
  */
 @Component({
@@ -60,7 +62,7 @@ export function sectionActionsOf(actions: readonly ToolbarAction[]): { primary: 
             <div class="page-header__actions">
                 <!-- Status controls (an online pill, a save button of the page's own), before the actions. -->
                 <ng-content select="[header-actions]" />
-                <cms-section-actions [primary]="split().primary" [more]="split().more" [moreLabel]="moreLabel()"
+                <cms-section-actions [primary]="split().primary" [secondary]="split().more" [toolbarLabel]="title()" [moreLabel]="moreLabel()"
                                      (action)="actionClick.emit($event)" />
             </div>
         </div>

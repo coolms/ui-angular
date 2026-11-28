@@ -9,6 +9,9 @@ import {
     output,
     signal,
     untracked,
+    ElementRef,
+    afterRenderEffect,
+    ChangeDetectorRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -16,6 +19,8 @@ import { Store } from '@ngxs/store';
 import { AppConfigState, NaviGraphService, NaviGraphNode } from '@coolms/core-angular';
 import { capabilityStateOf, refusalPhraseOf } from './capability-state';
 import { ContextMenuService, UNWORDED_REASON, type ContextMenuItem } from '../context-menu/context-menu.service';
+import { givingWayUnits } from './section-head/cms-section-actions.component';
+import { SectionRowFit, type SectionPlan } from './section-head/section-fit';
 export interface ToolbarAction {
     id:       string;
     icon:     string;      // Bootstrap Icons name WITHOUT 'bi-': 'upload', 'trash'
@@ -40,6 +45,8 @@ export interface ToolbarAction {
     refusal?: string;
     /** A menu button's entries (New): its node's children this context shows, each with its own state. */
     entries?: ToolbarAction[];
+    /** The node's giving-way priority in a header (meta.overflow): 0 kept in More at every width; lower gives way first. */
+    overflow?: number;
 }
 
 @Component({
@@ -49,10 +56,10 @@ export interface ToolbarAction {
     imports: [CommonModule],
     template: `
         @if (hasToolbar()) {
-        <div class="page-toolbar" [class.page-toolbar--compact]="compact()">
+        <div class="page-toolbar" [class.page-toolbar--compact]="compact()" data-section-row data-fit="0">
 
             <!-- LEFT: action buttons — fixed width, never pushed by breadcrumb or filters -->
-            <div class="toolbar-left">
+            <div class="toolbar-left" role="toolbar" (keydown)="onKey($event)" (focusin)="onFocus($event)">
                 @for (action of resolvedLeft(); track action.id) {
                     @if (!action.hidden) {
                         @if (action.divider) {
@@ -62,19 +69,25 @@ export interface ToolbarAction {
                                     class="toolbar-btn"
                                     [class.toolbar-btn--danger]="action.danger"
                                     [class.toolbar-btn--primary]="action.primary"
+                                    [class.cms-section-head__primary]="action.primary"
+                                    [class.toolbar-btn--lone]="!action.primary && action.overflow === 0"
                                     [class.toolbar-btn--active]="action.active"
                                     [class.toolbar-btn--locked]="action.locked"
+                                    [attr.data-action]="action.primary ? 'primary' : action.overflow === 0 ? 'menu-only' : 'other'"
+                                    [attr.data-action-id]="action.id"
+                                    [attr.data-unit]="action.primary || action.overflow === 0 ? null : units().get(action.id)"
+                                    [attr.data-has-icon]="action.icon ? '' : null"
                                     [disabled]="action.disabled ?? false"
                                     [title]="tooltip(action)"
                                     [attr.aria-haspopup]="action.entries?.length ? 'menu' : null"
                                     [attr.aria-expanded]="action.entries?.length ? openEntriesOf() === action.id : null"
                                     (click)="press($event, action)">
-                                <i class="bi" [ngClass]="'bi-' + action.icon"></i>
+                                <i class="bi" [ngClass]="'bi-' + action.icon" [attr.data-part]="action.icon ? 'icon' : null" aria-hidden="true"></i>
                                 @if (action.locked) {
                                     <i class="bi bi-lock-fill toolbar-btn__lock" aria-hidden="true"></i>
                                 }
-                                @if (action.label && !iconsOnly()) {
-                                    <span>{{ action.label }}</span>
+                                @if (action.label) {
+                                    <span class="toolbar-btn__label">{{ action.label }}</span>
                                 }
                                 @if (action.entries?.length) {
                                     <i class="bi bi-chevron-down toolbar-btn__caret" aria-hidden="true"></i>
@@ -86,10 +99,18 @@ export interface ToolbarAction {
                         }
                     }
                 }
+                @if (mayHaveMore()) {
+                    <button #moreBtn type="button" class="toolbar-btn toolbar-btn--more" data-action="more"
+                            aria-haspopup="menu" [attr.aria-expanded]="openEntriesOf() === MORE"
+                            [attr.aria-label]="moreLabel()" [title]="moreLabel()"
+                            (click)="openMore(moreBtn)">
+                        <i class="bi bi-three-dots" aria-hidden="true"></i>
+                    </button>
+                }
             </div>
 
-            <!-- BREADCRUMB: can shrink if path is long, text truncates -->
-            <div class="toolbar-breadcrumb-wrap">
+            <!-- BREADCRUMB: can shrink if path is long, text truncates; held at its least before the actions give way -->
+            <div class="toolbar-breadcrumb-wrap" data-section-title>
                 <ng-content select="[toolbar-breadcrumb]" />
             </div>
 
@@ -145,6 +166,7 @@ export interface ToolbarAction {
         <div class="toolbar-spacer-only"></div>
         }
     `,
+    providers: [SectionRowFit],
     styles: [`
         .page-toolbar {
             display: flex;
@@ -259,6 +281,27 @@ export interface ToolbarAction {
             background: var(--cms-danger-light);
             border-color: var(--cms-danger);
         }
+        /* The steps the row gives way in (section-fit): an action as its icon alone, its label kept for a screen reader
+           and as its tooltip; an action in More; More drawn only while it holds two or more; a menu-only action a button
+           only where it would be alone in More. */
+        .toolbar-btn[data-bare] { padding-inline: 8px; }
+        .toolbar-btn[data-bare] .toolbar-btn__label,
+        .page-toolbar[data-primary-bare] .toolbar-btn--primary .toolbar-btn__label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+        }
+        .page-toolbar[data-primary-bare] .toolbar-btn--primary[data-has-icon] { padding-inline: 8px; }
+        .toolbar-btn[data-gone],
+        .page-toolbar[data-primary-moved] .toolbar-btn--primary { display: none; }
+        .toolbar-btn--more,
+        .toolbar-btn--lone { display: none; }
+        .page-toolbar[data-menu] .toolbar-btn--more,
+        .page-toolbar[data-lone] .toolbar-btn--lone { display: inline-flex; }
+        .toolbar-btn--more { padding-inline: 8px; }
         .toolbar-sep {
             width: 1px;
             height: 20px;
@@ -278,9 +321,6 @@ export interface ToolbarAction {
         .page-toolbar--compact .toolbar-btn {
             padding: 3px 6px;
             gap: 0;
-        }
-        .page-toolbar--compact .toolbar-btn span {
-            display: none;
         }
         .page-toolbar--compact .bi { font-size: 1rem; }
     `],
@@ -313,15 +353,13 @@ export class PageToolbarComponent {
      */
     alwaysShow   = input<boolean>(false);
     /**
-     * Render buttons as icons with the label only as a tooltip.
-     *
-     * The label is a DECLARATION and stays on the node -- the same node shows
-     * its text in a context menu. Whether this particular bar has room to draw
-     * it is a property of the surface, so the host says it here rather than
-     * fourteen nodes each claiming to be icon-only. Dense explorer bars (VFS)
-     * use it; a page header with three actions does not.
+     * Draw the view controls at the row's end (the right group) as icons alone. The row's actions no longer take it:
+     * one rule for every row of actions (the components contract, pane-toolbar), each showing its icon and label while
+     * they fit and giving way in steps.
      */
     iconsOnly    = input<boolean>(false);
+    /** More's accessible name and tooltip, from the host's catalogue. */
+    readonly moreLabel   = input<string>('More actions');
     actionClick          = output<string>();
     /**
      * Emitted whenever the set of header-positioned actions changes.
@@ -345,6 +383,13 @@ export class PageToolbarComponent {
     private readonly menus      = inject(ContextMenuService);
     private readonly naviGraph  = inject(NaviGraphService);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly fit        = inject(SectionRowFit);
+    private readonly hostEl     = inject<ElementRef<HTMLElement>>(ElementRef);
+    /** The owner name of More's menu, beside a menu button's own. */
+    protected readonly MORE = '\u0000more';
+    private readonly plan = computed<SectionPlan>(() => this.fit.plan());
+    /** The action that holds the row's one Tab stop. */
+    private current: HTMLElement | null = null;
 
     /** Nodes loaded from NaviGraph; empty while loading or when treeSlug is null. */
     private readonly toolbarNodes = signal<NaviGraphNode[]>([]);
@@ -378,6 +423,91 @@ export class PageToolbarComponent {
             const title = this.resolvedTitle();
             untracked(() => this.titleChanged.emit(title));
         });
+        // The row's plan changes what is drawn: the tooltips follow, and the one Tab stop stays on a drawn action.
+        const view = inject(ChangeDetectorRef);
+        this.fit.onChange(() => {
+            view.detectChanges();
+            this.tabStops();
+        });
+        afterRenderEffect(() => {
+            this.resolvedLeft();
+            this.plan();
+            this.tabStops();
+        });
+    }
+
+    /** The giving-way unit of each action that may give way: not the primary, not a menu-only one. */
+    protected readonly units = computed(() => givingWayUnits(this.resolvedLeft()
+        .filter(a => !a.hidden && !a.divider && !a.primary && a.overflow !== 0)
+        .map(a => ({ id: a.id, label: a.label ?? a.id, ...(a.overflow === undefined ? {} : { overflow: a.overflow }) }))));
+
+    /** More is drawn only where two or more actions could be in it (it never holds one); the row's plan says whether it shows. */
+    protected readonly mayHaveMore = computed(() => this.resolvedLeft().filter(a => !a.hidden && !a.divider).length >= 2);
+
+    /** More's menu: the primary when it went, then the actions that went in their giving-way order, then the menu-only ones. */
+    protected openMore(button: HTMLElement): void {
+        if (this.openEntriesOf() === this.MORE) {
+            this.menus.close();
+            return;
+        }
+        const left = this.resolvedLeft().filter(a => !a.hidden && !a.divider);
+        const units = this.units();
+        const plan = this.plan();
+        const unitOf = (a: ToolbarAction): number => units.get(a.id) ?? 0;
+        const primary = plan.primaryMoved ? left.filter(a => a.primary) : [];
+        const gone = left.filter(a => !a.primary && a.overflow !== 0 && unitOf(a) <= plan.moved).sort((x, y) => unitOf(x) - unitOf(y));
+        const menuOnly = left.filter(a => !a.primary && a.overflow === 0);
+        const lone = menuOnly.length === 1 && primary.length === 0 && gone.length === 0;
+        const item = (a: ToolbarAction): ContextMenuItem => ({
+            id:       a.id,
+            label:    a.label ?? a.title ?? a.id,
+            icon:     a.icon,
+            danger:   a.danger,
+            disabled: a.disabled,
+            ...(a.locked ? { locked: true } : {}),
+            ...(a.refusal ? { refusal: a.refusal } : {}),
+            ...(a.entries?.length ? { children: a.entries.map(item) } : {}),
+        });
+        this.entriesOwner.set(this.MORE);
+        this.menus.openFrom(button, [...primary, ...gone, ...(lone ? [] : menuOnly)].map(item), (id) => this.actionClick.emit(id), { owner: this });
+    }
+
+    /** The row's actions drawn now, in order. */
+    private shown(): HTMLElement[] {
+        return Array.from(this.hostEl.nativeElement.querySelectorAll<HTMLElement>('.toolbar-left > button'))
+            .filter(b => b.getClientRects().length > 0);
+    }
+
+    /** One Tab stop in the row's actions: the one last focused while it is drawn, else the first. */
+    private tabStops(): void {
+        const shown = this.shown();
+        if (this.current === null || !shown.includes(this.current)) this.current = shown[0] ?? null;
+        for (const b of Array.from(this.hostEl.nativeElement.querySelectorAll<HTMLElement>('.toolbar-left > button'))) {
+            b.tabIndex = b === this.current ? 0 : -1;
+        }
+    }
+
+    protected onFocus(event: FocusEvent): void {
+        const button = (event.target as HTMLElement | null)?.closest('button');
+        if (button instanceof HTMLElement && this.shown().includes(button)) {
+            this.current = button;
+            this.tabStops();
+        }
+    }
+
+    /** Left and Right between the actions shown and More, Home and End to the ends. */
+    protected onKey(event: KeyboardEvent): void {
+        const shown = this.shown();
+        const at = shown.indexOf(event.target as HTMLElement);
+        if (at < 0) return;
+        const to = event.key === 'ArrowRight' ? Math.min(shown.length - 1, at + 1)
+            : event.key === 'ArrowLeft' ? Math.max(0, at - 1)
+            : event.key === 'Home' ? 0
+            : event.key === 'End' ? shown.length - 1
+            : null;
+        if (to === null) return;
+        event.preventDefault();
+        shown[to].focus();
     }
 
     /** The tree's title node's label, its node title when it has no label; null without one. */
@@ -420,7 +550,11 @@ export class PageToolbarComponent {
                     pos !== 'right' &&
                     pos !== 'header';
             })
-            .map(n => this.nodeToAction(n, ctx)));
+            // A node with no short label shows its title: every action in the row has words to show while they fit.
+            .map(n => {
+                const action = this.nodeToAction(n, ctx);
+                return action.label === undefined || action.label === '' ? { ...action, label: n.title || undefined } : action;
+            }));
     });
 
     /**
@@ -529,10 +663,10 @@ export class PageToolbarComponent {
     protected tooltip(action: ToolbarAction): string {
         const name = action.title ?? action.label ?? '';
         if (true === action.locked) {
-            return name + ' \u2014 needs an elevated session';
+            return name + ': needs an elevated session';
         }
 
-        return undefined !== action.refusal ? name + ' \u2014 ' + action.refusal : name;
+        return undefined !== action.refusal ? name + ': ' + action.refusal : name;
     }
 
     /**
@@ -542,7 +676,7 @@ export class PageToolbarComponent {
      */
     protected reasonPhrase(action: ToolbarAction): string {
         const reason = true === action.locked ? '(needs an elevated session)' : '(' + (action.refusal ?? '') + ')';
-        if (undefined !== action.label && '' !== action.label && !this.iconsOnly()) {
+        if (undefined !== action.label && '' !== action.label) {
             return reason;
         }
         const name = action.title ?? action.label ?? '';
@@ -589,6 +723,7 @@ export class PageToolbarComponent {
             title:   node.title,
             danger:  Boolean(meta['danger']),
             primary: Boolean(meta['primary']),
+            ...(typeof meta['overflow'] === 'number' && Number.isFinite(meta['overflow']) ? { overflow: meta['overflow'] } : {}),
             divider: (meta['type'] as string | undefined) === 'separator',
             active,
             disabled,
