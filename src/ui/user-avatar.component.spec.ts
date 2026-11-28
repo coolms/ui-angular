@@ -42,3 +42,33 @@ describe('UserAvatarComponent initial', () => {
         expect(initialOf({ firstName: '  lena' })).toBe('L');
     });
 });
+
+/** A screen reader is told the person's name, or the host's label for a person with no name to show. */
+describe('UserAvatarComponent accessible name', () => {
+    const nameOf = (user: UserAvatarComponent['user'], unnamedLabel?: string | null, status?: string | null): string => {
+        const avatar = new UserAvatarComponent();
+        avatar.user = user;
+        avatar.unnamedLabel = unnamedLabel;
+        avatar.status = status;
+        return avatar.accessibleName;
+    };
+
+    it('is the name given', () => {
+        expect(nameOf({ firstName: 'Ada Lovelace' }, 'No name')).toBe('Ada Lovelace');
+    });
+
+    it("is the host's label for a blank name, never the identifier", () => {
+        expect(nameOf({ firstName: null, identifier: 'ada@example.test' }, 'No name')).toBe('No name');
+        expect(nameOf({ firstName: '  ' }, 'No name')).toBe('No name');
+    });
+
+    it('is "?" without a label, or with a blank one', () => {
+        expect(nameOf({ firstName: null })).toBe('?');
+        expect(nameOf({ firstName: null }, '  ')).toBe('?');
+    });
+
+    it('adds the presence when its dot shows', () => {
+        expect(nameOf({ firstName: null }, 'No name', 'away')).toBe('No name, away');
+        expect(nameOf({ firstName: 'Ada' }, 'No name', 'unknown-state')).toBe('Ada');
+    });
+});
