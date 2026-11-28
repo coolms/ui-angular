@@ -67,29 +67,36 @@ class HostComponent {
 }
 
 /** A plan as one word: fit/bare (then "p" with the primary bare)/moved, then "pm" with the primary in More. */
-const said = (p: SectionPlan): string => `${p.fit}/${p.bare}${p.primaryBare ? 'p' : ''}/${p.moved}${p.primaryMoved ? '/pm' : ''}`;
+const said = (p: SectionPlan): string => `${p.fit}/${p.loneBare ? 'l' : ''}${p.bare}${p.primaryBare ? 'p' : ''}/${p.moved}${p.primaryMoved ? '/pm' : ''}`;
 const plansOf = (shape: Partial<SectionShape>): string[] => {
     const units = shape.units ?? [];
     return sectionPlans({ primary: 'icon', menuOnly: 0, ...shape, units, unitIcons: shape.unitIcons ?? units.map(() => true) }).map(said);
 };
 
 describe('what a header draws on its one line', () => {
-    it('gives way in one order: the description, the chips and the title, the other actions\' labels a unit at a time, the primary\'s label, then into More, the primary last', () => {
-        expect(plansOf({ units: [1, 1, 1] })).toEqual(['0/0/0', '1/0/0', '2/0/0', '2/1/0', '2/2/0', '2/3/0', '2/3p/0', '2/3p/2', '2/3p/3', '2/3p/3/pm', '5/3p/3/pm']);
+    it('gives way in one order: the description, the chips said elsewhere, the other actions\' labels a unit at a time, the primary\'s label, then into More, the primary, and only then the title', () => {
+        expect(plansOf({ units: [1, 1, 1] })).toEqual(['0/0/0', '1/0/0', '2/0/0', '2/1/0', '2/2/0', '2/3/0', '2/3p/0', '2/3p/2', '2/3p/3', '2/3p/3/pm', '3/3p/3/pm', '5/3p/3/pm']);
     });
 
     it('never leaves one action alone in More: the first move takes two, and a lone primary keeps its icon', () => {
-        expect(plansOf({ units: [1] })).withContext('one other action: it and the primary go together').toEqual(['0/0/0', '1/0/0', '2/0/0', '2/1/0', '2/1p/0', '2/1p/1/pm', '5/1p/1/pm']);
-        expect(plansOf({ units: [] })).withContext('the primary alone').toEqual(['0/0/0', '1/0/0', '2/0/0', '2/0p/0', '5/0p/0']);
-        expect(plansOf({ units: [2, 1] })).withContext('a unit of two may go first').toEqual(['0/0/0', '1/0/0', '2/0/0', '2/1/0', '2/2/0', '2/2p/0', '2/2p/1', '2/2p/2', '2/2p/2/pm', '5/2p/2/pm']);
-        expect(plansOf({ units: [1], menuOnly: 1 })).withContext('a menu-only action is in More already').toEqual(['0/0/0', '1/0/0', '2/0/0', '2/1/0', '2/1p/0', '2/1p/1', '2/1p/1/pm', '5/1p/1/pm']);
+        expect(plansOf({ units: [1] })).withContext('one other action: it and the primary go together').toEqual(['0/0/0', '1/0/0', '2/0/0', '2/1/0', '2/1p/0', '2/1p/1/pm', '3/1p/1/pm', '5/1p/1/pm']);
+        expect(plansOf({ units: [] })).withContext('the primary alone').toEqual(['0/0/0', '1/0/0', '2/0/0', '2/0p/0', '3/0p/0', '5/0p/0']);
+        expect(plansOf({ units: [2, 1] })).withContext('a unit of two may go first').toEqual(['0/0/0', '1/0/0', '2/0/0', '2/1/0', '2/2/0', '2/2p/0', '2/2p/1', '2/2p/2', '2/2p/2/pm', '3/2p/2/pm', '5/2p/2/pm']);
+        expect(plansOf({ units: [1], menuOnly: 1, loneIcon: true })).withContext('a single menu-only button gives up its label first').toEqual(['0/0/0', '1/0/0', '2/0/0', '2/l0/0', '2/l1/0', '2/l1p/0', '2/l1p/1', '2/l1p/1/pm', '3/l1p/1/pm', '5/l1p/1/pm']);
+        expect(plansOf({ units: [1], menuOnly: 1 })).withContext('a menu-only action is in More already').toEqual(['0/0/0', '1/0/0', '2/0/0', '2/1/0', '2/1p/0', '2/1p/1', '2/1p/1/pm', '3/1p/1/pm', '5/1p/1/pm']);
     });
 
     it('skips the label steps of actions with no icon, and with no primary moves only the others', () => {
-        expect(plansOf({ primary: 'label', units: [1, 1], unitIcons: [false, false] })).toEqual(['0/0/0', '1/0/0', '2/0/0', '2/0/2', '2/0/2/pm', '5/0/2/pm']);
-        expect(plansOf({ units: [1, 1], unitIcons: [false, true] })).withContext('a unit with no icon keeps its label').toEqual(['0/0/0', '1/0/0', '2/0/0', '2/2/0', '2/2p/0', '2/2p/2', '2/2p/2/pm', '5/2p/2/pm']);
-        expect(plansOf({ primary: 'none', units: [1, 1] })).toEqual(['0/0/0', '1/0/0', '2/0/0', '2/1/0', '2/2/0', '2/2/2', '5/2/2']);
-        expect(plansOf({ primary: 'none', units: [] })).toEqual(['0/0/0', '1/0/0', '2/0/0', '5/0/0']);
+        expect(plansOf({ primary: 'label', units: [1, 1], unitIcons: [false, false] })).toEqual(['0/0/0', '1/0/0', '2/0/0', '2/0/2', '2/0/2/pm', '3/0/2/pm', '5/0/2/pm']);
+        expect(plansOf({ units: [1, 1], unitIcons: [false, true] })).withContext('a unit with no icon keeps its label').toEqual(['0/0/0', '1/0/0', '2/0/0', '2/2/0', '2/2p/0', '2/2p/2', '2/2p/2/pm', '3/2p/2/pm', '5/2p/2/pm']);
+        expect(plansOf({ primary: 'none', units: [1, 1] })).toEqual(['0/0/0', '1/0/0', '2/0/0', '2/1/0', '2/2/0', '2/2/2', '3/2/2', '5/2/2']);
+        expect(plansOf({ primary: 'none', units: [] })).toEqual(['0/0/0', '1/0/0', '2/0/0', '3/0/0', '5/0/0']);
+        // The title is cut only after every action has given way: no plan before the last two cuts it.
+        for (const shape of [{ units: [1, 1, 1] }, { units: [1] }, { primary: 'none' as const, units: [1, 1] }]) {
+            const all = plansOf(shape);
+            expect(all.slice(0, -2).every((plan) => +plan.split('/')[0] <= 2)).withContext(JSON.stringify(shape)).toBeTrue();
+            expect(all.slice(-2).map((plan) => plan.split('/')[0])).toEqual(['3', '5']);
+        }
     });
 
     it('takes the first plan that fits, else the last', () => {
@@ -145,11 +152,24 @@ for (const page of [false, true]) {
             f.componentInstance.width.set(px);
             await settle();
         }
-        /** The first width, from wide to narrow, that draws the plan. */
+        /**
+         * The first width, from wide to narrow, that draws the plan. A step may be narrower than STEP (the primary and
+         * the last action into More free little more than More takes): where a STEP passes from one stage to another,
+         * the widths between are read one by one.
+         */
         async function narrowTo(plan: string): Promise<number> {
+            let was = '';
             for (let w = START; w > 20; w -= STEP) {
                 await wide(w);
                 if (stage() === plan) return w;
+                if (was !== '' && stage() !== was) {
+                    for (let x = w + STEP - 1; x > w; x--) {
+                        await wide(x);
+                        if (stage() === plan) return x;
+                    }
+                    await wide(w);
+                }
+                was = stage();
             }
             throw new Error(`no width draws ${plan}`);
         }
@@ -246,7 +266,7 @@ for (const page of [false, true]) {
                 expect(row().getBoundingClientRect().height).withContext(`one line at ${w}`).toBe(height);
                 oneLine();
                 expect(draws(description())).withContext(`the description at ${w}`).toBe(fit() === 0);
-                if (fit() <= 1) expect(cut()).withContext(`the title whole at ${w}`).toBeFalse();
+                if (fit() <= 2) expect(cut()).withContext(`the title whole while an action can give way, at ${w}`).toBeFalse();
                 if (fit() >= 2) expect(title().clientWidth).toBeGreaterThanOrEqual(63);
                 expect(draws(elsewhere())).withContext(`the chip said elsewhere at ${w}`).toBe(fit() < 2);
                 if (cut()) expect(draws(elsewhere())).withContext(`the chip gives way before the title is cut, at ${w}`).toBeFalse();
@@ -264,11 +284,13 @@ for (const page of [false, true]) {
             expect(title().scrollWidth).toBe(whole);
         }, 30000);
 
-        it('cuts the title down to 64px before an action gives its label up, and keeps a shorter title whole', async () => {
-            const at = await narrowTo('2/1');
-            await wide(at + STEP);
-            expect(stage()).toBe('2/0');
+        it('keeps the title whole until every action has given way, then cuts it down to 64px, and keeps a shorter title whole', async () => {
+            const before = await narrowTo('2/1p/pm');
+            expect(cut()).withContext('every action in More, the title still whole').toBeFalse();
+            const at = await narrowTo('3/1p/pm');
+            expect(at).withContext('the title is cut only narrower than that').toBeLessThan(before);
             expect(title().clientWidth).withContext('cut').toBeLessThan(title().scrollWidth);
+            await wide(Math.max(40, at - 400));
             expect(title().clientWidth).withContext('down to about its least').toBeLessThan(64 + 2 * STEP);
             expect(getComputedStyle(title()).textOverflow).toBe('ellipsis');
             expect(getComputedStyle(title()).display).withContext('an ellipsis needs a block, whatever the page styles say').toBe('block');
@@ -277,7 +299,7 @@ for (const page of [false, true]) {
             f.componentInstance.title.set('Hi');
             f.componentInstance.width.set(WIDE);
             await settle();
-            await narrowTo('2/1');
+            await narrowTo('2/1p/pm');
             expect(title().scrollWidth - title().clientWidth).withContext('the short title is whole').toBeLessThanOrEqual(1);
         }, 30000);
 
@@ -394,7 +416,7 @@ for (const page of [false, true]) {
             await settle();
             for (const w of [300, 160, 90]) {
                 await wide(w);
-                expect(['0/0', '1/0', '2/0', '2/1', '5/1']).withContext(`at ${w}`).toContain(stage());
+                expect(['0/0', '1/0', '2/0', '2/1', '3/1', '5/1']).withContext(`at ${w}`).toContain(stage());
                 expect(draws(more())).withContext(`no More for one action, at ${w}`).toBeFalse();
             }
             f.componentInstance.primary.set({ id: 'compose', label: 'Compose' });

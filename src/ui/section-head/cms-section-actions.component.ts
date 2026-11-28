@@ -97,9 +97,9 @@ export function givingWayUnits(actions: readonly SectionHeadAction[]): ReadonlyM
         }
         @for (a of menuOnly(); track a.id) {
             <button type="button" class="cms-btn cms-section-head__other cms-section-head__lone" [class.cms-section-head__other--danger]="a.danger"
-                    data-action="menu-only" [attr.data-action-id]="a.id"
+                    data-action="menu-only" [attr.data-action-id]="a.id" [attr.data-has-icon]="a.icon ? '' : null"
                     [attr.aria-disabled]="isOff(a) ? 'true' : null"
-                    [attr.title]="a.disabled && a.reason ? a.reason : null"
+                    [attr.title]="loneTooltip(a)"
                     (click)="choose(a)">
                 @if (a.icon) {
                     <i [class]="'bi bi-' + a.icon" data-part="icon" aria-hidden="true"></i>
@@ -303,6 +303,15 @@ export class CmsSectionActionsComponent {
         if (to === null) return;
         event.preventDefault();
         shown[to].focus();
+    }
+
+    /** The single menu-only button: as its icon alone, its label, then its reason while it is disabled; else the reason alone. */
+    protected loneTooltip(a: SectionHeadAction): string | null {
+        const reason = a.disabled && a.reason ? a.reason : null;
+        if (!a.icon || this.plan().loneBare !== true) return reason;
+        const label = this.labelOf(a);
+
+        return reason === null ? label : `${label}: ${reason}`;
     }
 
     /** As its icon alone, its label, then its reason while it is disabled; else the reason alone. */

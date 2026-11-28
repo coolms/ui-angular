@@ -47,6 +47,13 @@ export function sectionActionsOf(actions: readonly ToolbarAction[]): { primary: 
         <div class="page-header" [class.page-header--with-subtitle]="!!subtitle()" data-section-row data-fit="0">
             <div class="page-header__main">
                 <div class="page-header__title">
+                    <!-- The way back is navigation, not an action: before the title, never in the row of actions. -->
+                    @if (backLabel()) {
+                        <button type="button" class="page-header__back" data-part="back"
+                                [attr.aria-label]="backLabel()" [attr.title]="backLabel()" (click)="back.emit()">
+                            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                        </button>
+                    }
                     @if (icon()) {
                         <i class="bi" [ngClass]="'bi-' + icon()" aria-hidden="true"></i>
                     }
@@ -69,6 +76,24 @@ export function sectionActionsOf(actions: readonly ToolbarAction[]): { primary: 
     `,
     styles: [`
         :host { display: block; }
+
+        .page-header__back {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: none;
+            width: var(--cms-touch-target-min, 32px);
+            height: var(--cms-touch-target-min, 32px);
+            margin-inline-end: var(--cms-space-1, 4px);
+            padding: 0;
+            border: 0;
+            border-radius: var(--cms-radius-sm, 4px);
+            background: transparent;
+            color: var(--cms-text-muted);
+            cursor: pointer;
+        }
+        .page-header__back:hover { background: var(--cms-surface-hover); color: var(--cms-text); }
+        .page-header__back:focus-visible { outline: 2px solid var(--cms-focus-ring); outline-offset: 2px; }
 
         .page-header {
             position: relative;
@@ -169,7 +194,11 @@ export class CmsPageHeaderComponent {
     readonly actions     = input<ToolbarAction[]>([]);
     /** More's accessible name and tooltip, from the host's catalogue. */
     readonly moreLabel   = input<string>('More actions');
+    /** Where the page goes back to, said as its accessible name and tooltip ("Back to leads"); empty, no way back drawn. */
+    readonly backLabel   = input<string>('');
     readonly actionClick = output<string>();
+    /** The way back was chosen. */
+    readonly back        = output<void>();
 
     protected readonly fit = inject(SectionRowFit);
     protected readonly split = computed(() => sectionActionsOf(this.actions()));

@@ -2,20 +2,22 @@ import { DestroyRef, ElementRef, Injectable, NgZone, afterNextRender, inject, si
 
 /**
  * How much of a header's text is drawn (`data-fit`): 0 all of it; 1 without the description, the title whole; 2 also
- * without the chips said elsewhere on the page (`data-said-elsewhere`), the title cut where it must be; 5 the title held
- * at its least and the chips said only here cut with an ellipsis, the last first, each down to about one character.
- * Between 2 and 5 the actions give way (SectionPlan).
+ * without the chips said elsewhere on the page (`data-said-elsewhere`), the title still whole; 3 the title cut where it
+ * must be, down to its least; 5 the title held at its least and the chips said only here cut with an ellipsis, the last
+ * first, each down to about one character. At 2 the actions give way (SectionPlan), all of them before the title is cut.
  */
-export type SectionFit = 0 | 1 | 2 | 5;
+export type SectionFit = 0 | 1 | 2 | 3 | 5;
 
 /**
- * One way of drawing a header's line. `bare`: how many of the other actions' giving-way units are drawn as their icons
- * alone, the first units first (an action with no icon keeps its label); `primaryBare`: the primary as its icon too,
- * keeping its accent. `moved`: how many units are in More, the first first. `primaryMoved`: the primary in More too,
- * last of all.
+ * One way of drawing a header's line. `loneBare`: a single menu-only action drawn as a button, as its icon alone, the
+ * first label to go (overflow 0 is the lowest priority). `bare`: how many of the other actions' giving-way units are
+ * drawn as their icons alone, the first units first (an action with no icon keeps its label); `primaryBare`: the
+ * primary as its icon too, keeping its accent. `moved`: how many units are in More, the first first. `primaryMoved`:
+ * the primary in More too, last of all.
  */
 export interface SectionPlan {
     readonly fit: SectionFit;
+    readonly loneBare?: boolean;
     readonly bare: number;
     readonly primaryBare: boolean;
     readonly moved: number;
@@ -32,6 +34,8 @@ export interface SectionShape {
     readonly units: readonly number[];
     readonly unitIcons: readonly boolean[];
     readonly menuOnly: number;
+    /** The single menu-only action has an icon to stay as. */
+    readonly loneIcon?: boolean;
 }
 
 /** How many actions More holds in a plan: never one alone, which is drawn as a button instead. */
@@ -42,33 +46,38 @@ export function menuCount(shape: SectionShape, plan: SectionPlan): number {
 }
 
 /**
- * Every plan a header may take, in order: the description, then the chips said elsewhere and the title; then the
- * other actions' labels, a giving-way unit at a time, each staying as its icon; then the primary's label, the primary
- * keeping its icon and accent; then the other actions into More, a unit at a time, the first move taking two (one when
- * a menu-only action is there already), never leaving one alone in it; then the primary, last; at last the chips said
- * only here are cut. An action with no icon keeps its label.
+ * Every plan a header may take, in order: the description, then the chips said elsewhere; then the other actions'
+ * labels, a giving-way unit at a time, each staying as its icon; then the primary's label, the primary keeping its icon
+ * and accent; then the other actions into More, a unit at a time, the first move taking two (one when a menu-only
+ * action is there already), never leaving one alone in it; then the primary; only then the title is cut, down to its
+ * least; at last the chips said only here are cut. The title stays whole while any action can still give way. An action
+ * with no icon keeps its label.
  */
 export function sectionPlans(shape: SectionShape): readonly SectionPlan[] {
     const plans: SectionPlan[] = ([0, 1, 2] as const).map((fit): SectionPlan => ({ fit, bare: 0, primaryBare: false, moved: 0, primaryMoved: false }));
+    // A single menu-only action, drawn as a button, gives up its label first: overflow 0 is the lowest priority.
+    const loneBare = shape.menuOnly === 1 && shape.loneIcon === true;
+    const lone = loneBare ? { loneBare } : {};
+    if (loneBare) plans.push({ fit: 2, ...lone, bare: 0, primaryBare: false, moved: 0, primaryMoved: false });
     let bare = 0;
     for (let u = 1; u <= shape.units.length; u++) {
         if (!shape.unitIcons[u - 1]) continue;
         bare = u;
-        plans.push({ fit: 2, bare, primaryBare: false, moved: 0, primaryMoved: false });
+        plans.push({ fit: 2, ...lone, bare, primaryBare: false, moved: 0, primaryMoved: false });
     }
     const primaryBare = shape.primary === 'icon';
-    if (primaryBare) plans.push({ fit: 2, bare, primaryBare, moved: 0, primaryMoved: false });
+    if (primaryBare) plans.push({ fit: 2, ...lone, bare, primaryBare, moved: 0, primaryMoved: false });
     for (let u = 1; u <= shape.units.length; u++) {
-        const plan: SectionPlan = { fit: 2, bare, primaryBare, moved: u, primaryMoved: false };
+        const plan: SectionPlan = { fit: 2, ...lone, bare, primaryBare, moved: u, primaryMoved: false };
         if (menuCount(shape, plan) >= 2) plans.push(plan);
     }
     const moved = shape.units.length;
     if (shape.primary !== 'none') {
-        const plan: SectionPlan = { fit: 2, bare, primaryBare, moved, primaryMoved: true };
+        const plan: SectionPlan = { fit: 2, ...lone, bare, primaryBare, moved, primaryMoved: true };
         if (menuCount(shape, plan) >= 2) plans.push(plan);
     }
     const last = plans[plans.length - 1];
-    plans.push({ ...last, fit: 5 });
+    plans.push({ ...last, fit: 3 }, { ...last, fit: 5 });
 
     return plans;
 }
@@ -188,10 +197,16 @@ export class SectionRowFit {
             const content = new MutationObserver(fit);
             sizes?.observe(row);
             content.observe(row, { childList: true, subtree: true, characterData: true });
-            void document.fonts?.ready.then(fit);
+            // A web font that arrives after the first measuring changes every part's width but not the row's: measure
+            // again when the fonts are ready, and whenever one finishes loading later.
+            const fonts = typeof document === 'undefined' ? undefined : document.fonts;
+            void fonts?.ready.then(() => { if (!this.gone) fit(); });
+            const loaded = (): void => { if (!this.gone) fit(); };
+            fonts?.addEventListener('loadingdone', loaded);
             destroyed.onDestroy(() => {
                 sizes?.disconnect();
                 content.disconnect();
+                fonts?.removeEventListener('loadingdone', loaded);
             });
             fit();
         }));
@@ -242,6 +257,9 @@ export class SectionRowFit {
         const count = menuCount(shape, plan);
         toggle(row, 'data-menu', count >= 2);
         toggle(row, 'data-lone', count === 1 && shape.menuOnly === 1);
+        for (const single of Array.from(row.querySelectorAll<HTMLElement>('[data-action="menu-only"]'))) {
+            toggle(single, 'data-bare', plan.loneBare === true && count === 1 && single.hasAttribute('data-has-icon'));
+        }
         for (const other of Array.from(row.querySelectorAll<HTMLElement>('[data-action="other"]'))) {
             const unit = Number(other.getAttribute('data-unit'));
             toggle(other, 'data-bare', unit <= plan.bare && other.hasAttribute('data-has-icon'));
@@ -258,8 +276,8 @@ export class SectionRowFit {
         if (!holdsItsChildren(row)) return false;
         const title = row.querySelector<HTMLElement>('[data-section-title]');
         if (title === null) return true;
-        if (plan.fit === 2) return titleKeepsFloor(title.clientWidth, title.scrollWidth);
-        if (plan.fit === 1) return whole(title);
+        if (plan.fit === 3) return titleKeepsFloor(title.clientWidth, title.scrollWidth);
+        if (plan.fit === 1 || plan.fit === 2) return whole(title);
         const description = row.querySelector<HTMLElement>('[data-section-description]');
 
         return whole(title) && (description === null || whole(description));
@@ -338,5 +356,6 @@ function shapeOf(row: HTMLElement): SectionShape {
         units: Array.from(units, (n) => n ?? 0),
         unitIcons: Array.from(icons, (b) => b ?? false),
         menuOnly: row.querySelectorAll('[data-action="menu-only"]').length,
+        loneIcon: row.querySelector('[data-action="menu-only"][data-has-icon]') !== null,
     };
 }

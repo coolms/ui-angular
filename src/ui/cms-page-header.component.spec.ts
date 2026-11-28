@@ -16,6 +16,7 @@ import type { ToolbarAction } from './page-toolbar.component';
     template: `
         <div style="width: 1200px">
             <cms-page-header title="Chat" icon="chat-dots" [subtitle]="subtitle()" [actions]="actions()"
+                             [backLabel]="backLabel()" (back)="backs = backs + 1"
                              (actionClick)="chosen.push($event)">
                 <span header-meta data-test="meta">draft</span>
                 <span header-actions data-test="status">Online</span>
@@ -27,6 +28,8 @@ import type { ToolbarAction } from './page-toolbar.component';
 })
 class HostComponent {
     readonly subtitle = signal('');
+    readonly backLabel = signal('');
+    backs = 0;
     readonly actions = signal<ToolbarAction[]>([
         { id: 'import', icon: 'upload', label: 'Import', disabled: true, refusal: 'An import is running.' },
         { id: 'new-chat', icon: 'plus-lg', label: 'New chat', primary: true },
@@ -106,6 +109,20 @@ describe('CmsPageHeaderComponent', () => {
         expect(imp.title).toBe('An import is running.');
         imp.click();
         expect(f.componentInstance.chosen).toEqual(['new-chat', 'settings']);
+    });
+
+    it('a way back is drawn before the title, never in the row of actions, named by its label, and says it was chosen', () => {
+        expect(el().querySelector('[data-part="back"]')).withContext('none without a label').toBeNull();
+        f.componentInstance.backLabel.set('Back to chats');
+        f.detectChanges();
+        const back = q<HTMLButtonElement>('[data-part="back"]');
+        expect(back.getAttribute('aria-label')).toBe('Back to chats');
+        expect(back.title).toBe('Back to chats');
+        expect(q('.page-header__actions').contains(back)).withContext('not one of the actions').toBeFalse();
+        expect(back.compareDocumentPosition(q('[data-section-title]')) & Node.DOCUMENT_POSITION_FOLLOWING).withContext('before the title').toBeTruthy();
+        back.click();
+        expect(f.componentInstance.backs).toBe(1);
+        expect(f.componentInstance.chosen).withContext('no action emitted').toEqual([]);
     });
 
     it('no primary and no More without actions; the band stays', () => {
