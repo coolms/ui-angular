@@ -250,8 +250,18 @@ export class CmsEntityPickerComponent {
     /** Optional DOM id for label `for=` binding. */
     readonly inputId = input<string | null>(null);
 
+    /**
+     * What the host knows of a chosen record by its id: its label, kept from an earlier choice (a saved draft). A chosen id
+     * the picker has no label for reads `unknownLabel`, never the id: an id is not a name.
+     */
+    readonly labels = input<Readonly<Record<string, string>>>({});
+    /** What a chosen record with no known label reads as, from the host's words. */
+    readonly unknownLabel = input<string>('Chosen');
+
     /** Emits the current selection in id-form (string, list, or null). */
     readonly valueChange = output<string | string[] | null>();
+    /** Emits the current selection with each record's label, so a host can say what was chosen in words. */
+    readonly chosen = output<readonly EntitySearchResult[]>();
 
     private readonly searchService = inject(EntitySearchService);
     private readonly destroyRef = inject(DestroyRef);
@@ -274,8 +284,8 @@ export class CmsEntityPickerComponent {
         // Reflect external `value` resets (e.g. parent clears the
         // form). On the *first* assignment we synthesize a stub
         // chip per id so the user sees the prior selection is
-        // present -- the label fetch isn't implemented in Phase 2b
-        // (documented limitation), so the stub shows the id itself.
+        // present: its label is the host's (`labels`), else
+        // `unknownLabel` -- never the id itself.
         // Subsequent valueChange emissions originate here and the
         // selectedItems we hold are authoritative.
         // `selectedItems` is BOTH written and read inside this effect:
@@ -296,7 +306,7 @@ export class CmsEntityPickerComponent {
             const reconciled = ids.map<EntitySearchResult>((id) => {
                 const k = knownById.get(String(id));
                 if (k !== undefined) return k;
-                return { id, label: `id: ${id}` };
+                return { id, label: untracked(() => this.labels()[String(id)] ?? this.unknownLabel()) };
             });
             this.selectedItems.set(reconciled);
         });
@@ -363,11 +373,13 @@ export class CmsEntityPickerComponent {
             const next = [...current, result];
             this.selectedItems.set(next);
             this.valueChange.emit(next.map((r) => String(r.id)));
+            this.chosen.emit(next);
             // Clear input but keep dropdown for further picks.
             this.searchQuery.set('');
         } else {
             this.selectedItems.set([result]);
             this.valueChange.emit(String(result.id));
+            this.chosen.emit([result]);
             this.searchQuery.set('');
             this.isOpen.set(false);
         }
@@ -377,10 +389,12 @@ export class CmsEntityPickerComponent {
         const next = this.selectedItems().filter((r) => String(r.id) !== String(item.id));
         this.selectedItems.set(next);
         this.valueChange.emit(next.length === 0 ? null : next.map((r) => String(r.id)));
+        this.chosen.emit(next);
     }
 
     protected onRemoveSingle(): void {
         this.selectedItems.set([]);
         this.valueChange.emit(null);
+        this.chosen.emit([]);
     }
 }
