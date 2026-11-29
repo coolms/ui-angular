@@ -301,12 +301,16 @@ export class CmsEntityPickerComponent {
                 return;
             }
             const ids = Array.isArray(val) ? val : [val];
+            // Tracked, so labels the host gives after the value still name a chosen id.
+            const labels = this.labels();
             const known = untracked(() => this.selectedItems());
             const knownById = new Map(known.map((r) => [String(r.id), r]));
             const reconciled = ids.map<EntitySearchResult>((id) => {
                 const k = knownById.get(String(id));
-                if (k !== undefined) return k;
-                return { id, label: untracked(() => this.labels()[String(id)] ?? this.unknownLabel()) };
+                const kept = labels[String(id)];
+                // A chosen record keeps its label; one known only as unknownLabel takes a label given later.
+                if (k !== undefined && (kept === undefined || k.label !== this.unknownLabel())) return k;
+                return { id, label: kept ?? this.unknownLabel() };
             });
             this.selectedItems.set(reconciled);
         });

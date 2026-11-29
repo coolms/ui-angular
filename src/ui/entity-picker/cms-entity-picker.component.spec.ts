@@ -44,6 +44,16 @@ describe('CmsEntityPickerComponent: what a chosen record reads as', () => {
         expect((f.nativeElement as HTMLElement).textContent).not.toContain('u-1');
     });
 
+    it('labels given after the value still name a chosen id', () => {
+        const f = TestBed.createComponent(HostComponent);
+        f.componentInstance.value.set('u-1');
+        f.detectChanges();
+        expect(shown(f)).toBe('Someone chosen');
+        f.componentInstance.labels.set({ 'u-1': 'Ada Lovelace' });
+        f.detectChanges();
+        expect(shown(f)).toBe('Ada Lovelace');
+    });
+
     it('a choice says what was chosen, with its label, and a cleared one says nothing is', () => {
         const f = TestBed.createComponent(HostComponent);
         f.detectChanges();
