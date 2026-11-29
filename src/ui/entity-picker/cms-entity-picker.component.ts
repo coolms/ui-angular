@@ -3,6 +3,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     DestroyRef,
+    ElementRef,
     HostListener,
     computed,
     effect,
@@ -14,6 +15,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
+import { FLOATING_BELOW_THEN_ABOVE } from '../overlay/floating-positions';
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
 /**
@@ -46,7 +49,7 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
     selector: 'cms-entity-picker',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule],
+    imports: [FormsModule, CdkConnectedOverlay, CdkOverlayOrigin],
     template: `
         <div class="cms-entity-picker"
              [class.cms-entity-picker--open]="isOpen()">
@@ -65,7 +68,7 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
                 </div>
             }
 
-            <div class="cms-entity-picker__input-wrap">
+            <div class="cms-entity-picker__input-wrap" cdkOverlayOrigin #field="cdkOverlayOrigin">
                 @if (!collection() && hasSelection()) {
                     <div class="cms-entity-picker__single">
                         <span class="cms-entity-picker__single-label">{{ displayLabel() }}</span>
@@ -88,8 +91,18 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
                 }
             </div>
 
-            @if (isOpen() && results().length > 0) {
-                <ul class="cms-entity-picker__results">
+            <!-- The results float in the overlay layer above the page, against the field: a dialog's body or a pane
+                 that clips never cuts them off, and they open above the field where there is no room below. -->
+            <ng-template cdkConnectedOverlay (detach)="isOpen.set(false)"
+                         [cdkConnectedOverlayOrigin]="field"
+                         [cdkConnectedOverlayOpen]="isOpen() && (results().length > 0 || searchQuery().length >= 2)"
+                         [cdkConnectedOverlayPositions]="positions"
+                         [cdkConnectedOverlayWidth]="fieldWidth()"
+                         [cdkConnectedOverlayScrollStrategy]="reposition"
+                         [cdkConnectedOverlayFlexibleDimensions]="false"
+                         [cdkConnectedOverlayPush]="true">
+            @if (results().length > 0) {
+                <ul class="cms-entity-picker__results" data-test="picker-results">
                     @for (result of results(); track result.id) {
                         <li class="cms-entity-picker__result"
                             (mousedown)="onSelectResult(result)">
@@ -102,11 +115,10 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
                         </li>
                     }
                 </ul>
-            }
-
-            @if (isOpen() && results().length === 0 && searchQuery().length >= 2) {
+            } @else {
                 <div class="cms-entity-picker__empty">No results.</div>
             }
+            </ng-template>
         </div>
     `,
     styles: [`
@@ -184,11 +196,9 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
             white-space: nowrap;
         }
         .cms-entity-picker__results {
-            position: absolute;
-            top: 100%;
-            left: 0;
-            right: 0;
-            margin: 2px 0 0 0;
+            flex: 1 1 auto;
+            box-sizing: border-box;
+            margin: 0;
             padding: 0;
             list-style: none;
             background: var(--cms-bg, #f8f9fa);
@@ -197,7 +207,6 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
             box-shadow: var(--cms-shadow-md, 0 4px 12px rgba(0,0,0,.10));
             max-height: 300px;
             overflow-y: auto;
-            z-index: 1000;
         }
         .cms-entity-picker__result {
             padding: 8px 10px;
@@ -220,11 +229,8 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
             margin-top: 2px;
         }
         .cms-entity-picker__empty {
-            position: absolute;
-            top: 100%;
-            left: 0;
-            right: 0;
-            margin-top: 2px;
+            flex: 1 1 auto;
+            box-sizing: border-box;
             padding: 8px 10px;
             background: var(--cms-bg, #f8f9fa);
             border: 1px solid var(--cms-border, #e5e7eb);
@@ -232,7 +238,6 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
             color: var(--cms-text-muted, #4b5563);
             font-size: 0.8125rem;
             text-align: center;
-            z-index: 1000;
         }
     `],
 })
@@ -265,6 +270,15 @@ export class CmsEntityPickerComponent {
     readonly chosen = output<readonly EntitySearchResult[]>();
 
     private readonly searchService = inject(EntitySearchService);
+    private readonly host = inject(ElementRef<HTMLElement>);
+    /** Below the field, above it where there is no room below. */
+    protected readonly positions = FLOATING_BELOW_THEN_ABOVE;
+    /** The results follow the field when the page or a pane scrolls. */
+    protected readonly reposition = inject(Overlay).scrollStrategies.reposition();
+    /** The results are as wide as the field, read on each check: a field that changes width while open is followed. */
+    protected fieldWidth(): number {
+        return (this.host.nativeElement.querySelector('.cms-entity-picker__input-wrap') as HTMLElement | null)?.offsetWidth ?? 0;
+    }
     private readonly destroyRef = inject(DestroyRef);
 
     protected readonly searchQuery = signal<string>('');
@@ -349,6 +363,10 @@ export class CmsEntityPickerComponent {
         // If the event happened inside our host, the input/result
         // handlers will manage state -- leave them be.
         if (host !== null && host?.contains(target)) {
+            return;
+        }
+        // The results float in the overlay layer, outside the host: a press on them (their scrollbar) is still inside.
+        if (target instanceof Element && target.closest('.cms-entity-picker__results, .cms-entity-picker__empty') !== null) {
             return;
         }
         this.isOpen.set(false);

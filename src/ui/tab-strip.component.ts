@@ -13,6 +13,8 @@ import {
     signal,
     viewChild,
 } from '@angular/core';
+import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
+import { FLOATING_BELOW_THEN_ABOVE_END } from './overlay/floating-positions';
 
 /** One tab in an {@link TabStripComponent}. */
 export interface TabStripItem {
@@ -53,6 +55,7 @@ export interface TabStripItem {
 @Component({
     selector: 'app-tab-strip',
     standalone: true,
+    imports: [CdkConnectedOverlay, CdkOverlayOrigin],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <nav class="cms-tab-strip" role="tablist" #strip>
@@ -72,7 +75,7 @@ export interface TabStripItem {
                     <span>{{ t.label }}</span>
                 </button>
             }
-            <div class="cms-tab-strip__more" [class.cms-tab-strip__more--shown]="overflow().length > 0" #more>
+            <div class="cms-tab-strip__more" [class.cms-tab-strip__more--shown]="overflow().length > 0" #more cdkOverlayOrigin #anchor="cdkOverlayOrigin">
                 <button type="button" class="cms-tab-strip__more-btn"
                         aria-haspopup="menu" aria-label="More tabs" title="More tabs"
                         [attr.aria-expanded]="menuOpen()"
@@ -82,8 +85,13 @@ export interface TabStripItem {
                 </button>
             </div>
         </nav>
-        <!-- Outside the nav: the nav clips its overflow, and the menu hangs below it. -->
-        @if (menuOpen() && overflow().length) {
+        <!-- In the overlay layer: the nav clips its overflow, and so may any box around the strip. -->
+        <ng-template cdkConnectedOverlay (detach)="menuOpen.set(false)"
+                     [cdkConnectedOverlayOrigin]="anchor"
+                     [cdkConnectedOverlayOpen]="menuOpen() && overflow().length > 0"
+                     [cdkConnectedOverlayPositions]="floatingPositions"
+                     [cdkConnectedOverlayScrollStrategy]="reposition"
+                     [cdkConnectedOverlayPush]="true">
             <div class="cms-tab-strip__menu" role="menu">
                 @for (t of overflow(); track t.id) {
                     <button type="button" role="menuitem"
@@ -98,7 +106,7 @@ export interface TabStripItem {
                     </button>
                 }
             </div>
-        }
+        </ng-template>
     `,
     styles: [`
         :host { display: block; position: relative; }
@@ -188,10 +196,6 @@ export interface TabStripItem {
             color: var(--cms-text, #111827);
         }
         .cms-tab-strip__menu {
-            position: absolute;
-            top: calc(100% + 4px);
-            right: 0;
-            z-index: 1050;
             min-width: 180px;
             padding: 0.25rem 0;
             background: var(--cms-surface, #ffffff);
@@ -239,6 +243,9 @@ export class TabStripComponent implements AfterViewInit {
     private readonly strip = viewChild.required<ElementRef<HTMLElement>>('strip');
     private readonly more  = viewChild.required<ElementRef<HTMLElement>>('more');
     private readonly host  = inject<ElementRef<HTMLElement>>(ElementRef);
+    /** The menu floats in the overlay layer above the page, against its anchor; above it where there is no room below. */
+    protected readonly floatingPositions = FLOATING_BELOW_THEN_ABOVE_END;
+    protected readonly reposition = inject(Overlay).scrollStrategies.reposition();
     private readonly destroyRef = inject(DestroyRef);
     private readonly overflowIds = computed(() => new Set(this.overflow().map(t => t.id)));
 
@@ -270,7 +277,7 @@ export class TabStripComponent implements AfterViewInit {
 
     @HostListener('document:click', ['$event.target'])
     onDocumentClick(target: EventTarget | null): void {
-        if (this.menuOpen() && !(target instanceof Node && this.host.nativeElement.contains(target))) {
+        if (this.menuOpen() && !(target instanceof Node && this.host.nativeElement.contains(target)) && !(target instanceof Element && target.closest('.cms-tab-strip__menu') !== null)) {
             this.menuOpen.set(false);
         }
     }

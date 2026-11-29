@@ -9,6 +9,8 @@ import {
     output,
     signal,
 } from '@angular/core';
+import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
+import { FLOATING_BELOW_THEN_ABOVE } from './overlay/floating-positions';
 
 import { Store } from '@ngxs/store';
 import { AppConfigState } from '@coolms/core-angular';
@@ -32,7 +34,7 @@ import { AppConfigState } from '@coolms/core-angular';
     selector: 'app-locale-switcher',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [],
+    imports: [CdkConnectedOverlay, CdkOverlayOrigin],
     template: `
         @if (multiLocale()) {
             <div class="locsw">
@@ -51,7 +53,7 @@ import { AppConfigState } from '@coolms/core-angular';
                 }
 
                 @if (overflow().length > 0) {
-                    <div class="locsw-more">
+                    <div class="locsw-more" cdkOverlayOrigin #anchor="cdkOverlayOrigin">
                         <button type="button"
                                 class="cms-btn locsw-tab"
                                 [class.cms-btn-primary]="activeInOverflow()"
@@ -62,7 +64,12 @@ import { AppConfigState } from '@coolms/core-angular';
                             <i class="bi bi-chevron-down locsw-caret"></i>
                             @if (activeInOverflow() && dirty()) { <span class="locsw-dot"></span> }
                         </button>
-                        @if (open()) {
+                        <ng-template cdkConnectedOverlay (detach)="open.set(false)"
+                     [cdkConnectedOverlayOrigin]="anchor"
+                     [cdkConnectedOverlayOpen]="open()"
+                     [cdkConnectedOverlayPositions]="floatingPositions"
+                     [cdkConnectedOverlayScrollStrategy]="reposition"
+                     [cdkConnectedOverlayPush]="true">
                             <div class="locsw-menu">
                                 @for (loc of overflow(); track loc.code) {
                                     <button type="button"
@@ -74,7 +81,7 @@ import { AppConfigState } from '@coolms/core-angular';
                                     </button>
                                 }
                             </div>
-                        }
+                        </ng-template>
                     </div>
                 }
 
@@ -94,7 +101,6 @@ import { AppConfigState } from '@coolms/core-angular';
         }
         .locsw-more { position: relative; display: inline-block; }
         .locsw-menu {
-            position: absolute; top: calc(100% + 2px); left: 0; z-index: 1200;
             min-width: 160px; max-height: 240px; overflow-y: auto;
             background: var(--cms-surface); border: 1px solid var(--cms-border, #e5e7eb);
             border-radius: var(--cms-radius, 4px); box-shadow: var(--cms-shadow-md, 0 4px 12px rgba(0,0,0,.12));
@@ -128,6 +134,9 @@ export class LocaleSwitcherComponent {
 
     private readonly store = inject(Store);
     private readonly host = inject(ElementRef<HTMLElement>);
+    /** The menu floats in the overlay layer above the page, against its anchor; above it where there is no room below. */
+    protected readonly floatingPositions = FLOATING_BELOW_THEN_ABOVE;
+    protected readonly reposition = inject(Overlay).scrollStrategies.reposition();
 
     readonly open = signal(false);
 
@@ -157,7 +166,7 @@ export class LocaleSwitcherComponent {
         // `$event.target` is an EventTarget; narrow it once so the DOM
         // containment check below stays a real check.
         const node = target instanceof Node ? target : null;
-        if (this.open() && !this.host.nativeElement.contains(node)) {
+        if (this.open() && !this.host.nativeElement.contains(node) && !(node instanceof Element && node.closest('.locsw-menu') !== null)) {
             this.open.set(false);
         }
     }

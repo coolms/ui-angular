@@ -42,7 +42,8 @@ describe('TabStripComponent -- overflow', () => {
         .filter(b => !b.classList.contains('cms-tab-strip__tab--overflow'))
         .map(b => b.dataset['tab']);
     const moreShown = () => !!host.querySelector('.cms-tab-strip__more--shown');
-    const menuIds = () => Array.from(host.querySelectorAll<HTMLElement>('.cms-tab-strip__menu-item')).map(b => b.dataset['tab']);
+    // The menu floats in the overlay layer, outside the strip's host.
+    const menuIds = () => Array.from(document.querySelectorAll<HTMLElement>('.cms-tab-strip__menu-item')).map(b => b.dataset['tab']);
 
     /** The fit runs after render (a microtask) and on resize (an observer): wait for the DOM to say so. */
     async function settle(until: () => boolean): Promise<void> {
@@ -77,6 +78,9 @@ describe('TabStripComponent -- overflow', () => {
         (host.querySelector('.cms-tab-strip__more-btn') as HTMLButtonElement).click();
         fixture.detectChanges();
         expect(menuIds()).toEqual(TABS.slice(visible.length).map(t => t.id));
+        const menu = document.querySelector('.cms-tab-strip__menu');
+        expect(menu?.closest('.cdk-overlay-container')).withContext('the menu is in the overlay layer').not.toBeNull();
+        expect(host.contains(menu)).withContext('not inside the strip, which clips').toBeFalse();
     });
 
  it('picking a tab from the menu selects it, closes the menu, and brings it into the row', async () => {
@@ -85,11 +89,11 @@ describe('TabStripComponent -- overflow', () => {
 
         (host.querySelector('.cms-tab-strip__more-btn') as HTMLButtonElement).click();
         fixture.detectChanges();
-        (host.querySelector('.cms-tab-strip__menu-item[data-tab="interface"]') as HTMLButtonElement).click();
+        (document.querySelector('.cms-tab-strip__menu-item[data-tab="interface"]') as HTMLButtonElement).click();
         fixture.detectChanges();
 
         expect(fixture.componentInstance.picked).toEqual(['interface']);
-        expect(host.querySelector('.cms-tab-strip__menu')).withContext('the menu closed').toBeNull();
+        expect(document.querySelector('.cms-tab-strip__menu')).withContext('the menu closed').toBeNull();
 
         await settle(() => visibleIds().includes('interface'));
         const after = visibleIds();
