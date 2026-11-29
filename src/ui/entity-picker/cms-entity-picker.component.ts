@@ -252,7 +252,8 @@ export class CmsEntityPickerComponent {
 
     /**
      * What the host knows of a chosen record by its id: its label, kept from an earlier choice (a saved draft). A chosen id
-     * the picker has no label for reads `unknownLabel`, never the id: an id is not a name.
+     * the picker has no label for reads `unknownLabel`, never the id: an id is not a name. The host passes the choice
+     * back as `value` (from `valueChange`): a change of `labels` rebuilds the selection from `value` as it stands.
      */
     readonly labels = input<Readonly<Record<string, string>>>({});
     /** What a chosen record with no known label reads as, from the host's words. */
