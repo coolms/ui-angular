@@ -86,7 +86,7 @@ export interface TabStripItem {
             </div>
         </nav>
         <!-- In the overlay layer: the nav clips its overflow, and so may any box around the strip. -->
-        <ng-template cdkConnectedOverlay
+        <ng-template cdkConnectedOverlay (detach)="menuOpen.set(false)"
                      [cdkConnectedOverlayOrigin]="anchor"
                      [cdkConnectedOverlayOpen]="menuOpen() && overflow().length > 0"
                      [cdkConnectedOverlayPositions]="floatingPositions"
@@ -196,10 +196,6 @@ export interface TabStripItem {
             color: var(--cms-text, #111827);
         }
         .cms-tab-strip__menu {
-            
-            
-            
-            
             min-width: 180px;
             padding: 0.25rem 0;
             background: var(--cms-surface, #ffffff);

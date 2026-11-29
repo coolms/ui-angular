@@ -74,7 +74,7 @@ export interface TagOption {
                    (blur)="onBlur($event)" />
         </div>
 
-        <ng-template cdkConnectedOverlay
+        <ng-template cdkConnectedOverlay (detach)="open.set(false)"
                      [cdkConnectedOverlayOrigin]="anchor"
                      [cdkConnectedOverlayOpen]="open() && filtered().length > 0"
                      [cdkConnectedOverlayPositions]="floatingPositions"
@@ -128,7 +128,7 @@ export interface TagOption {
             background: transparent; color: inherit;
         }
         .tagin-menu {
-            
+            flex: 1 1 auto; box-sizing: border-box;
             max-height: 200px; overflow-y: auto;
             background: var(--cms-surface); border: 1px solid var(--cms-border, #e5e7eb);
             border-radius: var(--cms-radius, 4px); box-shadow: var(--cms-shadow-md, 0 4px 12px rgba(0,0,0,.12));

@@ -64,7 +64,7 @@ import { AppConfigState } from '@coolms/core-angular';
                             <i class="bi bi-chevron-down locsw-caret"></i>
                             @if (activeInOverflow() && dirty()) { <span class="locsw-dot"></span> }
                         </button>
-                        <ng-template cdkConnectedOverlay
+                        <ng-template cdkConnectedOverlay (detach)="open.set(false)"
                      [cdkConnectedOverlayOrigin]="anchor"
                      [cdkConnectedOverlayOpen]="open()"
                      [cdkConnectedOverlayPositions]="floatingPositions"
@@ -101,7 +101,6 @@ import { AppConfigState } from '@coolms/core-angular';
         }
         .locsw-more { position: relative; display: inline-block; }
         .locsw-menu {
-            
             min-width: 160px; max-height: 240px; overflow-y: auto;
             background: var(--cms-surface); border: 1px solid var(--cms-border, #e5e7eb);
             border-radius: var(--cms-radius, 4px); box-shadow: var(--cms-shadow-md, 0 4px 12px rgba(0,0,0,.12));

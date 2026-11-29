@@ -93,7 +93,7 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
 
             <!-- The results float in the overlay layer above the page, against the field: a dialog's body or a pane
                  that clips never cuts them off, and they open above the field where there is no room below. -->
-            <ng-template cdkConnectedOverlay
+            <ng-template cdkConnectedOverlay (detach)="isOpen.set(false)"
                          [cdkConnectedOverlayOrigin]="field"
                          [cdkConnectedOverlayOpen]="isOpen() && (results().length > 0 || searchQuery().length >= 2)"
                          [cdkConnectedOverlayPositions]="positions"
@@ -196,6 +196,8 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
             white-space: nowrap;
         }
         .cms-entity-picker__results {
+            flex: 1 1 auto;
+            box-sizing: border-box;
             margin: 0;
             padding: 0;
             list-style: none;
@@ -227,6 +229,8 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
             margin-top: 2px;
         }
         .cms-entity-picker__empty {
+            flex: 1 1 auto;
+            box-sizing: border-box;
             padding: 8px 10px;
             background: var(--cms-bg, #f8f9fa);
             border: 1px solid var(--cms-border, #e5e7eb);
@@ -271,8 +275,10 @@ export class CmsEntityPickerComponent {
     protected readonly positions = FLOATING_BELOW_THEN_ABOVE;
     /** The results follow the field when the page or a pane scrolls. */
     protected readonly reposition = inject(Overlay).scrollStrategies.reposition();
-    /** The results are as wide as the field, read when they open. */
-    protected readonly fieldWidth = computed(() => (this.isOpen() ? (this.host.nativeElement.querySelector('.cms-entity-picker__input-wrap') as HTMLElement | null)?.offsetWidth ?? 0 : 0));
+    /** The results are as wide as the field, read on each check: a field that changes width while open is followed. */
+    protected fieldWidth(): number {
+        return (this.host.nativeElement.querySelector('.cms-entity-picker__input-wrap') as HTMLElement | null)?.offsetWidth ?? 0;
+    }
     private readonly destroyRef = inject(DestroyRef);
 
     protected readonly searchQuery = signal<string>('');
