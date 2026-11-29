@@ -11,6 +11,8 @@ import {
     output,
     signal,
 } from '@angular/core';
+import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
+import { FLOATING_BELOW_THEN_ABOVE } from './overlay/floating-positions';
 
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
@@ -48,14 +50,14 @@ export interface TagOption {
     selector: 'app-tag-input',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [],
+    imports: [CdkConnectedOverlay, CdkOverlayOrigin],
     providers: [{
         provide: NG_VALUE_ACCESSOR,
         useExisting: forwardRef(() => TagInputComponent),
         multi: true,
     }],
     template: `
-        <div class="tagin-wrap" (click)="focusInput()">
+        <div class="tagin-wrap" (click)="focusInput()" cdkOverlayOrigin #anchor="cdkOverlayOrigin">
             @for (value of tags(); track value) {
                 <span class="tagin-chip">
                     {{ labelFor(value) }}
@@ -72,7 +74,13 @@ export interface TagOption {
                    (blur)="onBlur($event)" />
         </div>
 
-        @if (open() && filtered().length > 0) {
+        <ng-template cdkConnectedOverlay
+                     [cdkConnectedOverlayOrigin]="anchor"
+                     [cdkConnectedOverlayOpen]="open() && filtered().length > 0"
+                     [cdkConnectedOverlayPositions]="floatingPositions"
+                     [cdkConnectedOverlayScrollStrategy]="reposition"
+                     [cdkConnectedOverlayPush]="true"
+                     [cdkConnectedOverlayWidth]="anchorWidth()">
             <div class="tagin-menu">
                 @for (option of filtered(); track option.value) {
                     <button type="button"
@@ -83,7 +91,7 @@ export interface TagOption {
                     </button>
                 }
             </div>
-        }
+        </ng-template>
     `,
     styles: [`
         :host { display: block; position: relative; }
@@ -120,7 +128,7 @@ export interface TagOption {
             background: transparent; color: inherit;
         }
         .tagin-menu {
-            position: absolute; top: calc(100% + 2px); left: 0; right: 0; z-index: 1200;
+            
             max-height: 200px; overflow-y: auto;
             background: var(--cms-surface); border: 1px solid var(--cms-border, #e5e7eb);
             border-radius: var(--cms-radius, 4px); box-shadow: var(--cms-shadow-md, 0 4px 12px rgba(0,0,0,.12));
@@ -170,6 +178,13 @@ export class TagInputComponent implements ControlValueAccessor {
 
     @ViewChild('inputEl') inputEl!: ElementRef<HTMLInputElement>;
     private readonly host = inject(ElementRef<HTMLElement>);
+    /** The menu floats in the overlay layer above the page, against its anchor; above it where there is no room below. */
+    protected readonly floatingPositions = FLOATING_BELOW_THEN_ABOVE;
+    protected readonly reposition = inject(Overlay).scrollStrategies.reposition();
+    /** The suggestions are as wide as the field. */
+    protected anchorWidth(): number {
+        return (this.host.nativeElement.querySelector('.tagin-wrap') as HTMLElement | null)?.offsetWidth ?? 0;
+    }
 
     private onChange  = (_: string[]) => {};
     private onTouched = () => {};
@@ -239,7 +254,9 @@ export class TagInputComponent implements ControlValueAccessor {
         if (event.key === 'Backspace' && !value && this.tags().length > 0) {
             this.remove(this.tags().at(-1)!);
         }
-        if (event.key === 'Escape') {
+        if (event.key === 'Escape' && this.open()) {
+            // This Esc closes the suggestions and goes no further: a dialog or window around the field keeps its state.
+            event.preventDefault();
             this.open.set(false);
         }
     }
@@ -312,7 +329,7 @@ export class TagInputComponent implements ControlValueAccessor {
         // `$event.target` is an EventTarget; narrow it once so the DOM
         // containment check below stays a real check.
         const node = target instanceof Node ? target : null;
-        if (this.open() && !this.host.nativeElement.contains(node)) {
+        if (this.open() && !this.host.nativeElement.contains(node) && !(node instanceof Element && node.closest('.tagin-menu') !== null)) {
             this.open.set(false);
         }
     }

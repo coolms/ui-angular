@@ -65,4 +65,38 @@ describe('CmsEntityPickerComponent: what a chosen record reads as', () => {
         picker.onRemoveSingle();
         expect(f.componentInstance.chosen).toEqual([[{ id: 'u-2', label: 'Grace Hopper' }], []]);
     });
+
+    it('floats its results above the page, never cut off by a clipping box, and opens above the field with no room below', async () => {
+        // A dialog's body as it clips: a short box near the window's bottom edge, overflow hidden.
+        @Component({
+            standalone: true,
+            imports: [CmsEntityPickerComponent],
+            template: `<div class="clip" style="position: fixed; left: 20px; right: 20px; bottom: 10px; height: 60px; overflow: hidden">
+                           <cms-entity-picker entityType="person" /></div>`,
+        })
+        class InDialog {}
+        const f = TestBed.createComponent(InDialog);
+        document.body.appendChild(f.nativeElement);
+        f.detectChanges();
+        const input = (f.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.cms-entity-picker__input')!;
+        input.focus();
+        input.value = 'Gra';
+        input.dispatchEvent(new Event('input'));
+        // The search reads the query on a change-detection pass, then waits out its debounce.
+        f.detectChanges();
+        await new Promise((r) => setTimeout(r, 350));
+        f.detectChanges();
+        await f.whenStable();
+        f.detectChanges();
+        const results = document.querySelector<HTMLElement>('.cms-entity-picker__results');
+        expect(results).withContext('the results are drawn').not.toBeNull();
+        const clip = (f.nativeElement as HTMLElement).querySelector('.clip')!;
+        expect(clip.contains(results)).withContext('not inside the clipping box').toBeFalse();
+        expect(results!.closest('.cdk-overlay-container')).withContext('in the overlay layer').not.toBeNull();
+        const r = results!.getBoundingClientRect();
+        const field = input.getBoundingClientRect();
+        expect(r.bottom).withContext('above the field: there is no room below it').toBeLessThanOrEqual(field.top + 1);
+        expect(r.top).withContext('whole in the window').toBeGreaterThanOrEqual(0);
+        (f.nativeElement as HTMLElement).remove();
+    });
 });
