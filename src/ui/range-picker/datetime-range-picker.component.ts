@@ -406,8 +406,8 @@ export interface DateTimeRangeValue {
         }
         .overlay__foot-actions { display: flex; gap: 4px; }
         .bi { line-height: 1; }
-        /* Never taller than the window: the panel scrolls inside, its buttons always on screen. */
-        .overlay { max-height: calc(100vh - 16px); overflow-y: auto; }
+        /* Never taller than the visible window: the panel scrolls inside, its buttons reached by scrolling. */
+        .overlay { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; }
     `],
 })
 export class DateTimeRangePickerComponent implements OnDestroy {

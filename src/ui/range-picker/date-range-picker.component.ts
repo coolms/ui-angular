@@ -175,8 +175,8 @@ export interface DateRangeValue {
             background: var(--cms-bg-hover, #f3f4f6);
             color: var(--cms-text, #111827);
         }
-        /* Never taller than the window: the panel scrolls inside, its buttons always on screen. */
-        .picker__overlay-anchor { max-height: calc(100vh - 16px); overflow-y: auto; }
+        /* Never taller than the visible window: the panel scrolls inside, its buttons reached by scrolling. */
+        .picker__overlay-anchor { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; }
     `],
 })
 export class DateRangePickerComponent implements OnDestroy {

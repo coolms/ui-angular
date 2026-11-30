@@ -204,8 +204,8 @@ export interface TimeRangeValue {
         }
         .picker__foot-actions { display: flex; gap: 4px; }
         .bi { line-height: 1; }
-        /* Never taller than the window: the panel scrolls inside, its buttons always on screen. */
-        .picker__overlay { max-height: calc(100vh - 16px); overflow-y: auto; }
+        /* Never taller than the visible window: the panel scrolls inside, its buttons reached by scrolling. */
+        .picker__overlay { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; }
     `],
 })
 export class TimeRangePickerComponent implements OnDestroy {
