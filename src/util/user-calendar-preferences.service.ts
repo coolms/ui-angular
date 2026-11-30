@@ -122,16 +122,15 @@ export function browserClock(language: string = navigator.language): Clock | nul
 }
 
 /**
- * The clock in force, in this order: the one the installation locks, the person's own, the installation's default when
- * it set one (a value other than the declared one), the browser's, and the one the setting is declared with.
+ * The clock in force, in this order: the one the installation locks, the person's own, the installation's value (its
+ * untouched default counts), and the browser's only when the server names no clock at all.
  */
 export function clockInForce(setting: DeclaredValue, browser: Clock | null): Clock | null {
     if (setting.locked === true) {
-        return clockOf(setting.value) ?? browser ?? clockOf(setting.default);
+        return clockOf(setting.value) ?? clockOf(setting.default) ?? browser;
     }
-    const installation = setting.value !== setting.default ? clockOf(setting.value) : null;
 
-    return clockOf(setting.own) ?? installation ?? browser ?? clockOf(setting.default);
+    return clockOf(setting.own) ?? clockOf(setting.value) ?? clockOf(setting.default) ?? browser;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -309,8 +308,9 @@ export class UserCalendarPreferencesService {
             // The installation's locked format first, then the person's own.
             const chosen = key?.locked === true ? key.value : key?.own;
             this._dateFormatChosen.set(typeof chosen === 'string' && chosen !== '');
+            // A region that answers with no clock setting leaves the browser's; a read that failed leaves the clock.
             const time = region?.keys.find(k => k.key === 'timeFormat');
-            const clock = time === undefined ? null : clockInForce(time, browserClock());
+            const clock = sections === null ? null : clockInForce(time ?? {}, browserClock());
             if (clock !== null) {
                 this.clock = clock;
                 this._prefs.update(prev => this.merge(prev));
