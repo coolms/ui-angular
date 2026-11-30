@@ -94,7 +94,8 @@ export interface DateRangeValue {
                          [cdkConnectedOverlayOpen]="open()"
                          [cdkConnectedOverlayPositions]="floatingPositions"
                          [cdkConnectedOverlayScrollStrategy]="reposition"
-                         [cdkConnectedOverlayPush]="true">
+                         [cdkConnectedOverlayPush]="true"
+                         [cdkConnectedOverlayViewportMargin]="8">
                 <div class="picker__overlay-anchor">
                     <cms-date-range-overlay
                         [value]="pendingValue()"
@@ -174,6 +175,8 @@ export interface DateRangeValue {
             background: var(--cms-bg-hover, #f3f4f6);
             color: var(--cms-text, #111827);
         }
+        /* Never taller than the window: the panel scrolls inside, its buttons always on screen. */
+        .picker__overlay-anchor { max-height: calc(100vh - 16px); overflow-y: auto; }
     `],
 })
 export class DateRangePickerComponent implements OnDestroy {

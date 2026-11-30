@@ -79,7 +79,8 @@ export interface DateTimeRangeValue {
                          [cdkConnectedOverlayOpen]="open()"
                          [cdkConnectedOverlayPositions]="floatingPositions"
                          [cdkConnectedOverlayScrollStrategy]="reposition"
-                         [cdkConnectedOverlayPush]="true">
+                         [cdkConnectedOverlayPush]="true"
+                         [cdkConnectedOverlayViewportMargin]="8">
                 <div class="overlay">
                     <header class="overlay__head">
                         <button type="button" class="overlay__nav" (click)="prev()">
@@ -405,6 +406,8 @@ export interface DateTimeRangeValue {
         }
         .overlay__foot-actions { display: flex; gap: 4px; }
         .bi { line-height: 1; }
+        /* Never taller than the window: the panel scrolls inside, its buttons always on screen. */
+        .overlay { max-height: calc(100vh - 16px); overflow-y: auto; }
     `],
 })
 export class DateTimeRangePickerComponent implements OnDestroy {

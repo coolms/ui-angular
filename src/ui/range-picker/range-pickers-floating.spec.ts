@@ -61,9 +61,9 @@ describe('Range pickers: where the panel floats', () => {
             if (r.height + 4 <= t.top) {
                 expect(r.bottom).withContext('above the trigger: there is no room below it').toBeLessThanOrEqual(t.top + 1);
             }
-            // Within the 2px gap the positions keep from the trigger, which the overlay applies after a push.
-            expect(r.top).withContext('whole in the window').toBeGreaterThanOrEqual(-2);
-            expect(r.bottom).withContext('whole in the window').toBeLessThanOrEqual(window.innerHeight + 2);
+            // Whole in the window, buttons included: a panel taller than the room is capped and scrolls inside.
+            expect(r.top).withContext('whole in the window').toBeGreaterThanOrEqual(0);
+            expect(r.bottom).withContext('whole in the window').toBeLessThanOrEqual(window.innerHeight);
 
             document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
             f.detectChanges();

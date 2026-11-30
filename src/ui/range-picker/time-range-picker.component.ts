@@ -74,7 +74,8 @@ export interface TimeRangeValue {
                          [cdkConnectedOverlayOpen]="open()"
                          [cdkConnectedOverlayPositions]="floatingPositions"
                          [cdkConnectedOverlayScrollStrategy]="reposition"
-                         [cdkConnectedOverlayPush]="true">
+                         [cdkConnectedOverlayPush]="true"
+                         [cdkConnectedOverlayViewportMargin]="8">
                 <div class="picker__overlay">
                     <div class="picker__row">
                         <span class="picker__label">{{ startLabel() }}</span>
@@ -203,6 +204,8 @@ export interface TimeRangeValue {
         }
         .picker__foot-actions { display: flex; gap: 4px; }
         .bi { line-height: 1; }
+        /* Never taller than the window: the panel scrolls inside, its buttons always on screen. */
+        .picker__overlay { max-height: calc(100vh - 16px); overflow-y: auto; }
     `],
 })
 export class TimeRangePickerComponent implements OnDestroy {
