@@ -11,7 +11,10 @@ import {
     output,
     signal,
 } from '@angular/core';
+import { FloatingMenus } from '@coolms/core-angular';
 
+import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
+import { FLOATING_BELOW_THEN_ABOVE } from '../overlay/floating-positions';
 import { UserCalendarPreferencesService } from '../../util/user-calendar-preferences.service';
 import {
     DateRangeOverlayComponent,
@@ -57,7 +60,7 @@ export interface DateRangeValue {
     selector: 'app-date-range-picker',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [DateRangeOverlayComponent],
+    imports: [DateRangeOverlayComponent, CdkConnectedOverlay, CdkOverlayOrigin],
     template: `
         <div class="picker" [class.picker--disabled]="disabled()">
             @if (label()) {
@@ -65,6 +68,7 @@ export interface DateRangeValue {
             }
             <button type="button"
                     class="picker__trigger"
+                    cdkOverlayOrigin #anchor="cdkOverlayOrigin"
                     [class.picker__trigger--sm]="size() === 'sm'"
                     [disabled]="disabled()"
                     [attr.aria-label]="ariaLabel()"
@@ -83,10 +87,15 @@ export interface DateRangeValue {
                 }
                 <i class="bi bi-calendar3 picker__icon" aria-hidden="true"></i>
             </button>
-            @if (open()) {
-                <div class="picker__overlay-anchor"
-                     [style.top.px]="overlayTop()"
-                     [style.left.px]="overlayLeft()">
+            <!-- The panel floats in the overlay layer above the page, against the trigger: below it, above it where
+                 there is no room below; a dialog's body or a pane that clips never cuts it off. -->
+            <ng-template cdkConnectedOverlay (detach)="open.set(false)"
+                         [cdkConnectedOverlayOrigin]="anchor"
+                         [cdkConnectedOverlayOpen]="open()"
+                         [cdkConnectedOverlayPositions]="floatingPositions"
+                         [cdkConnectedOverlayScrollStrategy]="reposition"
+                         [cdkConnectedOverlayPush]="true">
+                <div class="picker__overlay-anchor">
                     <cms-date-range-overlay
                         [value]="pendingValue()"
                         [min]="min()"
@@ -95,7 +104,7 @@ export interface DateRangeValue {
                         (apply)="onApply($event)"
                         (cancelled)="close()" />
                 </div>
-            }
+            </ng-template>
         </div>
     `,
     styles: [`
@@ -165,10 +174,6 @@ export interface DateRangeValue {
             background: var(--cms-bg-hover, #f3f4f6);
             color: var(--cms-text, #111827);
         }
-        .picker__overlay-anchor {
-            position: fixed;
-            z-index: 1000;
-        }
     `],
 })
 export class DateRangePickerComponent implements OnDestroy {
@@ -215,8 +220,12 @@ export class DateRangePickerComponent implements OnDestroy {
     readonly pendingValue = computed<DateRangeOverlayResult | null>(() => this._value());
 
     readonly open = signal(false);
-    readonly overlayTop  = signal(0);
-    readonly overlayLeft = signal(0);
+    /** Below the trigger, above it where there is no room below. */
+    protected readonly floatingPositions = FLOATING_BELOW_THEN_ABOVE;
+    /** The panel follows the trigger when the page or a pane scrolls. */
+    protected readonly reposition = inject(Overlay).scrollStrategies.reposition();
+    /** One floating menu open in the whole app: opening another closes this one, the focus left where it is. */
+    protected readonly releaseFloating = inject(FloatingMenus).track(() => this.open(), () => this.open.set(false));
 
     /** Pulls firstDay from the user's prefs (0 = Sunday, 1 = Monday). */
     readonly firstDay = computed<0 | 1>(() => this.userPrefs.firstDay());
@@ -256,7 +265,6 @@ export class DateRangePickerComponent implements OnDestroy {
     }
 
     private openOverlay(): void {
-        this.positionOverlay();
         this.open.set(true);
     }
 
@@ -275,29 +283,6 @@ export class DateRangePickerComponent implements OnDestroy {
         this.valueChange.emit(null);
     }
 
-    /**
-     * Compute fixed-position coordinates so the overlay shows under the
-     * trigger but flips up if there isn't enough space below. Recomputed
-     * on every open + on viewport resize / scroll while open.
-     */
-    private positionOverlay(): void {
-        const rect = this.host.nativeElement.getBoundingClientRect();
-        const margin = 4;
-        const overlayHeight = 380;   // approx, matches our overlay min-height
-        const overlayWidth  = 540;   // matches the overlay min-width
-
-        let top  = rect.bottom + margin;
-        if (top + overlayHeight > window.innerHeight) {
-            top = Math.max(margin, rect.top - margin - overlayHeight);
-        }
-        let left = rect.left;
-        if (left + overlayWidth > window.innerWidth) {
-            left = Math.max(margin, window.innerWidth - overlayWidth - margin);
-        }
-        this.overlayTop.set(top);
-        this.overlayLeft.set(left);
-    }
-
     @HostListener('document:click', ['$event'])
     onDocumentClick(event: MouseEvent): void {
         if (!this.open()) return;
@@ -312,12 +297,6 @@ export class DateRangePickerComponent implements OnDestroy {
         if (this.open()) this.close();
     }
 
-    @HostListener('window:resize')
-    @HostListener('window:scroll')
-    onViewportChange(): void {
-        if (this.open()) this.positionOverlay();
-    }
-
     ngOnDestroy(): void {
         this.open.set(false);
     }
@@ -325,9 +304,8 @@ export class DateRangePickerComponent implements OnDestroy {
 
 /**
  * Walks up the DOM tree to determine whether a click landed inside the
- * fixed-positioned overlay anchor. The anchor sits OUTSIDE the host
- * element's bounding box (it's `position: fixed`), so the standard
- * `contains` check on the host doesn't catch it.
+ * panel. The panel renders in the overlay layer, OUTSIDE the host
+ * element, so the standard `contains` check on the host doesn't catch it.
  */
 function isInsideOverlay(node: Node | null): boolean {
     let cur: Node | null = node;

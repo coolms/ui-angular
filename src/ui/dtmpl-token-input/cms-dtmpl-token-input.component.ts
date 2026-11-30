@@ -1,7 +1,8 @@
 import {
     ChangeDetectionStrategy, Component, computed, ElementRef,
-    input, model, signal, ViewChild,
+    inject, input, model, signal, ViewChild,
 } from '@angular/core';
+import { FloatingMenus } from '@coolms/core-angular';
 import { FormsModule } from '@angular/forms';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 
@@ -126,6 +127,8 @@ export class CmsDtmplTokenInputComponent {
     @ViewChild('inputEl') protected readonly inputEl?: ElementRef<HTMLInputElement>;
 
     protected readonly showOverlay = signal<boolean>(false);
+    /** One floating menu open in the whole app: opening another closes this one, the focus left where it is. */
+    protected readonly releaseFloating = inject(FloatingMenus).track(() => this.showOverlay(), () => this.closeOverlay());
 
     /**
      * Index of the most recent `{` typed while the overlay is open,

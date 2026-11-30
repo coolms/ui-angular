@@ -11,7 +11,10 @@ import {
     output,
     signal,
 } from '@angular/core';
+import { FloatingMenus } from '@coolms/core-angular';
 
+import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
+import { FLOATING_BELOW_THEN_ABOVE } from '../overlay/floating-positions';
 import { UserCalendarPreferencesService } from '../../util/user-calendar-preferences.service';
 import { TimeOfDayPickerComponent } from './time-of-day-picker.component';
 import { formatLocalTime } from './prefs-format';
@@ -37,7 +40,7 @@ export interface TimeRangeValue {
     selector: 'app-time-range-picker',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [TimeOfDayPickerComponent],
+    imports: [TimeOfDayPickerComponent, CdkConnectedOverlay, CdkOverlayOrigin],
     template: `
         <div class="picker" [class.picker--disabled]="disabled()">
             @if (label()) {
@@ -45,6 +48,7 @@ export interface TimeRangeValue {
             }
             <button type="button"
                     class="picker__trigger"
+                    cdkOverlayOrigin #anchor="cdkOverlayOrigin"
                     [class.picker__trigger--sm]="size() === 'sm'"
                     [disabled]="disabled()"
                     [attr.aria-expanded]="open()"
@@ -63,10 +67,15 @@ export interface TimeRangeValue {
                 }
                 <i class="bi bi-clock picker__icon" aria-hidden="true"></i>
             </button>
-            @if (open()) {
-                <div class="picker__overlay"
-                     [style.top.px]="overlayTop()"
-                     [style.left.px]="overlayLeft()">
+            <!-- The panel floats in the overlay layer above the page, against the trigger: below it, above it where
+                 there is no room below; a dialog's body or a pane that clips never cuts it off. -->
+            <ng-template cdkConnectedOverlay (detach)="open.set(false)"
+                         [cdkConnectedOverlayOrigin]="anchor"
+                         [cdkConnectedOverlayOpen]="open()"
+                         [cdkConnectedOverlayPositions]="floatingPositions"
+                         [cdkConnectedOverlayScrollStrategy]="reposition"
+                         [cdkConnectedOverlayPush]="true">
+                <div class="picker__overlay">
                     <div class="picker__row">
                         <span class="picker__label">{{ startLabel() }}</span>
                         <cms-time-of-day-picker
@@ -94,7 +103,7 @@ export interface TimeRangeValue {
                         </div>
                     </footer>
                 </div>
-            }
+            </ng-template>
         </div>
     `,
     styles: [`
@@ -161,8 +170,6 @@ export interface TimeRangeValue {
             color: var(--cms-text, #111827);
         }
         .picker__overlay {
-            position: fixed;
-            z-index: 1000;
             background: var(--cms-surface, #fff);
             border: 1px solid var(--cms-border, #e5e7eb);
             border-radius: var(--cms-radius-md, 8px);
@@ -234,8 +241,12 @@ export class TimeRangePickerComponent implements OnDestroy {
     private readonly _value = signal<TimeRangeValue | null>(null);
 
     readonly open = signal(false);
-    readonly overlayTop  = signal(0);
-    readonly overlayLeft = signal(0);
+    /** Below the trigger, above it where there is no room below. */
+    protected readonly floatingPositions = FLOATING_BELOW_THEN_ABOVE;
+    /** The panel follows the trigger when the page or a pane scrolls. */
+    protected readonly reposition = inject(Overlay).scrollStrategies.reposition();
+    /** One floating menu open in the whole app: opening another closes this one, the focus left where it is. */
+    protected readonly releaseFloating = inject(FloatingMenus).track(() => this.open(), () => this.open.set(false));
 
     readonly pendingStart = signal<string>('09:00');
     readonly pendingEnd   = signal<string>('17:00');
@@ -280,7 +291,6 @@ export class TimeRangePickerComponent implements OnDestroy {
             this.pendingStart.set(v.start);
             this.pendingEnd.set(v.end);
         }
-        this.positionOverlay();
         this.open.set(true);
     }
 
@@ -308,29 +318,12 @@ export class TimeRangePickerComponent implements OnDestroy {
         this.valueChange.emit(null);
     }
 
-    private positionOverlay(): void {
-        const rect = this.host.nativeElement.getBoundingClientRect();
-        const margin = 4;
-        const overlayHeight = 220;
-        const overlayWidth  = 260;
-        let top = rect.bottom + margin;
-        if (top + overlayHeight > window.innerHeight) {
-            top = Math.max(margin, rect.top - margin - overlayHeight);
-        }
-        let left = rect.left;
-        if (left + overlayWidth > window.innerWidth) {
-            left = Math.max(margin, window.innerWidth - overlayWidth - margin);
-        }
-        this.overlayTop.set(top);
-        this.overlayLeft.set(left);
-    }
-
     @HostListener('document:click', ['$event'])
     onDocumentClick(event: MouseEvent): void {
         if (!this.open()) return;
         const target = event.target as Node;
         if (!this.host.nativeElement.contains(target)) {
-            // The overlay is positioned outside the host (fixed). Check if
+            // The panel renders in the overlay layer, outside the host. Check if
             // the click happened inside it by walking up from the click target.
             let cur: Node | null = target;
             while (cur) {
@@ -346,12 +339,6 @@ export class TimeRangePickerComponent implements OnDestroy {
     @HostListener('document:keydown.escape')
     onEscape(): void {
         if (this.open()) this.close();
-    }
-
-    @HostListener('window:resize')
-    @HostListener('window:scroll')
-    onViewportChange(): void {
-        if (this.open()) this.positionOverlay();
     }
 
     ngOnDestroy(): void {

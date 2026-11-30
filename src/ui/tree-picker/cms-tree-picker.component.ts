@@ -21,6 +21,7 @@ import {
     signal,
     viewChild,
 } from '@angular/core';
+import { FloatingMenus } from '@coolms/core-angular';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { take } from 'rxjs/operators';
@@ -307,6 +308,8 @@ export class CmsTreePickerComponent<T = unknown> {
     readonly valueChange = output<CmsTreePickerSelection<T> | null>();
 
     protected readonly isOpen = signal<boolean>(false);
+    /** One floating menu open in the whole app: opening another closes this one, the focus left where it is. */
+    protected readonly releaseFloating = inject(FloatingMenus).track(() => this.isOpen(), () => this.closeOverlay());
     protected readonly searchQuery = signal<string>('');
     protected readonly rootNodes = signal<ReadonlyArray<CmsTreePickerNode<T>>>([]);
     protected readonly loading = signal<boolean>(false);

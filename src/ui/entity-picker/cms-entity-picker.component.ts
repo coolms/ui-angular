@@ -13,6 +13,7 @@ import {
     signal,
     untracked,
 } from '@angular/core';
+import { FloatingMenus } from '@coolms/core-angular';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
@@ -275,6 +276,8 @@ export class CmsEntityPickerComponent {
     protected readonly positions = FLOATING_BELOW_THEN_ABOVE;
     /** The results follow the field when the page or a pane scrolls. */
     protected readonly reposition = inject(Overlay).scrollStrategies.reposition();
+    /** One floating menu open in the whole app: opening another closes this one, the focus left where it is. */
+    protected readonly releaseFloating = inject(FloatingMenus).track(() => this.isOpen(), () => this.isOpen.set(false));
     /** The results are as wide as the field, read on each check: a field that changes width while open is followed. */
     protected fieldWidth(): number {
         return (this.host.nativeElement.querySelector('.cms-entity-picker__input-wrap') as HTMLElement | null)?.offsetWidth ?? 0;

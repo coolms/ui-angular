@@ -6,6 +6,7 @@ import {
     effect,
     inject,
     signal,
+    untracked,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ContextMenuService, type ContextMenuFocus, type ContextMenuItem } from './context-menu.service';
@@ -217,10 +218,9 @@ export class ContextMenuComponent {
     }
 
     constructor() {
-        // Post-render edge-clamp: measure the actual menu rect and shift
-        // it back inside the viewport if either edge overflows. Replaces
-        // the prior pre-render heuristic (180x38px guess) which under-
-        // reported height for menus with many items.
+        // Post-render placement: measure the actual menu rect. A menu with no room below opens above its button
+        // (or above the pointer); with no room at the end, it ends at the button's end (or at the pointer). Only a
+        // menu that fits neither way is shifted back inside the window.
         effect(() => {
             if (!this.svc.menu()) {
                 this.openSub.set(null);
@@ -231,13 +231,22 @@ export class ContextMenuComponent {
                 const el = this.menuElRef?.nativeElement;
                 const m = this.svc.menu();
                 if (!el || !m) return;
-                const rect = el.getBoundingClientRect();
+                // The layout size, exactly: the menu opens with a scale animation, so the drawn rect is divided by the
+                // current scale (offsetWidth would round to whole pixels).
+                const drawn = el.getBoundingClientRect();
+                const transform = getComputedStyle(el).transform;
+                const m2d = transform && transform !== 'none' ? new DOMMatrixReadOnly(transform) : null;
+                const width = m2d !== null && m2d.a > 0 ? drawn.width / m2d.a : drawn.width;
+                const height = m2d !== null && m2d.d > 0 ? drawn.height / m2d.d : drawn.height;
                 const margin = 8;
-                const newX = rect.right + margin > window.innerWidth
-                    ? Math.max(0, window.innerWidth - rect.width - margin)
+                const opener = m.opener?.getBoundingClientRect();
+                const above = (opener ? opener.top - 4 : m.y) - height;
+                const before = (opener ? opener.right : m.x) - width;
+                const newX = m.x + width + margin > window.innerWidth
+                    ? (before >= margin ? before : Math.max(0, window.innerWidth - width - margin))
                     : m.x;
-                const newY = rect.bottom + margin > window.innerHeight
-                    ? Math.max(0, window.innerHeight - rect.height - margin)
+                const newY = m.y + height + margin > window.innerHeight
+                    ? (above >= margin ? above : Math.max(0, window.innerHeight - height - margin))
                     : m.y;
                 this.svc.setPosition(newX, newY);
                 // Once per opening: the menu moved into the window keeps the focus where the keys have taken it.
@@ -266,9 +275,40 @@ export class ContextMenuComponent {
             // While the menu is open it is the topmost surface: no shortcut of the view under it fires (Del on the
             // file manager's selection, 2026-10-14). ESC above still reaches it.
             const dropLayer = this.keyboardScope.pushLayer(this.host.nativeElement);
+            // The menu never floats detached from where it was opened. Opened from a button, it follows the button on
+            // a scroll or a resize (placed again, flipped again where needed), and closes once the button has left
+            // the window or the page. Opened at the pointer, it has nothing to follow: a scroll under it or a resize
+            // closes it. A scroll inside the menu (a long one) changes nothing.
+            const opener = untracked(() => this.svc.menu())?.opener ?? null;
+            const inWindow = (r: DOMRect): boolean =>
+                r.bottom >= 0 && r.top <= window.innerHeight && r.right >= 0 && r.left <= window.innerWidth;
+            // Leaving the window means it was in it when the menu opened.
+            const openedInWindow = opener !== null && inWindow(opener.getBoundingClientRect());
+            const follow = (): void => {
+                if (opener === null || !opener.isConnected) {
+                    this.svc.close();
+                    return;
+                }
+                const r = opener.getBoundingClientRect();
+                if (openedInWindow && !inWindow(r)) {
+                    this.svc.close();
+                    return;
+                }
+                this.svc.setPosition(r.left, r.bottom + 4);
+            };
+            const onScroll = (event: Event): void => {
+                const target = event.target;
+                if (target instanceof Node && this.menuElRef?.nativeElement.contains(target)) return;
+                follow();
+            };
+            const onResize = (): void => follow();
+            document.addEventListener('scroll', onScroll, true);
+            window.addEventListener('resize', onResize);
             onCleanup(() => {
                 unregister();
                 dropLayer();
+                document.removeEventListener('scroll', onScroll, true);
+                window.removeEventListener('resize', onResize);
             });
         });
     }

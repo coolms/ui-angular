@@ -11,7 +11,10 @@ import {
     output,
     signal,
 } from '@angular/core';
+import { FloatingMenus } from '@coolms/core-angular';
 
+import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
+import { FLOATING_BELOW_THEN_ABOVE } from '../overlay/floating-positions';
 import { UserCalendarPreferencesService } from '../../util/user-calendar-preferences.service';
 import { MonthGridComponent } from './month-grid.component';
 import { TimeOfDayPickerComponent } from './time-of-day-picker.component';
@@ -42,7 +45,7 @@ export interface DateTimeRangeValue {
     selector: 'app-datetime-range-picker',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [MonthGridComponent, TimeOfDayPickerComponent],
+    imports: [MonthGridComponent, TimeOfDayPickerComponent, CdkConnectedOverlay, CdkOverlayOrigin],
     template: `
         <div class="picker" [class.picker--disabled]="disabled()">
             @if (label()) {
@@ -50,6 +53,7 @@ export interface DateTimeRangeValue {
             }
             <button type="button"
                     class="picker__trigger"
+                    cdkOverlayOrigin #anchor="cdkOverlayOrigin"
                     [class.picker__trigger--sm]="size() === 'sm'"
                     [disabled]="disabled()"
                     [attr.aria-expanded]="open()"
@@ -68,10 +72,15 @@ export interface DateTimeRangeValue {
                 }
                 <i class="bi bi-calendar3 picker__icon" aria-hidden="true"></i>
             </button>
-            @if (open()) {
-                <div class="overlay"
-                     [style.top.px]="overlayTop()"
-                     [style.left.px]="overlayLeft()">
+            <!-- The panel floats in the overlay layer above the page, against the trigger: below it, above it where
+                 there is no room below; a dialog's body or a pane that clips never cuts it off. -->
+            <ng-template cdkConnectedOverlay (detach)="open.set(false)"
+                         [cdkConnectedOverlayOrigin]="anchor"
+                         [cdkConnectedOverlayOpen]="open()"
+                         [cdkConnectedOverlayPositions]="floatingPositions"
+                         [cdkConnectedOverlayScrollStrategy]="reposition"
+                         [cdkConnectedOverlayPush]="true">
+                <div class="overlay">
                     <header class="overlay__head">
                         <button type="button" class="overlay__nav" (click)="prev()">
                             <i class="bi bi-chevron-left"></i>
@@ -174,7 +183,7 @@ export interface DateTimeRangeValue {
                         </div>
                     </footer>
                 </div>
-            }
+            </ng-template>
         </div>
     `,
     styles: [`
@@ -241,8 +250,6 @@ export interface DateTimeRangeValue {
             color: var(--cms-text, #111827);
         }
         .overlay {
-            position: fixed;
-            z-index: 1000;
             background: var(--cms-surface, #fff);
             border: 1px solid var(--cms-border, #e5e7eb);
             border-radius: var(--cms-radius-md, 8px);
@@ -435,8 +442,12 @@ export class DateTimeRangePickerComponent implements OnDestroy {
     private readonly _value = signal<DateTimeRangeValue | null>(null);
 
     readonly open = signal(false);
-    readonly overlayTop  = signal(0);
-    readonly overlayLeft = signal(0);
+    /** Below the trigger, above it where there is no room below. */
+    protected readonly floatingPositions = FLOATING_BELOW_THEN_ABOVE;
+    /** The panel follows the trigger when the page or a pane scrolls. */
+    protected readonly reposition = inject(Overlay).scrollStrategies.reposition();
+    /** One floating menu open in the whole app: opening another closes this one, the focus left where it is. */
+    protected readonly releaseFloating = inject(FloatingMenus).track(() => this.open(), () => this.open.set(false));
 
     // Pending parts inside the overlay -- committed on Apply.
     readonly pendingStartDate = signal<string | null>(null);
@@ -539,7 +550,6 @@ export class DateTimeRangePickerComponent implements OnDestroy {
     private openOverlay(): void {
         const v = this._value();
         if (v) this.seedPending(v);
-        this.positionOverlay();
         this.open.set(true);
     }
 
@@ -646,23 +656,6 @@ export class DateTimeRangePickerComponent implements OnDestroy {
 
     // -- Positioning + lifecycle ----------------------------------------------
 
-    private positionOverlay(): void {
-        const rect = this.host.nativeElement.getBoundingClientRect();
-        const margin = 4;
-        const overlayHeight = 500;
-        const overlayWidth  = 560;
-        let top = rect.bottom + margin;
-        if (top + overlayHeight > window.innerHeight) {
-            top = Math.max(margin, rect.top - margin - overlayHeight);
-        }
-        let left = rect.left;
-        if (left + overlayWidth > window.innerWidth) {
-            left = Math.max(margin, window.innerWidth - overlayWidth - margin);
-        }
-        this.overlayTop.set(top);
-        this.overlayLeft.set(left);
-    }
-
     @HostListener('document:click', ['$event'])
     onDocumentClick(event: MouseEvent): void {
         if (!this.open()) return;
@@ -678,10 +671,6 @@ export class DateTimeRangePickerComponent implements OnDestroy {
 
     @HostListener('document:keydown.escape')
     onEscape(): void { if (this.open()) this.close(); }
-
-    @HostListener('window:resize')
-    @HostListener('window:scroll')
-    onViewportChange(): void { if (this.open()) this.positionOverlay(); }
 
     ngOnDestroy(): void { this.open.set(false); }
 }

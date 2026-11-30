@@ -15,6 +15,9 @@ import {
     viewChild,
 } from '@angular/core';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
+import { FLOATING_BELOW_THEN_ABOVE_END } from '../overlay/floating-positions';
+import { FloatingMenus } from '@coolms/core-angular';
 import { from, isObservable, type Subscription } from 'rxjs';
 import { StateComponent } from '../state/state.component';
 import {
@@ -77,7 +80,7 @@ export function formatFilesPickerSize(bytes: number, locale?: string): string {
     selector: 'cms-files-picker',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [StateComponent],
+    imports: [StateComponent, CdkConnectedOverlay, CdkOverlayOrigin],
     host: {
         'class': 'cms-files-picker',
         '[attr.aria-labelledby]': 'titleId',
@@ -121,11 +124,20 @@ export function formatFilesPickerSize(bytes: number, locale?: string): string {
             @if (count() > 0) {
                 <div class="cms-fp__chosen">
                     <button type="button" class="cms-fp__chip" data-test="fp-chip" [attr.aria-expanded]="showChosen()"
+                            cdkOverlayOrigin #chip="cdkOverlayOrigin"
                             [attr.aria-controls]="chosenId" (click)="showChosen.set(!showChosen())">
                         {{ t('selected', '{count} selected', { count: count() }) }}
                         <i class="bi" [class.bi-chevron-down]="!showChosen()" [class.bi-chevron-up]="showChosen()" aria-hidden="true"></i>
                     </button>
-                    @if (showChosen()) {
+                    <!-- The chosen files float in the overlay layer, hung from the chip's end: the picker's box, which
+                         clips, never cuts them off. Esc closes them first; the picker stays. -->
+                    <ng-template cdkConnectedOverlay (detach)="showChosen.set(false)"
+                                 (overlayOutsideClick)="onChosenOutside($event)"
+                                 [cdkConnectedOverlayOrigin]="chip"
+                                 [cdkConnectedOverlayOpen]="showChosen()"
+                                 [cdkConnectedOverlayPositions]="chosenPositions"
+                                 [cdkConnectedOverlayScrollStrategy]="reposition"
+                                 [cdkConnectedOverlayPush]="true">
                         <div class="cms-fp__chosen-list" [id]="chosenId" data-test="fp-chosen">
                             <ul>
                                 @for (c of chosenList(); track keyOf(c.space, c.id)) {
@@ -141,7 +153,7 @@ export function formatFilesPickerSize(bytes: number, locale?: string): string {
                             <button type="button" class="cms-btn cms-btn-sm" data-test="fp-clear" (click)="clear()">
                                 {{ t('clear', 'Clear') }}</button>
                         </div>
-                    }
+                    </ng-template>
                 </div>
             }
         </div>
@@ -303,10 +315,6 @@ export function formatFilesPickerSize(bytes: number, locale?: string): string {
             font-size: var(--cms-font-size-meta, .8125rem);
         }
         .cms-fp__chosen-list {
-            position: absolute;
-            right: 0;
-            top: calc(100% + 4px);
-            z-index: 2;
             width: min(22rem, 85vw);
             max-height: 16rem;
             overflow-y: auto;
@@ -419,6 +427,19 @@ export class CmsFilesPickerComponent implements OnInit {
     readonly listing = signal<Listing>({ status: 'loading' });
     readonly active = signal(0);
     readonly showChosen = signal(false);
+    /** Hung from the chip's end: below it, above it where there is no room below. */
+    protected readonly chosenPositions = FLOATING_BELOW_THEN_ABOVE_END;
+    /** The list follows the chip when the picker's body scrolls. */
+    protected readonly reposition = inject(Overlay).scrollStrategies.reposition();
+    /** One floating menu open in the whole app: opening another closes this one, the focus left where it is. */
+    protected readonly releaseFloating = inject(FloatingMenus).track(() => this.showChosen(), () => this.showChosen.set(false));
+
+    /** A press outside the chosen files closes them; a press on the chip is the chip's own toggle. */
+    protected onChosenOutside(event: MouseEvent): void {
+        const target = event.target;
+        if (target instanceof Element && target.closest('.cms-fp__chip') !== null) return;
+        this.showChosen.set(false);
+    }
     private readonly chosen = signal<ReadonlyMap<string, FilesPickerChoice>>(new Map());
 
     private read: Subscription | null = null;
