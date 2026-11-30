@@ -27,6 +27,14 @@ describe('ContextMenuComponent -- the focus of a menu opened from a button', () 
         await new Promise(r => setTimeout(r, 20));
         f.detectChanges();
     };
+    /**
+     * The menu as drawn once its opening animation has ended: it opens scaled to 0.97, so a rect read during it is
+     * a few pixels short at every edge.
+     */
+    const steady = async (): Promise<void> => {
+        const menu = el().querySelector<HTMLElement>('.ctx-menu');
+        await Promise.all((menu?.getAnimations() ?? []).map(a => a.finished.catch(() => undefined)));
+    };
     /** The menu of a button at this place in the window, its first focus given. */
     async function open(place: 'corner' | 'top', focus: 'first' | 'last'): Promise<void> {
         opener().style.cssText = place === 'corner' ? 'position: fixed; right: 0; bottom: 0' : 'position: fixed; left: 0; top: 0';
@@ -112,6 +120,7 @@ describe('ContextMenuComponent -- the focus of a menu opened from a button', () 
     it('a button with no room below or at the end opens its menu above it, ending at its end, never over it', async () => {
         await open('corner', 'first');
         await settle();
+        await steady();
         const menu = el().querySelector<HTMLElement>('.ctx-menu')!;
         const m = menu.getBoundingClientRect();
         const b = opener().getBoundingClientRect();
@@ -140,6 +149,7 @@ describe('ContextMenuComponent -- the focus of a menu opened from a button', () 
         await settle();
         await settle();
         expect(menu()).withContext('still open, following').not.toBeNull();
+        await steady();
         expect(Math.round(menu()!.getBoundingClientRect().top)).withContext('under the moved button').toBe(Math.round(opener().getBoundingClientRect().bottom + 4));
 
         window.dispatchEvent(new Event('resize'));
