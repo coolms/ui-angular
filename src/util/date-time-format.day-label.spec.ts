@@ -117,7 +117,7 @@ describe('Full dates follow the date format a person chose; words stay for today
     });
 });
 
-describe('UserCalendarPreferencesService.dateFormatChosen(): the person\'s own date format, from the declared settings', () => {
+describe('UserCalendarPreferencesService.dateFormatChosen(): a date format in force, from the declared settings', () => {
     function prefs(declared: () => unknown): UserCalendarPreferencesService {
         TestBed.configureTestingModule({
             providers: [
@@ -138,9 +138,17 @@ describe('UserCalendarPreferencesService.dateFormatChosen(): the person\'s own d
         expect(service.dateFormatChosen()).toBeTrue();
     });
 
-    it('is false when the format in force is the installation\'s (own is null)', () => {
-        const service = prefs(() => of([{ section: 'region', keys: [{ key: 'dateFormat', value: 'yyyy-MM-dd', own: null, locked: false }] }]));
-        expect(service.dateFormatChosen()).toBeFalse();
+    it('is true when the format in force is the installation\'s, its untouched default included (own is null)', () => {
+        const service = prefs(() => of([{ section: 'region', keys: [{ key: 'dateFormat', value: 'yyyy-MM-dd', own: null, locked: false, default: 'yyyy-MM-dd' }] }]));
+        expect(service.dateFormatChosen()).toBeTrue();
+    });
+
+    it('is false when the region names no date format: the interface language\'s form', () => {
+        const none = prefs(() => of([{ section: 'region', keys: [] }]));
+        expect(none.dateFormatChosen()).toBeFalse();
+        TestBed.resetTestingModule();
+        const empty = prefs(() => of([{ section: 'region', keys: [{ key: 'dateFormat', value: '', own: null, locked: false }] }]));
+        expect(empty.dateFormatChosen()).toBeFalse();
     });
 
     it('is true when the installation locks the date format, whatever the person had set', () => {

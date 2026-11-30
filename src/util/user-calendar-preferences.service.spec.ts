@@ -266,16 +266,25 @@ describe('clockInForce()', () => {
         expect(clockInForce(at({ value: '12h', own: '12h' }), '24h')).toBe('12h');
     });
 
-    it('then the installation\'s default when it set one, before the browser\'s', () => {
+    it('then the installation\'s value, before the browser\'s', () => {
         expect(clockInForce(at({ value: '12h' }), '24h')).toBe('12h');
         expect(clockInForce(at({ value: '24h', default: '12h' }), '12h')).toBe('24h');
     });
 
-    it('then the browser\'s, and the declared one where the browser does not say', () => {
-        expect(clockInForce(at({}), '12h')).toBe('12h');
-        expect(clockInForce(at({ value: '12h', default: '12h' }), '24h')).toBe('24h');
-        expect(clockInForce(at({}), null)).toBe('24h');
-        expect(clockInForce(at({ value: '12h', default: '12h' }), null)).toBe('12h');
+    it('an untouched installation default counts: the browser does not override it', () => {
+        expect(clockInForce(at({}), '12h')).withContext('24h declared and untouched, a 12h browser').toBe('24h');
+        expect(clockInForce(at({ value: '12h', default: '12h' }), '24h')).toBe('12h');
+    });
+
+    it('a lock overrides an earlier own choice, even when it locks the declared default', () => {
+        expect(clockInForce(at({ value: '24h', own: '12h', locked: true }), '12h')).toBe('24h');
+    });
+
+    it('the browser\'s only when the server names no clock', () => {
+        expect(clockInForce({}, '12h')).toBe('12h');
+        expect(clockInForce({}, '24h')).toBe('24h');
+        expect(clockInForce({ value: 'sundial', own: null, default: null }, '12h')).toBe('12h');
+        expect(clockInForce({}, null)).toBeNull();
     });
 });
 
@@ -304,8 +313,14 @@ describe('UserCalendarPreferencesService: the clock and the language', () => {
         return TestBed.inject(UserCalendarPreferencesService);
     }
 
-    it('with nothing said takes the browser\'s, whatever the settings answer as in force', () => {
+    it('an untouched installation default wins over the browser\'s', () => {
         const service = make({ region: { timeFormat: other } }, () => of(declared({ value: other, default: other })));
+        service.ensureLoaded().subscribe();
+        expect(service.timeFormat()).toBe(other);
+    });
+
+    it('a region that names no clock takes the browser\'s', () => {
+        const service = make({ region: { timeFormat: other } }, () => of([{ section: 'region', keys: [] }]));
         service.ensureLoaded().subscribe();
         expect(service.timeFormat()).toBe(browser);
     });
@@ -315,7 +330,7 @@ describe('UserCalendarPreferencesService: the clock and the language', () => {
         const service = make({ region: { timeFormat: other } }, () => answer);
         service.ensureLoaded().subscribe();
         expect(service.timeFormat()).withContext('not answered yet').toBe(other);
-        answer.next(declared({ value: other, default: other }));
+        answer.next(declared({ value: browser, default: other }));
         expect(service.timeFormat()).toBe(browser);
 
         TestBed.resetTestingModule();
