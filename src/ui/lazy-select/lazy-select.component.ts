@@ -13,6 +13,9 @@ import {
     output,
     signal,
 } from '@angular/core';
+import { FloatingMenus } from '@coolms/core-angular';
+import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
+import { FLOATING_BELOW_THEN_ABOVE } from '../overlay/floating-positions';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { CmsLoaderComponent } from '@coolms/core-angular';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -75,9 +78,9 @@ export type LazySelectSearchStyle = 'rql' | 'q';
  *     small enums.
  *
  * Both modes share the same trigger UI: a button-styled wrapper that,
- * when clicked, opens a `position: fixed` dropdown anchored to the
- * trigger (so it escapes any `overflow: hidden` ancestor -- same trick
- * as the original `UserSearchSelectComponent`).
+ * when clicked, opens a dropdown in the CDK overlay layer, anchored to
+ * the trigger: below it, above it where there is no room below, and never
+ * cut off by an `overflow: hidden` ancestor.
  *
  * Styling notes:
  *  - Trigger height ~ 32px to match Bootstrap small form controls.
@@ -99,9 +102,9 @@ export type LazySelectSearchStyle = 'rql' | 'q';
     selector: 'app-lazy-select',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [CmsLoaderComponent, ReactiveFormsModule],
+    imports: [CmsLoaderComponent, ReactiveFormsModule, CdkConnectedOverlay, CdkOverlayOrigin],
     template: `
-        <div class="lzs-trigger" #wrapper (click)="toggleOpen()">
+        <div class="lzs-trigger" #wrapper cdkOverlayOrigin #anchor="cdkOverlayOrigin" (click)="toggleOpen()">
             @if (selectedOption()) {
                 <span class="lzs-value">{{ selectedOption()!.label }}</span>
             } @else {
@@ -115,12 +118,18 @@ export type LazySelectSearchStyle = 'rql' | 'q';
             <i class="bi bi-chevron-down lzs-chevron" [class.lzs-chevron--open]="isOpen()"></i>
         </div>
 
-        @if (isOpen()) {
+        <!-- The dropdown floats in the overlay layer above the page, against the trigger: below it, above it where
+             there is no room below; a dialog's body or a pane that clips never cuts it off. -->
+        <ng-template cdkConnectedOverlay (detach)="close()"
+                     [cdkConnectedOverlayOrigin]="anchor"
+                     [cdkConnectedOverlayOpen]="isOpen()"
+                     [cdkConnectedOverlayPositions]="floatingPositions"
+                     [cdkConnectedOverlayWidth]="dropWidth()"
+                     [cdkConnectedOverlayScrollStrategy]="reposition"
+                     [cdkConnectedOverlayFlexibleDimensions]="false"
+                     [cdkConnectedOverlayPush]="true">
             <div class="lzs-dropdown"
-                 #dropPanel
-                 [style.top.px]="dropTop()"
-                 [style.left.px]="dropLeft()"
-                 [style.width.px]="dropWidth()">
+                 #dropPanel>
 
                 <div class="lzs-search-wrap">
                     <input #searchInput
@@ -168,7 +177,7 @@ export type LazySelectSearchStyle = 'rql' | 'q';
                     </div>
                 }
             </div>
-        }
+        </ng-template>
     `,
     styles: [`
         :host { display: block; }
@@ -204,8 +213,8 @@ export type LazySelectSearchStyle = 'rql' | 'q';
         .lzs-chevron--open { transform: rotate(180deg); }
 
         .lzs-dropdown {
-            position: fixed;
-            z-index: 1200;
+            flex: 1 1 auto;
+            box-sizing: border-box;
             background: var(--cms-surface);
             border: 1px solid var(--cms-border, #e5e7eb);
             border-radius: var(--cms-radius, 4px);
@@ -371,6 +380,12 @@ export class LazySelectComponent implements OnInit {
     }
 
     private dropdownPanelEl: HTMLElement | null = null;
+    /** Below the trigger, above it where there is no room below. */
+    protected readonly floatingPositions = FLOATING_BELOW_THEN_ABOVE;
+    /** The dropdown follows the trigger when the page or a pane scrolls. */
+    protected readonly reposition = inject(Overlay).scrollStrategies.reposition();
+    /** One floating menu open in the whole app: opening another closes this one, the focus left where it is. */
+    protected readonly releaseFloating = inject(FloatingMenus).track(() => this.isOpen(), () => this.close());
 
     readonly isOpen          = signal(false);
     readonly loading         = signal(false);
@@ -380,8 +395,6 @@ export class LazySelectComponent implements OnInit {
     readonly searchQuery     = signal('');
 
     // Fixed-position coords for the dropdown -- recalculated on open
-    readonly dropTop   = signal(0);
-    readonly dropLeft  = signal(0);
     readonly dropWidth = signal(200);
 
     readonly searchControl = new FormControl('');
@@ -502,8 +515,6 @@ export class LazySelectComponent implements OnInit {
         this.isOpen.update(v => !v);
         if (this.isOpen()) {
             const rect = this.wrapperRef.nativeElement.getBoundingClientRect();
-            this.dropTop.set(rect.bottom + 2);
-            this.dropLeft.set(rect.left);
             this.dropWidth.set(Math.max(rect.width, 220));
             // Focus the search box on the next tick (template just rendered).
             setTimeout(() => this.searchInputRef?.nativeElement.focus(), 0);

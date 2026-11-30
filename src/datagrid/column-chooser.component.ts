@@ -8,6 +8,7 @@ import {
     output,
     signal,
 } from '@angular/core';
+import { FloatingMenus } from '@coolms/core-angular';
 
 import {
     CdkDrag,
@@ -17,13 +18,15 @@ import {
     CdkDropList,
     moveItemInArray,
 } from '@angular/cdk/drag-drop';
+import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
+import { FLOATING_BELOW_THEN_ABOVE_END } from '../ui/overlay/floating-positions';
 import { DataGridColumnDef } from './datagrid.types';
 
 @Component({
     selector: 'coolms-column-chooser',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [CdkDropList, CdkDrag, CdkDragHandle, CdkDragPlaceholder],
+    imports: [CdkDropList, CdkDrag, CdkDragHandle, CdkDragPlaceholder, CdkConnectedOverlay, CdkOverlayOrigin],
     host: {
         '(document:click)': 'onOutsideClick($event)',
         style: 'position:relative; display:inline-block',
@@ -33,12 +36,20 @@ import { DataGridColumnDef } from './datagrid.types';
         <button type="button"
           class="cms-btn cms-btn-sm cms-btn-ghost"
           title="Columns"
+          cdkOverlayOrigin #anchor="cdkOverlayOrigin"
           (click)="toggle()">
           <i class="bi bi-layout-three-columns"></i>
         </button>
         
         <!-- Dropdown panel -->
-        @if (open()) {
+        <!-- The panel floats in the overlay layer above the page, hung from the button's end: below it, above it where
+             there is no room below; the grid's box, which clips, never cuts it off. -->
+        <ng-template cdkConnectedOverlay (detach)="open.set(false)"
+                     [cdkConnectedOverlayOrigin]="anchor"
+                     [cdkConnectedOverlayOpen]="open()"
+                     [cdkConnectedOverlayPositions]="floatingPositions"
+                     [cdkConnectedOverlayScrollStrategy]="reposition"
+                     [cdkConnectedOverlayPush]="true">
           <div class="column-chooser-panel">
             <div class="column-chooser-header">
               <span class="column-chooser-title">Columns</span>
@@ -80,16 +91,11 @@ import { DataGridColumnDef } from './datagrid.types';
               }
             </div>
           </div>
-        }
+        </ng-template>
         `,
     styles: [`
         .column-chooser-panel {
-            position: absolute;
-            z-index: 1050;
             min-width: 220px;
-            top: 100%;
-            right: 0;
-            margin-top: 4px;
             background: var(--cms-surface);
             border: 1px solid var(--cms-border);
             border-radius: var(--cms-radius);
@@ -134,6 +140,12 @@ export class ColumnChooserComponent {
     private readonly elRef = inject(ElementRef);
 
     open = signal(false);
+    /** Hung from the button's end: below it, above it where there is no room below. */
+    protected readonly floatingPositions = FLOATING_BELOW_THEN_ABOVE_END;
+    /** The panel follows the button when the page or a pane scrolls. */
+    protected readonly reposition = inject(Overlay).scrollStrategies.reposition();
+    /** One floating menu open in the whole app: opening another closes this one, the focus left where it is. */
+    protected readonly releaseFloating = inject(FloatingMenus).track(() => this.open(), () => this.open.set(false));
 
     /** Visible columns in current order first, then hidden hideable columns */
     orderedColumns = computed<DataGridColumnDef[]>(() => {
@@ -154,7 +166,10 @@ export class ColumnChooserComponent {
     toggle(): void { this.open.update(v => !v); }
 
     onOutsideClick(event: MouseEvent): void {
-        if (!this.elRef.nativeElement.contains(event.target)) {
+        const target = event.target;
+        // The panel floats in the overlay layer, outside the host: a press on it is still inside.
+        if (target instanceof Element && target.closest('.column-chooser-panel') !== null) return;
+        if (!this.elRef.nativeElement.contains(target)) {
             this.open.set(false);
         }
     }

@@ -116,7 +116,8 @@ describe('CmsFilesPickerComponent', () => {
 
         q(f, '[data-test="fp-chip"]')!.click();
         f.detectChanges();
-        expect(qa(f, '[data-test="fp-chosen"] li').map((li) => li.querySelector('.cms-fp__chosen-name')!.textContent!.trim()))
+        // The chosen files float in the overlay layer, outside the picker.
+        expect(Array.from(document.querySelectorAll<HTMLElement>('.cdk-overlay-container [data-test="fp-chosen"] li')).map((li) => li.querySelector('.cms-fp__chosen-name')!.textContent!.trim()))
             .toEqual(['a.txt', 'd2.txt', 't1.txt']);
 
         q(f, '[data-test="fp-confirm"]')!.click();
@@ -135,12 +136,12 @@ describe('CmsFilesPickerComponent', () => {
         f.detectChanges();
         q(f, '[data-test="fp-chip"]')!.click();
         f.detectChanges();
-        qa(f, '[data-test="fp-unchoose"]')[0].click();
+        document.querySelectorAll<HTMLElement>('.cdk-overlay-container [data-test="fp-unchoose"]')[0].click();
         f.detectChanges();
         expect(q(f, '[data-test="fp-chip"]')!.textContent).toContain('1 selected');
         expect(rowNamed(f, 'a.txt').getAttribute('aria-selected')).toBe('false');
 
-        q(f, '[data-test="fp-clear"]')!.click();
+        document.querySelector<HTMLElement>('.cdk-overlay-container [data-test="fp-clear"]')!.click();
         f.detectChanges();
         expect(q(f, '[data-test="fp-chip"]')).toBeNull();
         expect(q<HTMLButtonElement>(f, '[data-test="fp-confirm"]')!.disabled).toBeTrue();

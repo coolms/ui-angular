@@ -108,4 +108,47 @@ describe('ContextMenuComponent -- the focus of a menu opened from a button', () 
         expect([svc.menu()!.x, svc.menu()!.y]).toEqual([3, 4]);
         expect(svc.menu()!.items).toBe(items);
     });
+
+    it('a button with no room below or at the end opens its menu above it, ending at its end, never over it', async () => {
+        await open('corner', 'first');
+        await settle();
+        const menu = el().querySelector<HTMLElement>('.ctx-menu')!;
+        const m = menu.getBoundingClientRect();
+        const b = opener().getBoundingClientRect();
+        expect(m.bottom).withContext('above the button').toBeLessThanOrEqual(b.top);
+        expect(Math.abs(m.right - b.right)).withContext('ending at the button\'s end').toBeLessThanOrEqual(1);
+        expect(m.top).withContext('whole in the window').toBeGreaterThanOrEqual(0);
+    });
+
+    it('Esc closes the menu and gives the focus back to the button that opened it', async () => {
+        await open('top', 'first');
+        expect(focused()).toBe('One');
+        await key('Escape');
+        expect(el().querySelector('.ctx-menu')).withContext('closed').toBeNull();
+        expect(document.activeElement).withContext('the focus back on its button').toBe(opener());
+    });
+
+    it('never floats detached: opened from a button it follows the button on a scroll or a resize, and closes once the button has left the window', async () => {
+        await open('top', 'first');
+        const menu = (): HTMLElement | null => el().querySelector<HTMLElement>('.ctx-menu');
+        menu()!.dispatchEvent(new Event('scroll'));
+        await settle();
+        expect(menu()).withContext('a scroll inside the menu keeps it').not.toBeNull();
+
+        opener().style.top = '60px';
+        document.dispatchEvent(new Event('scroll'));
+        await settle();
+        await settle();
+        expect(menu()).withContext('still open, following').not.toBeNull();
+        expect(Math.round(menu()!.getBoundingClientRect().top)).withContext('under the moved button').toBe(Math.round(opener().getBoundingClientRect().bottom + 4));
+
+        window.dispatchEvent(new Event('resize'));
+        await settle();
+        expect(menu()).withContext('a resize keeps it, placed again').not.toBeNull();
+
+        opener().style.top = '-200px';
+        document.dispatchEvent(new Event('scroll'));
+        await settle();
+        expect(menu()).withContext('the button has left the window: closed').toBeNull();
+    });
 });
