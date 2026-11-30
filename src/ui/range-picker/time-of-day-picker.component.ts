@@ -109,7 +109,8 @@ export class TimeOfDayPickerComponent {
     readonly hour12 = computed(() => {
         const h = parseInt(this.hour24(), 10);
         const h12 = h % 12 === 0 ? 12 : h % 12;
-        return String(h12).padStart(2, '0');
+        // A 12-hour clock without a leading zero (9), as every displayed time.
+        return String(h12);
     });
     readonly ampm = computed(() => {
         const h = parseInt(this.hour24(), 10);
@@ -117,7 +118,7 @@ export class TimeOfDayPickerComponent {
     });
 
     readonly hour24Range = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
-    readonly hour12Range = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
+    readonly hour12Range = Array.from({ length: 12 }, (_, i) => String(i + 1));
 
     readonly minuteOptions = computed(() => {
         const step = Math.max(1, Math.min(60, this.step()));

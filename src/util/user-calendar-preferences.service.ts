@@ -305,8 +305,9 @@ export class UserCalendarPreferencesService {
             if (generation !== this.choiceGeneration) return;
             const region = sections?.find(s => s.section === 'region');
             const key = region?.keys.find(k => k.key === 'dateFormat');
-            // The installation's locked format first, then the person's own.
-            const chosen = key?.locked === true ? key.value : key?.own;
+            // The format in force (the lock, the person's own, the installation's value, an untouched default
+            // included); with none, dates take the interface language's form.
+            const chosen = key?.value;
             this._dateFormatChosen.set(typeof chosen === 'string' && chosen !== '');
             // A region that answers with no clock setting leaves the browser's; a read that failed leaves the clock.
             const time = region?.keys.find(k => k.key === 'timeFormat');

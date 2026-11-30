@@ -93,7 +93,9 @@ export class DateTimeFormatService {
         const write = (options: Intl.DateTimeFormatOptions): string =>
             new Intl.DateTimeFormat(language, { timeZone: tz, ...options }).format(at);
         if (days === 0) {
-            return write({ hour: '2-digit', minute: '2-digit', hourCycle: this.prefs.timeFormat() === '12h' ? 'h12' : 'h23' });
+            // A 12-hour clock without a leading zero (9:51 AM); a 24-hour one keeps it (09:51).
+            const twelve = this.prefs.timeFormat() === '12h';
+            return write({ hour: twelve ? 'numeric' : '2-digit', minute: '2-digit', hourCycle: twelve ? 'h12' : 'h23' });
         }
         if (days === 1) {
             const word = new Intl.RelativeTimeFormat(language, { numeric: 'auto' }).format(-1, 'day');
