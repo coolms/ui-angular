@@ -1,7 +1,8 @@
 import {
     ChangeDetectionStrategy, Component, computed, effect, ElementRef,
-    input, output, signal, ViewChild,
+    inject, input, output, signal, ViewChild,
 } from '@angular/core';
+import { FloatingMenus } from '@coolms/core-angular';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
@@ -172,6 +173,8 @@ export class MultiselectSearchComponent {
     valueChange = output<string[]>();
 
     isOpen        = signal(false);
+    /** One floating menu open in the whole app: opening another closes this one, the focus left where it is. */
+    protected readonly releaseFloating = inject(FloatingMenus).track(() => this.isOpen(), () => this.closeDropdown());
     searchControl = new FormControl<string>('', { nonNullable: true });
 
     @ViewChild('triggerEl', { static: true }) triggerRef!:    ElementRef<HTMLButtonElement>;

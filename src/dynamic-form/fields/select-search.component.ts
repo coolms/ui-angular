@@ -2,6 +2,7 @@ import {
     ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef,
     inject, input, OnInit, signal, ViewChild,
 } from '@angular/core';
+import { FloatingMenus } from '@coolms/core-angular';
 import { ReactiveFormsModule, FormGroup, FormControl } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -92,6 +93,8 @@ export class SelectSearchComponent implements OnInit {
     allOptions     = signal<DataSourceOption[]>([]);
     loadingOptions = signal(false);
     isOpen         = signal(false);
+    /** One floating menu open in the whole app: opening another closes this one, the focus left where it is. */
+    protected readonly releaseFloating = inject(FloatingMenus).track(() => this.isOpen(), () => this.closeDropdown());
     searchControl  = new FormControl('');
 
     /** Tracks FormControl.value for reactive computed reads. */

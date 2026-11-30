@@ -1,4 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { FloatingMenus } from '@coolms/core-angular';
 import { NaviGraphService, NaviGraphNode } from '@coolms/core-angular';
 import { capabilityStateOf, refusalPhraseOf } from '../ui/capability-state';
 export interface ContextMenuItem {
@@ -44,6 +45,8 @@ export class ContextMenuService {
         /** The menu's accessible name, when it has one. */
         label?:   string;
     } | null>(null);
+    /** One floating menu open in the whole app: opening another closes this one, the focus left where it is. */
+    protected readonly releaseFloating = inject(FloatingMenus).track(() => this.menu() !== null, () => this.menu.set(null));
 
     /**
      * Open as a menu button's menu: under the button, with focus on the first or the last enabled
@@ -129,7 +132,8 @@ export class ContextMenuService {
     close(): void {
         const opener = this.menu()?.opener;
         this.menu.set(null);
-        if (opener?.isConnected) opener.focus();
+        // Back to the button that opened it, the page left where it is.
+        if (opener?.isConnected) opener.focus({ preventScroll: true });
     }
 
     /**

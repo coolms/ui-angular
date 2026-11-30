@@ -13,6 +13,7 @@ import {
     signal,
     viewChild,
 } from '@angular/core';
+import { FloatingMenus } from '@coolms/core-angular';
 import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
 import { FLOATING_BELOW_THEN_ABOVE_END } from './overlay/floating-positions';
 
@@ -246,6 +247,8 @@ export class TabStripComponent implements AfterViewInit {
     /** The menu floats in the overlay layer above the page, against its anchor; above it where there is no room below. */
     protected readonly floatingPositions = FLOATING_BELOW_THEN_ABOVE_END;
     protected readonly reposition = inject(Overlay).scrollStrategies.reposition();
+    /** One floating menu open in the whole app: opening another closes this one, the focus left where it is. */
+    protected readonly releaseFloating = inject(FloatingMenus).track(() => this.menuOpen(), () => this.menuOpen.set(false));
     private readonly destroyRef = inject(DestroyRef);
     private readonly overflowIds = computed(() => new Set(this.overflow().map(t => t.id)));
 
