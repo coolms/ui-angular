@@ -35,6 +35,15 @@ describe('ContextMenuComponent -- the focus of a menu opened from a button', () 
         const menu = el().querySelector<HTMLElement>('.ctx-menu');
         await Promise.all((menu?.getAnimations() ?? []).map(a => a.finished.catch(() => undefined)));
     };
+    /**
+     * Waits, change detection run between looks, until `ready` holds or a second has passed: the menu is placed (and
+     * its first focus given) by a timer after it is drawn, which a loaded machine can run later than one settle.
+     */
+    const until = async (ready: () => boolean): Promise<void> => {
+        for (let waited = 0; !ready() && waited < 1000; waited += 20) {
+            await settle();
+        }
+    };
     /** The menu of a button at this place in the window, its first focus given. */
     async function open(place: 'corner' | 'top', focus: 'first' | 'last'): Promise<void> {
         opener().style.cssText = place === 'corner' ? 'position: fixed; right: 0; bottom: 0' : 'position: fixed; left: 0; top: 0';
@@ -82,6 +91,7 @@ describe('ContextMenuComponent -- the focus of a menu opened from a button', () 
 
     it('moved into the window from its corner, opened at the first item: Down keeps the focus on the second', async () => {
         await open('corner', 'first');
+        await until(() => svc.menu()!.y < opener().getBoundingClientRect().bottom);
         expect(svc.menu()!.y).withContext('moved up').toBeLessThan(opener().getBoundingClientRect().bottom);
         expect(focused()).toBe('One');
         await key('ArrowDown');
@@ -90,6 +100,7 @@ describe('ContextMenuComponent -- the focus of a menu opened from a button', () 
 
     it('moved into the window from its corner, opened at the last item: Up keeps the focus on the second', async () => {
         await open('corner', 'last');
+        await until(() => svc.menu()!.y < opener().getBoundingClientRect().bottom);
         expect(svc.menu()!.y).withContext('moved up').toBeLessThan(opener().getBoundingClientRect().bottom);
         expect(focused()).toBe('Three');
         await key('ArrowUp');
@@ -120,6 +131,7 @@ describe('ContextMenuComponent -- the focus of a menu opened from a button', () 
     it('a button with no room below or at the end opens its menu above it, ending at its end, never over it', async () => {
         await open('corner', 'first');
         await settle();
+        await until(() => svc.menu()!.y < opener().getBoundingClientRect().top);
         await steady();
         const menu = el().querySelector<HTMLElement>('.ctx-menu')!;
         const m = menu.getBoundingClientRect();

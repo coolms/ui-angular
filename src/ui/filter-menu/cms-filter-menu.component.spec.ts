@@ -56,6 +56,15 @@ describe('CmsFilterMenuComponent', () => {
         button()!.click();
         await settle();
     };
+    /**
+     * Waits, change detection run between looks, until `ready` holds or a second has passed: the menu is placed by a
+     * timer after it is drawn, which a loaded machine can run later than one settle's 20 ms.
+     */
+    const until = async (ready: () => boolean): Promise<void> => {
+        for (let waited = 0; !ready() && waited < 1000; waited += 20) {
+            await settle();
+        }
+    };
     const key = async (target: HTMLElement, name: string): Promise<void> => {
         target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
         await settle();
@@ -228,8 +237,9 @@ describe('CmsFilterMenuComponent', () => {
         row.style.bottom = '0';
         set('unread');
         await key(button()!, 'ArrowDown');
-        const menu = TestBed.inject(ContextMenuService).menu()!;
-        expect(menu.y).withContext('moved up into the window').toBeLessThan(button()!.getBoundingClientRect().bottom);
+        const placed = (): number => TestBed.inject(ContextMenuService).menu()!.y;
+        await until(() => placed() < button()!.getBoundingClientRect().bottom);
+        expect(placed()).withContext('moved up into the window').toBeLessThan(button()!.getBoundingClientRect().bottom);
         expect(document.activeElement).toBe(item('Unread'));
         // Pressed at once after the menu is moved, and left to settle.
         await key(item('Unread'), 'ArrowDown');
