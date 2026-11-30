@@ -147,6 +147,7 @@ export * from './centrifugo/types';
 export * from './context-menu/context-menu.component';
 export * from './context-menu/context-menu.service';
 export * from './ui/overlay/floating-positions';
+export * from './ui/overlay/floating-scroll';
 
 // -- Cron expression editing ---------------------------------------------------
 export * from './cron-form/cron-form.component';
