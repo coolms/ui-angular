@@ -70,11 +70,10 @@
               <!-- Click lives on the inner div so the resize handle (z-index:1)
               cannot intercept it. stopPropagation on the handle prevents
               sort from firing when the user grabs the resize edge. -->
-              <div class="d-flex align-items-center gap-1"
+              <div class="cms-datagrid__head d-flex align-items-center gap-1"
                 [class.cursor-pointer]="col.sortable"
                 [class.sortable]="col.sortable"
-                (click)="col.sortable ? toggleSort(col.field) : null"
-                style="padding:8px 12px">
+                (click)="col.sortable ? toggleSort(col.field) : null">
                 {{ col.label }}
                 @if (col.sortable) {
                   <span class="sort-icon"

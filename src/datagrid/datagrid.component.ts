@@ -189,6 +189,10 @@ const NEUTRAL_ENUM_VALUES  = new Set(['archived', 'cancelled', 'unknown']);
         // (the actual column width comes from the <th>; max-width:0 just opts the cell out
         // of content-driven width expansion so overflow:hidden can clip correctly).
         'td.data-cell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; }',
+        // A column's text starts where its header's does: both inset by 4px, the cell's own rule here and the
+        // header's on its inner div (.cms-datagrid__head), whatever the table classes around them set.
+        'td.data-cell { padding-left: 4px; padding-right: 4px; }',
+        '.cms-datagrid__head { padding: 8px 4px; }',
         // Opt-out: set truncate: false on a column definition to allow text to wrap.
         'td.data-cell.no-truncate { white-space: normal; overflow: visible; text-overflow: clip; max-width: none; }',
         // The writable-boolean cell's toggle USED to be defined here. It moved to
