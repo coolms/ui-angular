@@ -32,6 +32,8 @@ export * from './ui/context-frame/authoring-context.service';
 export * from './ui/context-frame/cms-context-frame.component';
 export * from './ui/dialog/delete-node-dialog.component';
 export * from './ui/dialog/native-dialog.service';
+export * from './ui/dialog/dialogs-close-on-navigation';
+export * from './ui/dialog/editor-dialog-size';
 export * from './ui/directory-picker/cms-directory-picker.component';
 export { VfsTreeService } from './ui/directory-picker/vfs-tree.service';
 export * from './ui/drop-zone.directive';
