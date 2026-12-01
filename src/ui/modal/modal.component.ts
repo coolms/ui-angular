@@ -22,6 +22,9 @@ import { DialogRef } from '@angular/cdk/dialog';
  */
 @Component({
     selector: 'app-modal',
+    // The title input is drawn as the component's heading; a title attribute left on the host would be a tooltip
+    // over everything the component draws.
+    host: { '[attr.title]': 'null' },
     standalone: true,
     template: `
         <div class="cms-dialog" [style.width.px]="width()">
