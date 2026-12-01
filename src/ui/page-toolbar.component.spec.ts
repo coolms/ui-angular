@@ -282,7 +282,7 @@ function barFor(
     fixture.detectChanges();
 
     const spans: HTMLElement[] = Array.from(
-        (fixture.nativeElement as HTMLElement).querySelectorAll('.toolbar-btn span'),
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.toolbar-btn .toolbar-btn__label'),
     );
 
     return {
@@ -338,6 +338,10 @@ describe('PageToolbarComponent bar rendering', () => {
  * the node as it was.
  */
 describe('PageToolbarComponent capability state', () => {
+    /** The bars drawn in the document, so styles and ids resolve: removed after each test. */
+    const attached: HTMLElement[] = [];
+    afterEach(() => attached.splice(0).forEach((e) => e.remove()));
+
     function rendered(context: Record<string, unknown>, iconsOnly = false): { action: ToolbarAction; host: HTMLElement } {
         TestBed.resetTestingModule();
         TestBed.configureTestingModule({
@@ -361,6 +365,8 @@ describe('PageToolbarComponent capability state', () => {
         fixture.componentRef.setInput('treeSlug', 'navi.toolbar.test');
         fixture.componentRef.setInput('context', context);
         fixture.componentRef.setInput('iconsOnly', iconsOnly);
+        document.body.appendChild(fixture.nativeElement as HTMLElement);
+        attached.push(fixture.nativeElement as HTMLElement);
         fixture.detectChanges();
 
         return {
@@ -388,7 +394,19 @@ describe('PageToolbarComponent capability state', () => {
         expect((host.querySelector('.toolbar-btn') as HTMLButtonElement).disabled).toBe(true);
     });
 
-    it('locks an action allowed once elevated: enabled, a lock drawn, the title saying why', () => {
+    /** The words a screen reader takes as the button's name: its text, the parts hidden from it left out. */
+    const spokenText = (button: HTMLElement): string => {
+        const copy = button.cloneNode(true) as HTMLElement;
+        copy.querySelectorAll('[aria-hidden="true"]').forEach((e) => e.remove());
+        return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
+    };
+    /** The words of the element the button names as its description. */
+    const description = (button: HTMLElement): string | null => {
+        const id = button.getAttribute('aria-describedby');
+        return id === null ? null : (document.getElementById(id)?.textContent ?? '').trim();
+    };
+
+    it('locks an action allowed once elevated: enabled, the lock after its label, the reason its description and tooltip', () => {
         const { action, host } = rendered({ _capabilities: { 'vfs.node.chmod': 'elevate' } });
 
         expect(action.disabled).toBe(false);
@@ -397,21 +415,43 @@ describe('PageToolbarComponent capability state', () => {
         expect(button.title).toBe('Title for /chmod: needs an elevated session');
         expect(button.disabled).toBe(false);
         expect(button.classList).toContain('toolbar-btn--locked');
-        expect(button.querySelector('.toolbar-btn__lock')).not.toBeNull();
-        // Said to a screen reader too, AFTER the label: the title alone is a description some skip.
-        expect(button.querySelector('.toolbar-btn__sr')?.textContent?.trim()).toBe('(needs an elevated session)');
-        expect(button.lastElementChild?.classList).toContain('toolbar-btn__sr');
-        expect(button.textContent?.replace(/\s+/g, ' ').trim()).toBe('Permissions (needs an elevated session)');
+        const label = button.querySelector('.toolbar-btn__label')!;
+        const lock = button.querySelector('.toolbar-btn__lock')!;
+        expect(lock).not.toBeNull();
+        expect(label.compareDocumentPosition(lock) & Node.DOCUMENT_POSITION_FOLLOWING).withContext('the lock after the label').toBeTruthy();
+        expect(lock.getAttribute('aria-hidden')).toBe('true');
+        const icon = button.querySelector('[data-part="icon"]')!;
+        expect(parseFloat(getComputedStyle(lock).fontSize)).withContext('the lock smaller than the icon')
+            .toBeLessThan(parseFloat(getComputedStyle(icon).fontSize));
+        // The name is the label alone; the reason is the description, never said twice.
+        expect(button.getAttribute('aria-label')).toBeNull();
+        expect(spokenText(button)).toBe('Permissions');
+        expect(description(button)).toBe('needs an elevated session');
     });
 
-    it('a locked action keeps its label and reason in its text, whatever the host asked of its icons', () => {
-        // One rule for every row: the label is drawn (and, as an icon alone, kept for a screen reader), so the
-        // phrase after it is the reason alone.
+    it('a locked action keeps its name and description whatever the host asked of its icons', () => {
         const { host } = rendered({ _capabilities: { 'vfs.node.chmod': 'elevate' } }, true);
         const button = host.querySelector('.toolbar-btn') as HTMLButtonElement;
 
-        expect(button.textContent?.replace(/\s+/g, ' ').trim()).toBe('Permissions (needs an elevated session)');
+        expect(spokenText(button)).toBe('Permissions');
+        expect(description(button)).toBe('needs an elevated session');
         expect(button.title).toBe('Title for /chmod: needs an elevated session');
+    });
+
+    it('a locked action down to its icon shows the lock as a badge on the icon, not after the label', () => {
+        const { host } = rendered({ _capabilities: { 'vfs.node.chmod': 'elevate' } });
+        const button = host.querySelector('.toolbar-btn') as HTMLButtonElement;
+        const badge = button.querySelector('.toolbar-btn__icon .toolbar-btn__badge') as HTMLElement;
+        const lock = button.querySelector('.toolbar-btn__lock') as HTMLElement;
+        expect(badge).not.toBeNull();
+        expect(getComputedStyle(badge).display).withContext('no badge while the label shows').toBe('none');
+        expect(getComputedStyle(lock).display).not.toBe('none');
+
+        button.setAttribute('data-bare', '');
+        expect(getComputedStyle(badge).display).withContext('the badge on the icon').toBe('block');
+        expect(getComputedStyle(lock).display).withContext('no lock after a hidden label').toBe('none');
+        expect(spokenText(button)).withContext('the name is still the label').toBe('Permissions');
+        expect(description(button)).toBe('needs an elevated session');
     });
 
     it('says on a denied action how many of the selection refuse it: in its title, and to a screen reader', () => {
@@ -425,7 +465,8 @@ describe('PageToolbarComponent capability state', () => {
         expect(button.disabled).toBe(true);
         expect(button.title).toBe('Title for /chmod: not allowed for 2 of 3 selected items');
         expect(button.querySelector('.toolbar-btn__lock')).toBeNull();
-        expect(button.textContent?.replace(/\s+/g, ' ').trim()).toBe('Permissions (not allowed for 2 of 3 selected items)');
+        expect(spokenText(button)).toBe('Permissions');
+        expect(description(button)).toBe('not allowed for 2 of 3 selected items');
     });
 
     it('reads an action the published answer lacks as denied', () => {
