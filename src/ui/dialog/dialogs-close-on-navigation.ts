@@ -1,7 +1,6 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { DestroyRef, type EnvironmentProviders, Injectable, inject, provideEnvironmentInitializer } from '@angular/core';
-import { GuardsCheckEnd, Router, type UrlTree } from '@angular/router';
-import { filter } from 'rxjs';
+import { GuardsCheckEnd, NavigationEnd, Router, type UrlTree } from '@angular/router';
 
 /** A URL's page: its path with matrix parameters, without the query or the fragment. */
 function pageOf(tree: UrlTree): string {
@@ -25,18 +24,22 @@ export class DialogsCloseOnNavigation {
 
     constructor() {
         const router = inject(Router);
-        const subscription = router.events
-            .pipe(
-                filter((event): event is GuardsCheckEnd => event instanceof GuardsCheckEnd && event.shouldActivate),
-                // Only a change of page closes them: a navigation that changes the query or the fragment alone (a
-                // settings pane, a tab, a selection kept in the URL) stays on the page, and so do its dialogs.
-                filter((event) => pageOf(router.parseUrl(event.urlAfterRedirects)) !== pageOf(router.parseUrl(router.url))),
-            )
-            .subscribe(() => {
-                if (this.dialog.openDialogs.length > 0) {
-                    this.dialog.closeAll();
-                }
-            });
+        // The page shown: the last navigation that ended. The router's own url already names the target while the
+        // guards run, so it cannot tell whether the page is about to change.
+        let shown = pageOf(router.parseUrl(router.url));
+        const subscription = router.events.subscribe((event) => {
+            if (event instanceof NavigationEnd) {
+                shown = pageOf(router.parseUrl(event.urlAfterRedirects));
+                return;
+            }
+            // Only a change of page closes them: a navigation that changes the query or the fragment alone (a
+            // settings pane, a tab, a selection kept in the URL) stays on the page, and so do its dialogs.
+            if (event instanceof GuardsCheckEnd && event.shouldActivate
+                && pageOf(router.parseUrl(event.urlAfterRedirects)) !== shown
+                && this.dialog.openDialogs.length > 0) {
+                this.dialog.closeAll();
+            }
+        });
         inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
     }
 }
