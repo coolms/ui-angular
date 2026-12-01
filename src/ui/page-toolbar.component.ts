@@ -49,6 +49,9 @@ export interface ToolbarAction {
     overflow?: number;
 }
 
+/** How many bars have been made: each takes the next number for its ids. */
+let toolbarCount = 0;
+
 @Component({
     selector: 'app-page-toolbar',
     standalone: true,
@@ -79,21 +82,28 @@ export interface ToolbarAction {
                                     [attr.data-has-icon]="action.icon ? '' : null"
                                     [disabled]="action.disabled ?? false"
                                     [title]="tooltip(action)"
+                                    [attr.aria-label]="action.label ? null : nameOf(action)"
+                                    [attr.aria-describedby]="action.locked || action.refusal ? reasonId(action) : null"
                                     [attr.aria-haspopup]="action.entries?.length ? 'menu' : null"
                                     [attr.aria-expanded]="action.entries?.length ? openEntriesOf() === action.id : null"
                                     (click)="press($event, action)">
-                                <i class="bi" [ngClass]="'bi-' + action.icon" [attr.data-part]="action.icon ? 'icon' : null" aria-hidden="true"></i>
-                                @if (action.locked) {
-                                    <i class="bi bi-lock-fill toolbar-btn__lock" aria-hidden="true"></i>
-                                }
+                                <span class="toolbar-btn__icon">
+                                    <i class="bi" [ngClass]="'bi-' + action.icon" [attr.data-part]="action.icon ? 'icon' : null" aria-hidden="true"></i>
+                                    @if (action.locked && action.icon) {
+                                        <i class="bi bi-lock-fill toolbar-btn__badge" aria-hidden="true"></i>
+                                    }
+                                </span>
                                 @if (action.label) {
                                     <span class="toolbar-btn__label">{{ action.label }}</span>
+                                }
+                                @if (action.locked) {
+                                    <i class="bi bi-lock-fill toolbar-btn__lock" aria-hidden="true"></i>
                                 }
                                 @if (action.entries?.length) {
                                     <i class="bi bi-chevron-down toolbar-btn__caret" aria-hidden="true"></i>
                                 }
                                 @if (action.locked || action.refusal) {
-                                    <span class="toolbar-btn__sr"> {{ reasonPhrase(action) }}</span>
+                                    <span class="toolbar-btn__sr" [id]="reasonId(action)" aria-hidden="true">{{ reasonPhrase(action) }}</span>
                                 }
                             </button>
                         }
@@ -138,21 +148,28 @@ export interface ToolbarAction {
                                     [class.toolbar-btn--primary]="action.primary"
                                     [disabled]="action.disabled ?? false"
                                     [title]="tooltip(action)"
+                                    [attr.aria-label]="action.label && !iconsOnly() ? null : nameOf(action)"
+                                    [attr.aria-describedby]="action.locked || action.refusal ? reasonId(action) : null"
                                     [attr.aria-haspopup]="action.entries?.length ? 'menu' : null"
                                     [attr.aria-expanded]="action.entries?.length ? openEntriesOf() === action.id : null"
                                     (click)="press($event, action)">
-                                <i class="bi" [ngClass]="'bi-' + action.icon"></i>
-                                @if (action.locked) {
-                                    <i class="bi bi-lock-fill toolbar-btn__lock" aria-hidden="true"></i>
-                                }
+                                <span class="toolbar-btn__icon">
+                                    <i class="bi" [ngClass]="'bi-' + action.icon" aria-hidden="true"></i>
+                                    @if (action.locked && action.icon && !(action.label && !iconsOnly())) {
+                                        <i class="bi bi-lock-fill toolbar-btn__badge toolbar-btn__badge--on" aria-hidden="true"></i>
+                                    }
+                                </span>
                                 @if (action.label && !iconsOnly()) {
-                                    <span>{{ action.label }}</span>
+                                    <span class="toolbar-btn__label">{{ action.label }}</span>
+                                }
+                                @if (action.locked && action.label && !iconsOnly()) {
+                                    <i class="bi bi-lock-fill toolbar-btn__lock" aria-hidden="true"></i>
                                 }
                                 @if (action.entries?.length) {
                                     <i class="bi bi-chevron-down toolbar-btn__caret" aria-hidden="true"></i>
                                 }
                                 @if (action.locked || action.refusal) {
-                                    <span class="toolbar-btn__sr"> {{ reasonPhrase(action) }}</span>
+                                    <span class="toolbar-btn__sr" [id]="reasonId(action)" aria-hidden="true">{{ reasonPhrase(action) }}</span>
                                 }
                             </button>
                         }
@@ -237,16 +254,32 @@ export interface ToolbarAction {
             outline-offset: 2px;
         }
         .toolbar-btn:disabled { opacity: .45; cursor: not-allowed; }
-        /* Allowed once elevated: a small lock tucked against the action's icon. */
         /* A menu button: the caret after its label says it opens its entries. */
         .toolbar-btn__caret { font-size: .625rem; margin-left: 2px; }
 
-        .toolbar-btn__lock {
-            font-size: .625rem;
-            margin-left: -4px;
-            align-self: flex-start;
+        /* Allowed once elevated: a lock after the label ("Rename" and the lock), smaller than the action's icon, in the
+           muted text colour whatever the action's own (a danger action's too), centred on the label's line. */
+        .toolbar-btn__icon { position: relative; display: inline-flex; align-items: center; }
+        .toolbar-btn .bi.toolbar-btn__lock { font-size: .625rem; line-height: 1; margin-left: -2px; color: var(--cms-text-muted); }
+        /* A button down to its icon: the lock as a small badge on the icon's top end corner, on the bar's ground. */
+        .toolbar-btn .bi.toolbar-btn__badge {
+            display: none;
+            position: absolute;
+            top: -5px;
+            right: -6px;
+            padding: 1px;
+            border-radius: 50%;
+            background: var(--cms-surface);
+            color: var(--cms-text-muted);
+            font-size: .5rem;
+            line-height: 1;
         }
-        /* The lock's meaning, for a screen reader only: the title alone is a description some skip. */
+        .toolbar-btn[data-bare] .bi.toolbar-btn__badge,
+        .page-toolbar[data-primary-bare] .toolbar-btn--primary .bi.toolbar-btn__badge,
+        .toolbar-btn .bi.toolbar-btn__badge--on { display: block; }
+        .toolbar-btn[data-bare] .bi.toolbar-btn__lock,
+        .page-toolbar[data-primary-bare] .toolbar-btn--primary .bi.toolbar-btn__lock { display: none; }
+        /* The lock's or refusal's meaning, the button's description (aria-describedby): never part of its name. */
         .toolbar-btn__sr {
             position: absolute;
             width: 1px;
@@ -659,6 +692,21 @@ export class PageToolbarComponent {
         })), (id) => this.actionClick.emit(id), { owner: this });
     }
 
+    /** One id per bar, so a reason's element is named for its button alone. */
+    private readonly uid = 'cms-toolbar-' + String(++toolbarCount);
+
+    /** The id of the element that describes why an action is locked or refused. */
+    protected reasonId(action: ToolbarAction): string {
+        return this.uid + '-reason-' + action.id.replace(/[^A-Za-z0-9_-]/g, '_');
+    }
+
+    /** The button's name where no label is drawn: its title, else its label. */
+    protected nameOf(action: ToolbarAction): string | null {
+        const name = action.title ?? action.label ?? '';
+
+        return '' === name ? null : name;
+    }
+
     /** The button's tooltip: its title, and for a locked or refused action why it is so. */
     protected tooltip(action: ToolbarAction): string {
         const name = action.title ?? action.label ?? '';
@@ -669,19 +717,9 @@ export class PageToolbarComponent {
         return undefined !== action.refusal ? name + ': ' + action.refusal : name;
     }
 
-    /**
-     * What a screen reader hears for a locked or refused action besides what is drawn. After a drawn label,
-     * the reason alone; with no label drawn -- an icon-only bar, a node with no label -- this phrase is the
-     * button's only text and so its NAME, so it carries the action's name as well as the reason.
-     */
+    /** Why a locked or refused action is so: the button's description, the same words as its tooltip's. */
     protected reasonPhrase(action: ToolbarAction): string {
-        const reason = true === action.locked ? '(needs an elevated session)' : '(' + (action.refusal ?? '') + ')';
-        if (undefined !== action.label && '' !== action.label) {
-            return reason;
-        }
-        const name = action.title ?? action.label ?? '';
-
-        return '' === name ? reason : name + ' ' + reason;
+        return true === action.locked ? 'needs an elevated session' : (action.refusal ?? '');
     }
 
     /** Converts a NaviGraphNode to a ToolbarAction for rendering. */
