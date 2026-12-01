@@ -1,10 +1,10 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { DestroyRef, type EnvironmentProviders, Injectable, inject, provideEnvironmentInitializer } from '@angular/core';
-import { GuardsCheckEnd, NavigationEnd, Router, type UrlTree } from '@angular/router';
+import { GuardsCheckEnd, NavigationEnd, Router } from '@angular/router';
 
 /** A URL's page: its path with matrix parameters, without the query or the fragment. */
-function pageOf(tree: UrlTree): string {
-    return tree.root.toString();
+function pageOf(router: Router, url: string): string {
+    return router.serializeUrl(router.parseUrl(url)).split(/[?#]/)[0];
 }
 
 /**
@@ -26,16 +26,16 @@ export class DialogsCloseOnNavigation {
         const router = inject(Router);
         // The page shown: the last navigation that ended. The router's own url already names the target while the
         // guards run, so it cannot tell whether the page is about to change.
-        let shown = pageOf(router.parseUrl(router.url));
+        let shown = pageOf(router, router.url);
         const subscription = router.events.subscribe((event) => {
             if (event instanceof NavigationEnd) {
-                shown = pageOf(router.parseUrl(event.urlAfterRedirects));
+                shown = pageOf(router, event.urlAfterRedirects);
                 return;
             }
             // Only a change of page closes them: a navigation that changes the query or the fragment alone (a
             // settings pane, a tab, a selection kept in the URL) stays on the page, and so do its dialogs.
             if (event instanceof GuardsCheckEnd && event.shouldActivate
-                && pageOf(router.parseUrl(event.urlAfterRedirects)) !== shown
+                && pageOf(router, event.urlAfterRedirects) !== shown
                 && this.dialog.openDialogs.length > 0) {
                 this.dialog.closeAll();
             }
