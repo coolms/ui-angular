@@ -30,6 +30,9 @@ import { DataGridData } from '../datagrid/datagrid.types';
 import { AppConfigState } from '@coolms/core-angular';
 @Component({
     selector: 'app-dynamic-record-list',
+    // The title input is drawn as the component's heading; a title attribute left on the host would be a tooltip
+    // over everything the component draws.
+    host: { '[attr.title]': 'null' },
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [RouterLink, DataGridComponent],

@@ -13,6 +13,9 @@ export type { SectionHeadAction, SectionHeadPrimary } from './cms-section-action
  */
 @Component({
     selector: 'cms-section-head',
+    // The title input is drawn as the component's heading; a title attribute left on the host would be a tooltip
+    // over everything the component draws.
+    host: { '[attr.title]': 'null' },
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [CmsSectionActionsComponent],

@@ -42,7 +42,9 @@ const ICON: Readonly<Record<Exclude<StateKind, 'loading'>, string>> = {
 @Component({
     selector: 'cms-state',
     standalone: true,
-    host: { '[class.cms-state-host--inline]': "placement() === 'inline'" },
+    // The title input is drawn as the component's heading; a title attribute left on the host would be a tooltip
+    // over everything the component draws.
+    host: { '[class.cms-state-host--inline]': "placement() === 'inline'", '[attr.title]': 'null' },
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <div class="cms-state" [class]="'cms-state cms-state--' + placement()" [attr.data-kind]="shownKind()"
