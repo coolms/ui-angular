@@ -78,6 +78,9 @@ import { PAGE_CLOSURE } from './state/page-closure';
  */
 @Component({
     selector: 'cms-list-page',
+    // The title input is drawn as the component's heading; a title attribute left on the host would be a tooltip
+    // over everything the component draws.
+    host: { '[attr.title]': 'null' },
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [CmsPageHeaderComponent, PageToolbarComponent],

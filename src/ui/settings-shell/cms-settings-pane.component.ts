@@ -15,6 +15,9 @@ import { CmsSectionHeaderComponent } from '../cms-section-header.component';
  */
 @Component({
     selector: 'cms-settings-pane',
+    // The title input is drawn as the component's heading; a title attribute left on the host would be a tooltip
+    // over everything the component draws.
+    host: { '[attr.title]': 'null' },
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [CmsSectionHeaderComponent],
