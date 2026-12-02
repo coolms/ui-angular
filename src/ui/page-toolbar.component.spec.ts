@@ -549,6 +549,22 @@ describe('PageToolbarComponent: a menu button (New)', () => {
         expect(menus.menu()).toBeNull();
     });
 
+    it('an action off with a reason stays focusable: aria-disabled, the reason its tooltip and description; pressed, nothing', () => {
+        const { fixture, emitted, menus } = setUp([newMenu([kind('docx', 'Document')])], { _canWrite: false });
+        const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.toolbar-btn')!;
+        expect(button.disabled).withContext('not disabled: the keyboard reaches it').toBeFalse();
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+        expect(button.title).toContain('You do not have permission to do this here.');
+        const described = document.getElementById(button.getAttribute('aria-describedby')!)
+            ?? (fixture.nativeElement as HTMLElement).querySelector(`#${button.getAttribute('aria-describedby')}`);
+        expect(described?.textContent).toContain('You do not have permission to do this here.');
+        button.focus();
+        expect(document.activeElement === button || (fixture.nativeElement as HTMLElement).contains(document.activeElement)).toBeTrue();
+        button.click();
+        expect(emitted).toEqual([]);
+        expect(menus.menu()).withContext('its menu does not open either').toBeNull();
+    });
+
     it('with no entry shown the menu button is absent, never an empty menu', () => {
         const hiddenKind = kind('docx', 'Document', { showWhen: { field: '_hasKinds', op: 'eq', value: true } });
         const { fixture } = setUp([newMenu([hiddenKind]), inBar('/upload', { action: 'upload', label: 'Upload' })], { _canWrite: true });
