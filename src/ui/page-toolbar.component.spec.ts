@@ -386,12 +386,14 @@ describe('PageToolbarComponent capability state', () => {
         expect(host.querySelector('.toolbar-btn__sr')).toBeNull();
     });
 
-    it('disables a denied action and keeps it in the bar', () => {
+    it('disables a denied action and keeps it in the bar: off with a reason, so focusable and aria-disabled', () => {
         const { action, host } = rendered({ _capabilities: { 'vfs.node.chmod': 'denied' } });
 
         expect(action.disabled).toBe(true);
         expect(action.locked).toBeUndefined();
-        expect((host.querySelector('.toolbar-btn') as HTMLButtonElement).disabled).toBe(true);
+        const button = host.querySelector('.toolbar-btn') as HTMLButtonElement;
+        expect(button.disabled).withContext('focusable: the reason reaches the keyboard').toBe(false);
+        expect(button.getAttribute('aria-disabled')).toBe('true');
     });
 
     /** The words a screen reader takes as the button's name: its text, the parts hidden from it left out. */
@@ -462,7 +464,7 @@ describe('PageToolbarComponent capability state', () => {
         const button = host.querySelector('.toolbar-btn') as HTMLButtonElement;
 
         expect(action.refusal).toBe('not allowed for 2 of 3 selected items');
-        expect(button.disabled).toBe(true);
+        expect(button.getAttribute('aria-disabled')).toBe('true');
         expect(button.title).toBe('Title for /chmod: not allowed for 2 of 3 selected items');
         expect(button.querySelector('.toolbar-btn__lock')).toBeNull();
         expect(spokenText(button)).toBe('Permissions');
