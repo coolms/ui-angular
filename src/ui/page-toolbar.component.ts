@@ -672,7 +672,6 @@ export class PageToolbarComponent {
     });
     private readonly entriesOwner = signal<string | null>(null);
 
-    /** A press: a menu button opens its entries under it; any other action is emitted. */
     /**
      * Off with a reason (refused, or unavailable with the server's sentence): `aria-disabled`, still focusable, so the
      * reason -- its tooltip and its description -- reaches the keyboard and a screen reader; pressed, it does nothing.
@@ -686,6 +685,7 @@ export class PageToolbarComponent {
         return true === action.disabled && undefined === action.refusal;
     }
 
+    /** A press: a menu button opens its entries under it; any other action is emitted; one off with a reason, nothing. */
     protected press(event: MouseEvent, action: ToolbarAction): void {
         if (this.offWithReason(action)) return;
         const entries = action.entries ?? [];

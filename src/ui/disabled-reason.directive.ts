@@ -1,14 +1,18 @@
-import { DestroyRef, Directive, ElementRef, Renderer2, effect, inject, input } from '@angular/core';
+import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
+import { ComponentPortal } from '@angular/cdk/portal';
+import { type ComponentRef, DestroyRef, Directive, ElementRef, Renderer2, effect, inject, input } from '@angular/core';
+import { DisabledReasonTipComponent } from './disabled-reason-tip.component';
 
 let reasons = 0;
 
 /**
  * An action that is off for a reason, the kit's way: `aria-disabled` rather than `disabled`, so it stays focusable and
- * its reason reaches the keyboard and a screen reader -- the reason is the element's description (aria-describedby,
- * a hidden text inside it) and its tooltip, the host's own static title coming back once the action is on (do not
- * bind [title] on the same host: the two would overwrite each other). Pressed while off, it does
- * nothing: the click is stopped before the host's own handler runs. With no reason it is an ordinary control; an
- * action off with nothing to say (busy, say) stays plainly `disabled`.
+ * its reason reaches the keyboard and a screen reader. The reason is the element's description (aria-describedby, a
+ * hidden text inside it) and a tip drawn in the overlay layer on hover, on keyboard focus and on a press, below the
+ * action or above it when there is no room; Escape or leaving hides it. The host's own static title is set aside while
+ * the action is off and comes back once it is on (do not bind [title] on the same host: the two would overwrite each
+ * other). Pressed while off, it does nothing: the click is stopped before the host's own handler runs. With no reason
+ * it is an ordinary control; an action off with nothing to say (busy, say) stays plainly `disabled`.
  *
  *     <button class="cms-btn" [cmsDisabledReason]="waitReason()" (click)="publish()">Publish</button>
  */
@@ -28,7 +32,10 @@ export class DisabledReasonDirective {
     protected readonly reasonId = `cms-off-reason-${++reasons}`;
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly renderer = inject(Renderer2);
+    private readonly overlay = inject(Overlay);
     private readonly description: HTMLElement;
+    private tipRef: OverlayRef | null = null;
+    private tip: ComponentRef<DisabledReasonTipComponent> | null = null;
 
     constructor() {
         const element = this.host.nativeElement;
@@ -38,22 +45,61 @@ export class DisabledReasonDirective {
         this.renderer.setAttribute(this.description, 'hidden', '');
         this.renderer.appendChild(element, this.description);
 
-        // A press while off does nothing: stopped in the capture phase, ahead of the host's own handlers.
+        // A press while off does nothing but show why: stopped in the capture phase, ahead of the host's own handlers.
         const stop = (event: Event): void => {
             if (!this.cmsDisabledReason()) return;
             event.preventDefault();
             event.stopImmediatePropagation();
+            this.showTip();
         };
-        element.addEventListener('click', stop, true);
-        inject(DestroyRef).onDestroy(() => element.removeEventListener('click', stop, true));
+        const onFocus = (): void => { if (element.matches(':focus-visible')) this.showTip(); };
+        const onEnter = (): void => this.showTip();
+        const onLeave = (): void => this.hideTip();
+        const onKey = (event: KeyboardEvent): void => { if (event.key === 'Escape') this.hideTip(); };
+        const listeners: [string, EventListener, boolean][] = [
+            ['click', stop, true], ['focus', onFocus, false], ['mouseenter', onEnter, false],
+            ['mouseleave', onLeave, false], ['blur', onLeave, false], ['keydown', onKey as EventListener, false],
+        ];
+        for (const [type, listener, capture] of listeners) element.addEventListener(type, listener, capture);
+        inject(DestroyRef).onDestroy(() => {
+            for (const [type, listener, capture] of listeners) element.removeEventListener(type, listener, capture);
+            this.tipRef?.dispose();
+            this.tipRef = null;
+        });
 
         effect(() => {
             const reason = this.cmsDisabledReason() || '';
             this.description.textContent = reason;
-            // Off, the reason is the tooltip; on, the host's own title again (or none).
-            if (reason) this.renderer.setAttribute(element, 'title', reason);
+            // Off, the drawn tip says why, so the browser's own tooltip is set aside; on, the host's own title again.
+            if (reason) this.renderer.removeAttribute(element, 'title');
             else if (ownTitle !== null) this.renderer.setAttribute(element, 'title', ownTitle);
             else this.renderer.removeAttribute(element, 'title');
+            if (!reason) this.hideTip();
+            else if (this.tipRef?.hasAttached()) this.showTip();
         });
+    }
+
+    private showTip(): void {
+        const reason = this.cmsDisabledReason();
+        if (!reason) return;
+        if (!this.tipRef) {
+            this.tipRef = this.overlay.create({
+                positionStrategy: this.overlay.position().flexibleConnectedTo(this.host).withPush(true).withPositions([
+                    { originX: 'center', originY: 'bottom', overlayX: 'center', overlayY: 'top', offsetY: 4 },
+                    { originX: 'center', originY: 'top', overlayX: 'center', overlayY: 'bottom', offsetY: -4 },
+                ]),
+                scrollStrategy: this.overlay.scrollStrategies.reposition(),
+                panelClass: 'cms-disabled-reason-tip-pane',
+            });
+        }
+        if (!this.tipRef.hasAttached()) this.tip = this.tipRef.attach(new ComponentPortal(DisabledReasonTipComponent));
+        this.tip?.instance.text.set(reason);
+        this.tip?.changeDetectorRef.detectChanges();
+        this.tipRef.updatePosition();
+    }
+
+    private hideTip(): void {
+        if (this.tipRef?.hasAttached()) this.tipRef.detach();
+        this.tip = null;
     }
 }

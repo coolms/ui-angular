@@ -21,17 +21,51 @@ describe('DisabledReasonDirective', () => {
         return { host: fixture.componentInstance, button: fixture.nativeElement.querySelector('button'), detect: () => fixture.detectChanges() };
     }
 
-    it('off: aria-disabled, not disabled, the reason its tooltip and description; pressed, the host handler does not run', () => {
+    const tipText = (): string | null =>
+        document.querySelector('.cms-disabled-reason-tip-pane cms-disabled-reason-tip')?.textContent?.trim() ?? null;
+
+    afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach(c => c.remove()));
+
+    it('off: aria-disabled, not disabled, the reason its description; pressed, the host handler does not run', () => {
         const { host, button } = render();
         expect(button.disabled).toBeFalse();
         expect(button.getAttribute('aria-disabled')).toBe('true');
-        expect(button.title).toBe("Waiting for the page's body to load.");
+        expect(button.hasAttribute('title')).withContext('the drawn tip says why, not the browser tooltip').toBeFalse();
         const description = button.querySelector(`#${button.getAttribute('aria-describedby')}`);
         expect(description?.textContent).toBe("Waiting for the page's body to load.");
         expect(description?.hasAttribute('hidden')).withContext('read through aria-describedby, not shown').toBeTrue();
 
         button.click();
         expect(host.pressed).toBe(0);
+        expect(tipText()).withContext('a press shows why').toBe("Waiting for the page's body to load.");
+    });
+
+    it('off: the reason is drawn on hover and on keyboard focus; leaving or Escape hides it', () => {
+        const { button } = render();
+        document.body.appendChild(button);
+        expect(tipText()).toBeNull();
+
+        button.dispatchEvent(new MouseEvent('mouseenter'));
+        expect(tipText()).toBe("Waiting for the page's body to load.");
+        button.dispatchEvent(new MouseEvent('mouseleave'));
+        expect(tipText()).toBeNull();
+
+        button.focus({ focusVisible: true } as FocusOptions);
+        expect(tipText()).withContext('reached by keyboard').toBe("Waiting for the page's body to load.");
+        button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        expect(tipText()).toBeNull();
+        button.remove();
+    });
+
+    it('a reason that changes while shown is redrawn, and one that clears hides the tip', () => {
+        const { host, button, detect } = render();
+        button.dispatchEvent(new MouseEvent('mouseenter'));
+        host.reason.set('Read only.');
+        detect();
+        expect(tipText()).toBe('Read only.');
+        host.reason.set(null);
+        detect();
+        expect(tipText()).toBeNull();
     });
 
     it('on: an ordinary button again, its own tooltip back, pressing works', () => {
