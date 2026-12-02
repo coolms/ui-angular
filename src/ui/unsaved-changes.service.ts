@@ -1,4 +1,21 @@
-import { Injectable } from '@angular/core';
+import { Dialog } from '@angular/cdk/dialog';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom, isObservable, type Observable } from 'rxjs';
+
+import { type UnsavedChangesChoice, UnsavedChangesDialogComponent } from './dialog/unsaved-changes-dialog.component';
+
+/** How an editor saves its changes when the person chooses Save, and what the question calls it. */
+export interface UnsavedChangesSave {
+    /** Saves; true once saved, false when the save did not happen (refused, failed, invalid). */
+    save: () => Promise<boolean> | Observable<boolean>;
+    /** The thing being edited, named in the question. */
+    name?: () => string | undefined;
+}
+
+/** A registered editor: whether it holds unsaved changes, and how it saves them when it can. */
+interface Source extends Partial<UnsavedChangesSave> {
+    isDirty: () => boolean;
+}
 
 /**
  * The browser-level half of the unsaved-changes guard.
@@ -39,7 +56,10 @@ export class UnsavedChangesService {
      * hot reload) replaces its own entry instead of leaving a stale one that
      * reports dirty forever.
      */
-    private readonly sources = new Map<object, () => boolean>();
+    private readonly sources = new Map<object, Source>();
+    private readonly dialog = inject(Dialog);
+    /** The navigation already settled, so the guards that see one page change ask once between them. */
+    private settled: { navigation: number; mayLeave: Promise<boolean> } | null = null;
 
     constructor() {
         // Guarded for the unit suite and any non-browser rendering path.
@@ -67,24 +87,71 @@ export class UnsavedChangesService {
      *     const stop = this.unsaved.watch(this, () => this.dirty());
      *     inject(DestroyRef).onDestroy(stop);
      */
-    watch(owner: object, isDirty: () => boolean): () => void {
-        this.sources.set(owner, isDirty);
+    watch(owner: object, isDirty: () => boolean, saving?: UnsavedChangesSave): () => void {
+        this.sources.set(owner, { isDirty, ...saving });
 
         return () => { this.sources.delete(owner); };
     }
 
     /** True when any registered source reports unsaved work. */
     anyDirty(): boolean {
-        for (const isDirty of this.sources.values()) {
+        return this.dirtySources().length > 0;
+    }
+
+    /**
+     * Asks about unsaved changes once: Save, Don't save or Cancel when the editor can save; Don't save or Cancel
+     * (the discard question) when it cannot. Dismissing the question is Cancel.
+     */
+    async ask(name?: string, canSave = true): Promise<UnsavedChangesChoice> {
+        const ref = this.dialog.open<UnsavedChangesChoice>(UnsavedChangesDialogComponent, {
+            data: { what: name, canSave },
+            backdropClass: 'cdk-overlay-dark-backdrop',
+        });
+        return (await firstValueFrom(ref.closed)) ?? 'cancel';
+    }
+
+    /**
+     * Whether the page may change: true with nothing unsaved, or once each editor holding unsaved changes was saved or
+     * let go; false on Cancel or when a save did not happen. Every guard that sees the same navigation gets the one
+     * answer, so the person is asked once.
+     */
+    mayLeave(navigation?: number, pageDirty = false): Promise<boolean> {
+        if (navigation !== undefined && this.settled?.navigation === navigation) return this.settled.mayLeave;
+        const mayLeave = this.askEach(pageDirty);
+        if (navigation !== undefined) this.settled = { navigation, mayLeave };
+        return mayLeave;
+    }
+
+    /**
+     * Asks about each registered editor holding unsaved work; when none is registered but the page being left says
+     * it holds some (pageDirty), asks once about the page, Don't save or Cancel.
+     */
+    private async askEach(pageDirty: boolean): Promise<boolean> {
+        const dirty = this.dirtySources();
+        if (dirty.length === 0 && pageDirty) return (await this.ask(undefined, false)) === 'discard';
+        for (const source of dirty) {
+            const choice = await this.ask(source.name?.(), source.save !== undefined);
+            if (choice === 'cancel') return false;
+            if (choice === 'save' && source.save) {
+                const saving = source.save();
+                const saved = isObservable(saving) ? await firstValueFrom(saving, { defaultValue: false }) : await saving;
+                if (!saved) return false;
+            }
+        }
+        return true;
+    }
+
+    /** The sources holding unsaved work, the most recently registered first. */
+    private dirtySources(): Source[] {
+        return [...this.sources.values()].reverse().filter((source) => {
             try {
-                if (isDirty()) return true;
+                return source.isDirty();
             } catch {
                 // A source mid-teardown must not be able to trap the user on
                 // the page. Treat it as clean and keep asking the others.
+                return false;
             }
-        }
-
-        return false;
+        });
     }
 
     /** How many sources are registered. Exposed for tests and diagnostics. */

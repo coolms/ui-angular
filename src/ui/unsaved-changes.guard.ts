@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
-import type { CanDeactivateFn } from '@angular/router';
+import { type CanActivateChildFn, type CanDeactivateFn, type Route, Router } from '@angular/router';
 
-import { ConfirmDialogService } from './confirm-dialog.service';
+import { UnsavedChangesService } from './unsaved-changes.service';
 
 /**
  * A route component that can hold unsaved work.
@@ -13,18 +13,20 @@ export interface HasUnsavedChanges {
     dirty(): boolean;
 }
 
+/** The navigation in progress, so every guard that sees it gets the one answer. */
+const navigationId = (): number | undefined => inject(Router).getCurrentNavigation()?.id;
+
 /**
- * Confirms before the ROUTER leaves a page with unsaved work.
+ * Asks before the ROUTER leaves a page with unsaved work.
  *
- * The three layers, and why each is needed:
+ * The layers, and why each is needed:
  *
- * dialog close the per-editor confirm -- Cancel and the X
- * beforeunload UnsavedChangesService -- tab close, reload
- *   canDeactivate  THIS -- a sidebar link, the back button, any in-SPA nav
+ *   dialog close     the editor's own question -- Cancel, the X, Esc, the backdrop
+ *   beforeunload     UnsavedChangesService -- tab close, reload
+ *   canDeactivate    THIS -- a sidebar link, the back button, any in-SPA nav away from a page with unsaved work
+ *   the shell route  withUnsavedChangesGuard -- the same for an editor open in a dialog over the page
  *
- * A page editor is the case where the third matters most: a dialog is left by
- * a button we own, but a route is left by the router, and neither of the other
- * two layers sees that happen.
+ * Every layer asks through UnsavedChangesService: Save, Don't save or Cancel, once per page change.
  *
  *  Attach this ONLY to routes whose component actually exposes `dirty()`.
  * Adding it to a route that does not is worse than leaving it off -- the route
@@ -38,5 +40,26 @@ export const unsavedChangesGuard: CanDeactivateFn<HasUnsavedChanges> = (componen
     // exists to prevent.
     if (true !== component?.dirty?.()) return true;
 
-    return inject(ConfirmDialogService).confirmDiscard();
+    return inject(UnsavedChangesService).mayLeave(navigationId(), true);
 };
+
+/** Moving to another page below the route asks first about any editor's unsaved changes, dialogs included. */
+export const unsavedChangesChildGuard: CanActivateChildFn = () =>
+    inject(UnsavedChangesService).mayLeave(navigationId());
+
+/** Leaving the route altogether (signing out, say) asks first about any editor's unsaved changes. */
+export const unsavedChangesLeaveGuard: CanDeactivateFn<unknown> = () =>
+    inject(UnsavedChangesService).mayLeave(navigationId());
+
+/**
+ * The route, usually the application's shell, guarded for unsaved changes in any editor registered with
+ * UnsavedChangesService, an editor open in a dialog included: moving to any page below it (lazy pages too) and
+ * leaving it altogether both ask first.
+ */
+export function withUnsavedChangesGuard(route: Route): Route {
+    return {
+        ...route,
+        canActivateChild: [...(route.canActivateChild ?? []), unsavedChangesChildGuard],
+        canDeactivate: [...(route.canDeactivate ?? []), unsavedChangesLeaveGuard],
+    };
+}
