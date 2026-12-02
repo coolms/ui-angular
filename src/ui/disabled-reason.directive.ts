@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
 import { type ComponentRef, DestroyRef, Directive, ElementRef, Renderer2, effect, inject, input } from '@angular/core';
@@ -36,6 +37,11 @@ export class DisabledReasonDirective {
     private readonly description: HTMLElement;
     private tipRef: OverlayRef | null = null;
     private tip: ComponentRef<DisabledReasonTipComponent> | null = null;
+    private readonly document = inject(DOCUMENT);
+    /** Escape hides the tip wherever the focus is: a tip shown by hover can be put away without moving the pointer. */
+    private readonly onEscape = (event: KeyboardEvent): void => {
+        if (event.key === 'Escape') this.hideTip();
+    };
 
     constructor() {
         const element = this.host.nativeElement;
@@ -55,14 +61,14 @@ export class DisabledReasonDirective {
         const onFocus = (): void => { if (element.matches(':focus-visible')) this.showTip(); };
         const onEnter = (): void => this.showTip();
         const onLeave = (): void => this.hideTip();
-        const onKey = (event: KeyboardEvent): void => { if (event.key === 'Escape') this.hideTip(); };
         const listeners: [string, EventListener, boolean][] = [
             ['click', stop, true], ['focus', onFocus, false], ['mouseenter', onEnter, false],
-            ['mouseleave', onLeave, false], ['blur', onLeave, false], ['keydown', onKey as EventListener, false],
+            ['mouseleave', onLeave, false], ['blur', onLeave, false],
         ];
         for (const [type, listener, capture] of listeners) element.addEventListener(type, listener, capture);
         inject(DestroyRef).onDestroy(() => {
             for (const [type, listener, capture] of listeners) element.removeEventListener(type, listener, capture);
+            this.document.removeEventListener('keydown', this.onEscape, true);
             this.tipRef?.dispose();
             this.tipRef = null;
         });
@@ -92,13 +98,17 @@ export class DisabledReasonDirective {
                 panelClass: 'cms-disabled-reason-tip-pane',
             });
         }
-        if (!this.tipRef.hasAttached()) this.tip = this.tipRef.attach(new ComponentPortal(DisabledReasonTipComponent));
+        if (!this.tipRef.hasAttached()) {
+            this.tip = this.tipRef.attach(new ComponentPortal(DisabledReasonTipComponent));
+            this.document.addEventListener('keydown', this.onEscape, true);
+        }
         this.tip?.instance.text.set(reason);
         this.tip?.changeDetectorRef.detectChanges();
         this.tipRef.updatePosition();
     }
 
     private hideTip(): void {
+        this.document.removeEventListener('keydown', this.onEscape, true);
         if (this.tipRef?.hasAttached()) this.tipRef.detach();
         this.tip = null;
     }

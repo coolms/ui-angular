@@ -57,6 +57,14 @@ describe('DisabledReasonDirective', () => {
         button.remove();
     });
 
+    it('a tip shown by hover goes on Escape while the focus is elsewhere, without moving the pointer', () => {
+        const { button } = render();
+        button.dispatchEvent(new MouseEvent('mouseenter'));
+        expect(tipText()).toBe("Waiting for the page's body to load.");
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        expect(tipText()).toBeNull();
+    });
+
     it('a reason that changes while shown is redrawn, and one that clears hides the tip', () => {
         const { host, button, detect } = render();
         button.dispatchEvent(new MouseEvent('mouseenter'));
