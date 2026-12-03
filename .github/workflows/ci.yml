@@ -47,3 +47,17 @@ jobs:
           git fetch --no-tags --depth=1 origin develop:refs/remotes/origin/develop
           node --test scripts/check-ui-text.test.mjs
           npm run lint:ui-text -- --base origin/develop
+
+  # No meta tone (2026-12-03): each colour has one meaning; a use of the old purple meta tokens fails. The same check
+  # as theme-admin's.
+  no-meta-tone:
+    name: No meta tone
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: |
+          node --test scripts/check-no-meta-tone.test.mjs
+          npm run lint:meta

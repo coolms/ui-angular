@@ -87,6 +87,7 @@
     "typecheck": "tsc -p tsconfig.lib.json --noEmit",
     "lint": "eslint 'src/**/*.ts'",
     "lint:ui-text": "node scripts/check-ui-text.mjs",
+    "lint:meta": "node scripts/check-no-meta-tone.mjs",
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "devDependencies": {
