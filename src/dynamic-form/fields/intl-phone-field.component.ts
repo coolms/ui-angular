@@ -44,7 +44,7 @@ interface PhoneCountry {
                     (change)="onCountryChange($event)"
                     [attr.aria-label]="'Country code'"
                 >
-                    <option value="">— Country —</option>
+                    <option value="">Country</option>
                     @for (c of countries(); track c.iso) {
                         <option [value]="c.iso">{{ c.name }} (+{{ c.dial }})</option>
                     }

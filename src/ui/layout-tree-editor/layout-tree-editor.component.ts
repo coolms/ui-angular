@@ -68,7 +68,7 @@ interface ShowWhen { field: string; operator: string; value?: unknown }
             }
 
             @if (model.length === 0) {
-                <div class="lte__empty">No layout yet — add a container above. Fields render in declaration order until then.</div>
+                <div class="lte__empty">No layout yet. Add a container above. Fields render in declaration order until then.</div>
             }
         </div>
 
@@ -102,7 +102,7 @@ interface ShowWhen { field: string; operator: string; value?: unknown }
                         @if (hasShowWhen(node)) {
                             <div class="lte__when-row">
                                 <select class="cms-input cms-input-sm" [ngModel]="showWhenField(node)" (ngModelChange)="setShowWhen(node, 'field', $event)">
-                                    <option value="">— field —</option>
+                                    <option value="">Field</option>
                                     @for (f of allFields; track f) { <option [value]="f">{{ f }}</option> }
                                 </select>
                                 <select class="cms-input cms-input-sm" [ngModel]="showWhenOp(node)" (ngModelChange)="setShowWhen(node, 'operator', $event)">

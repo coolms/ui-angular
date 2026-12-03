@@ -77,7 +77,7 @@ import type { WizardStepConfig } from './cms-wizard.types';
                     <ng-container *ngTemplateOutlet="tpl"></ng-container>
                 } @else {
                     <div class="cms-wizard__placeholder">
-                        Step <code>{{ currentStepId() }}</code> — no content registered.
+                        Step <code>{{ currentStepId() }}</code> has no content registered.
                     </div>
                 }
             </div>

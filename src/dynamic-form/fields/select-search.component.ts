@@ -30,7 +30,7 @@ import { FieldItem, DataSourceDefinition, DataSourceOption } from '@coolms/core-
                 [class.is-invalid]="isInvalid()"
                 [class.text-muted]="!triggerLabel()"
                 (click)="toggleOpen()">
-            {{ triggerLabel() || (item().placeholder ?? '— Select —') }}
+            {{ triggerLabel() || (item().placeholder ?? 'Select') }}
         </button>
 
         <ng-template cdkConnectedOverlay
@@ -61,7 +61,7 @@ import { FieldItem, DataSourceDefinition, DataSourceOption } from '@coolms/core-
                             <button type="button"
                                     class="dropdown-item py-2 px-3 text-muted small"
                                     (click)="select(null)">
-                                — None —
+                                None
                             </button>
                         }
                         @for (opt of filteredOptions(); track opt.value) {
@@ -143,7 +143,7 @@ export class SelectSearchComponent implements OnInit {
         const value = this.controlValue();
         if (this.isMany()) {
             const count = Array.isArray(value) ? value.length : 0;
-            return count > 0 ? `${count} selected -- pick more…` : '';
+            return count > 0 ? `${count} selected. Pick more…` : '';
         }
         if (value === null || value === undefined || value === '') return '';
         return this.allOptions().find(o => String(o.value) === String(value))?.label ?? String(value);
