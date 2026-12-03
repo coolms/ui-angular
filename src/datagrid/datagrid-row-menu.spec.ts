@@ -1,0 +1,184 @@
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { NgxsModule } from '@ngxs/store';
+import { AppConfigState, type NaviGraphNode } from '@coolms/core-angular';
+import { ContextMenuService, type ContextMenuItem } from '../context-menu/context-menu.service';
+import type { RowMenuSource } from '../ui/row-menu-source';
+import { DataGridComponent } from './datagrid.component';
+import type { DataGridConfig, DataGridRowAction } from './datagrid.types';
+
+/** A node of the page's action-bar tree. */
+function node(path: string, meta: Record<string, unknown>): NaviGraphNode {
+    return { id: path, path, title: path.slice(1), parentId: null, sortOrder: 0, isActive: true, isVisible: true, meta, children: [] };
+}
+
+const SELECTED = { field: '_selected', op: 'eq', value: true };
+
+/** The segments list's tree: New in the header, Reload always, then what a selection brings. */
+function tree(withDefault: boolean): NaviGraphNode[] {
+    return [
+        node('/new', { action: 'create', position: 'header' }),
+        node('/reload', { action: 'reload' }),
+        node('/sep-row-actions', { type: 'separator', showWhen: SELECTED }),
+        node('/edit', { action: 'edit', showWhen: SELECTED, ...(withDefault ? { defaultAction: true } : {}) }),
+        node('/members', { action: 'members', showWhen: SELECTED }),
+        node('/delete', { action: 'delete', danger: true, showWhen: SELECTED }),
+    ];
+}
+
+/**
+ * A page bound to its grid. Its context says whether something is selected, as a page's toolbarContext does, and it
+ * follows the grid's selection only on the page's next render (it reaches the list page as an input): `rendered()`.
+ */
+class Page implements RowMenuSource {
+    private selected = false;
+    readonly acted: string[] = [];
+    constructor(private readonly tree: NaviGraphNode[], private readonly grid: () => DataGridComponent) {}
+    rendered(): void { this.selected = this.grid().selectedRowIds().size > 0; }
+    nodes(): readonly NaviGraphNode[] { return this.tree; }
+    private count = 0;
+    context(): Record<string, unknown> { return { _selected: this.selected, _selectionCount: this.count }; }
+    selectionChanged(count: number): void { this.count = count; }
+    act(id: string): void { this.acted.push(id); }
+}
+
+describe('DataGridComponent: row actions from its page\'s action bar', () => {
+    let fixture: ComponentFixture<DataGridComponent>;
+    let grid: DataGridComponent;
+    let menu: ContextMenuService;
+    let opened: { items: ContextMenuItem[]; onAction: (id: string) => void }[];
+    const A = { id: 'a', name: 'engaged' };
+    const B = { id: 'b', name: 'known-users' };
+    const OWN: DataGridRowAction = { id: 'own-edit', label: 'Own edit' } as DataGridRowAction;
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            imports: [HttpClientTestingModule, DataGridComponent, NgxsModule.forRoot([AppConfigState])],
+        });
+        fixture = TestBed.createComponent(DataGridComponent);
+        grid = fixture.componentInstance;
+        grid.config.set({
+            id: 'analytics_segments', label: 'Segments', columns: [], draggable: false, perPage: 25, rowActions: [OWN],
+        } as unknown as DataGridConfig);
+        grid['selectableRows'] = () => [A, B];
+        menu = TestBed.inject(ContextMenuService);
+        opened = [];
+        const record = (items: ContextMenuItem[] | null, onAction: (id: string) => void): void => {
+            if (items !== null) opened.push({ items, onAction });
+        };
+        spyOn(menu, 'open').and.callFake((_e: MouseEvent, items: ContextMenuItem[], onAction: (id: string) => void) => record(items, onAction));
+        spyOn(menu, 'openFromNodes').and.callThrough();
+        spyOn(menu.menu, 'set').and.callFake((m: { items: ContextMenuItem[]; onAction: (id: string) => void } | null) =>
+            record(m === null ? null : m.items, m === null ? () => undefined : m.onAction));
+    });
+
+    afterEach(() => document.querySelectorAll('.cdk-overlay-container, .cdk-overlay-backdrop').forEach(n => n.remove()));
+
+    function bound(withDefault = false): Page {
+        const page = new Page(tree(withDefault), () => grid);
+        fixture.componentRef.setInput('rowMenu', page);
+        return page;
+    }
+
+    function rightClick(row: Record<string, unknown>): void {
+        grid.onRowContextMenu(new MouseEvent('contextmenu', { cancelable: true, clientX: 40, clientY: 60 }), row);
+    }
+
+    /** The page renders (its context follows the selection), then the grid's next render runs. */
+    function render(page: Page): void {
+        page.rendered();
+        TestBed.tick();
+    }
+
+    const shown = (items: readonly ContextMenuItem[]): string[] => items.map(i => (i.divider ? '|' : i.id));
+
+    function press(key: string): KeyboardEvent {
+        const event = new KeyboardEvent('keydown', { key, cancelable: true, bubbles: true });
+        document.body.dispatchEvent(event);
+        return event;
+    }
+
+    it('a first right-click on an unselected row selects it and opens the bar\'s row actions for it, never an empty menu', () => {
+        const page = bound();
+        rightClick(A);
+
+        expect([...grid.selectedRowIds()]).toEqual(['a']);
+        expect(opened.length).toBe(0);
+        render(page);
+
+        expect(opened.length).toBe(1);
+        expect(shown(opened[0].items)).toEqual(['edit', 'members', '|', 'delete']);
+        expect(opened[0].items.find(i => i.id === 'delete')?.danger).toBeTrue();
+    });
+
+    it('a right-click inside a multi-selection keeps it, and the chosen action goes to the page once, for all of it', () => {
+        const page = bound();
+        grid.selectedRowIds.set(new Set(['a', 'b']));
+        page.rendered();
+        rightClick(B);
+        render(page);
+
+        expect([...grid.selectedRowIds()].sort()).toEqual(['a', 'b']);
+        opened[0].onAction('delete');
+        expect(page.acted).toEqual(['delete']);
+    });
+
+    it('a grid nobody binds (a dialog\'s) keeps its own row actions and never takes a page\'s', () => {
+        rightClick(A);
+        TestBed.tick();
+
+        expect(menu.openFromNodes).not.toHaveBeenCalled();
+        expect(opened.length).toBe(1);
+        expect(shown(opened[0].items)).toEqual(['own-edit']);
+    });
+
+    it('Enter runs the default action the tree marks, and with none marked does nothing', () => {
+        const marked = bound(true);
+        grid.selectedRowIds.set(new Set(['a']));
+        grid.focusedRowId.set('a');
+        marked.rendered();
+        expect(press('Enter').defaultPrevented).toBeTrue();
+        expect(marked.acted).toEqual(['edit']);
+
+        const unmarked = bound(false);
+        unmarked.rendered();
+        let own = 0;
+        const sub = grid.rowActionTriggered.subscribe(() => own++);
+        press('Enter');
+        sub.unsubscribe();
+        expect(unmarked.acted).toEqual([]);
+        expect(own).toBe(0);
+    });
+
+    it('the Delete key runs the bar\'s Delete through the page (its confirmation), never the grid\'s own silent path', () => {
+        const page = bound();
+        grid.selectedRowIds.set(new Set(['a']));
+        page.rendered();
+        let own = 0;
+        const sub = grid.rowActionTriggered.subscribe(() => own++);
+        expect(press('Delete').defaultPrevented).toBeTrue();
+        sub.unsubscribe();
+
+        expect(page.acted).toEqual(['delete']);
+        expect(own).toBe(0);
+    });
+
+    it('with 2+ rows selected, a single-row action is in the menu but off, with its reason; a multiple one stays on', () => {
+        const page = new Page([
+            node('/edit', { action: 'edit', selection: 'single', selectionRefusalText: 'Select one group', showWhen: SELECTED }),
+            node('/delete', { action: 'delete', danger: true, selection: 'multiple', resource: 'DELETE /api/v1/auth/groups/{id}', bulk: { noun: 'group', nouns: 'groups', labelField: 'label' }, showWhen: SELECTED }),
+        ], () => grid);
+        fixture.componentRef.setInput('rowMenu', page);
+        grid.selectedRowIds.set(new Set(['a', 'b']));
+        TestBed.tick();
+        page.rendered();
+        rightClick(B);
+        render(page);
+
+        const edit = opened[0].items.find(i => i.id === 'edit');
+        const del = opened[0].items.find(i => i.id === 'delete');
+        expect(edit?.disabled).toBeTrue();
+        expect(edit?.refusal).toBe('Select one group');
+        expect(del?.disabled).toBeFalse();
+    });
+});

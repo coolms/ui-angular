@@ -1,0 +1,140 @@
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { ELEVATION_REQUIRED_PROBLEM_TYPE, ElevationService, ErrorHandlerService, type NaviGraphNode } from '@coolms/core-angular';
+import { CmsListPageComponent } from './cms-list-page.component';
+import { ConfirmDialogService, type ConfirmDialogData } from './confirm-dialog.service';
+import { ToastService } from './toast.service';
+import type { BoundGrid } from './row-menu-source';
+
+/**
+ * A bulk Delete on the Groups page (decided 2026-12-03): with 3 rows selected, one danger confirmation naming them,
+ * then one request per row; a refused row (403/409) stays selected and the summary gives its declared reason, never
+ * the server's raw text; done rows leave the grid as it reloads.
+ */
+describe('cms-list-page: an action run once per selected row', () => {
+    let page: CmsListPageComponent;
+    let http: HttpTestingController;
+    let asked: ConfirmDialogData[];
+    let toasts: string[];
+    let selected: string[] | null;
+    let reloads: number;
+    let elevated: boolean;
+    let offers: number;
+    let grantOnOffer: boolean;
+    const ROWS = [{ id: 'g1', label: 'Backup' }, { id: 'g2', label: 'Content' }, { id: 'g3', label: 'Media' }];
+    const DELETE: NaviGraphNode = {
+        id: '/delete', path: '/delete', title: 'Delete', parentId: null, sortOrder: 0, isActive: true, isVisible: true, children: [],
+        meta: {
+            action: 'delete', danger: true, selection: 'multiple', resource: 'DELETE /api/v1/auth/groups/{id}',
+            bulk: { noun: 'group', nouns: 'groups', labelField: 'label' }, showWhen: { field: '_selected', op: 'eq', value: true },
+        },
+    };
+
+    beforeEach(() => {
+        asked = []; toasts = []; selected = null; reloads = 0; elevated = false; offers = 0; grantOnOffer = true;
+        TestBed.configureTestingModule({
+            providers: [
+                provideHttpClient(), provideHttpClientTesting(),
+                { provide: ConfirmDialogService, useValue: { open: (d: ConfirmDialogData) => { asked.push(d); return of(true); } } },
+                { provide: ToastService, useValue: { success: (t: string) => toasts.push(t), error: (): void => {} } },
+                { provide: ElevationService, useValue: {
+                    offerFor: () => { offers++; elevated = grantOnOffer; return of(false); },
+                    elevated: () => elevated,
+                } },
+                // The kit's words for a refusal: a declared problem's detail, else the general phrase (never raw text).
+                { provide: ErrorHandlerService, useValue: { humanize: (e: HttpErrorResponse) => (e.error as { type?: string; detail?: string })?.type ? (e.error as { detail: string }).detail : 'Something went wrong.' } },
+            ],
+        });
+        const ref = TestBed.createComponent(CmsListPageComponent);
+        ref.componentRef.setInput('toolbarTreeSlug', 'navi.toolbar.identity.groups');
+        page = ref.componentInstance;
+        (page as unknown as { treeNodes: { set: (n: NaviGraphNode[]) => void } }).treeNodes.set([DELETE]);
+        const grid: BoundGrid = { selectedRows: () => ROWS, select: ids => { selected = [...ids]; }, reload: () => { reloads++; } };
+        page.attachGrid(grid);
+        http = TestBed.inject(HttpTestingController);
+    });
+
+    afterEach(() => http.verify());
+
+    /** Lets the runner reach its next request. */
+    const settle = (): Promise<void> => new Promise(r => setTimeout(r, 0));
+
+    it('3 selected: one danger confirmation naming them, then Delete removes all 3', async () => {
+        let toPage = 0;
+        page.actionClick.subscribe(() => toPage++);
+        page.onAction('delete');
+        await settle();
+
+        expect(asked[0]).toEqual(jasmine.objectContaining({ title: 'Delete 3 groups?', message: 'Backup, Content, Media.', danger: true }));
+        for (const row of ROWS) {
+            const req = http.expectOne(`/api/v1/auth/groups/${row.id}`);
+            expect(req.request.method).toBe('DELETE');
+            req.flush(null, { status: 204, statusText: 'No Content' });
+            await settle();
+        }
+        expect(selected).toEqual([]);
+        expect(reloads).toBe(1);
+        expect(toasts).toEqual(['Delete: 3 groups done']);
+        expect(toPage).withContext('the kit ran it: the page\'s own handler is not called').toBe(0);
+    });
+
+    it('one refused (409, declared): the summary gives its declared reason, it stays selected, the rest are done', async () => {
+        page.onAction('delete');
+        await settle();
+        http.expectOne('/api/v1/auth/groups/g1').flush(
+            { type: '/problems/group-is-system', detail: 'A system group cannot be deleted.' },
+            { status: 409, statusText: 'Conflict' });
+        await settle();
+        http.expectOne('/api/v1/auth/groups/g2').flush(null, { status: 204, statusText: 'No Content' });
+        await settle();
+        http.expectOne('/api/v1/auth/groups/g3').flush('<html>raw 403 page</html>', { status: 403, statusText: 'Forbidden' });
+        await settle();
+        await settle();
+
+        expect(selected).toEqual(['g1', 'g3']);
+        expect(reloads).toBe(1);
+        const summary = asked[1];
+        expect(summary.title).toBe('Delete: 1 of 3 groups done');
+        expect(summary.message).toBe('Not done:\nBackup: A system group cannot be deleted.\nMedia: Something went wrong.');
+        expect(summary.message).not.toContain('raw 403');
+        expect(summary.cancelLabel).toBe('');
+    });
+
+    it('an action its node does not declare per row goes to the page, as before', () => {
+        let toPage: string | null = null;
+        page.actionClick.subscribe(id => { toPage = id; });
+        page.onAction('edit');
+
+        expect(toPage as string | null).toBe('edit');
+        http.expectNone(() => true);
+    });
+
+    it('asks for elevation once for the run, not once per item: the refused item is sent again once granted', async () => {
+        page.onAction('delete');
+        await settle();
+        http.expectOne('/api/v1/auth/groups/g1').flush({ type: ELEVATION_REQUIRED_PROBLEM_TYPE, detail: 'Elevate first.' }, { status: 403, statusText: 'Forbidden' });
+        await settle();
+        for (const id of ['g1', 'g2', 'g3']) {
+            http.expectOne(`/api/v1/auth/groups/${id}`).flush(null, { status: 204, statusText: 'No Content' });
+            await settle();
+        }
+
+        expect(offers).toBe(1);
+        expect(toasts).toEqual(['Delete: 3 groups done']);
+    });
+
+    it('declined elevation: nothing more is sent, and every item is listed as not done with that reason', async () => {
+        grantOnOffer = false;
+        page.onAction('delete');
+        await settle();
+        http.expectOne('/api/v1/auth/groups/g1').flush({ type: ELEVATION_REQUIRED_PROBLEM_TYPE, detail: 'Elevate first.' }, { status: 403, statusText: 'Forbidden' });
+        await settle();
+        await settle();
+
+        expect(offers).toBe(1);
+        expect(selected).toEqual(['g1', 'g2', 'g3']);
+        expect(asked[1].message).toBe('Not done:\nBackup: Elevate first.\nContent: Elevate first.\nMedia: Elevate first.');
+    });
+});

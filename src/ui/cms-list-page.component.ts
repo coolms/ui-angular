@@ -10,6 +10,15 @@ import {
 import { CmsPageHeaderComponent } from './cms-page-header.component';
 import { PageToolbarComponent, type ToolbarAction } from './page-toolbar.component';
 import { PAGE_CLOSURE } from './state/page-closure';
+import { actionIdOf, type BoundGrid, type RowMenuSource } from './row-menu-source';
+import { bulkSpecOf, confirmWords, itemUrl, summaryWords, UNSENDABLE, type BulkSpec, type NotDone } from './bulk-action';
+import { ConfirmDialogService } from './confirm-dialog.service';
+import { capabilityStateOf } from './capability-state';
+import { ToastService } from './toast.service';
+import { HttpClient } from '@angular/common/http';
+import { ElevationService, ErrorHandlerService, isElevationRefusal, naviAccessOf } from '@coolms/core-angular';
+import { firstValueFrom } from 'rxjs';
+import type { NaviGraphNode } from '@coolms/core-angular';
 
 /**
  * `<cms-list-page>` -- the single, blessed shell for admin list pages.
@@ -90,7 +99,7 @@ import { PAGE_CLOSURE } from './state/page-closure';
             [icon]="icon()"
             [subtitle]="subtitle()"
             [actions]="resolvedHeaderActions()"
-            (actionClick)="actionClick.emit($event)">
+            (actionClick)="onAction($event)">
             <ng-content select="[header-meta]" ngProjectAs="[header-meta]" />
         </cms-page-header>
 
@@ -98,11 +107,12 @@ import { PAGE_CLOSURE } from './state/page-closure';
             @if (showToolbar()) {
                 <app-page-toolbar
                     [treeSlug]="toolbarTreeSlug()"
-                    [context]="toolbarContext()"
+                    [context]="barContext()"
                     [leftActions]="toolbarLeftActions()"
                     [rightActions]="toolbarRightActions()"
-                    (actionClick)="actionClick.emit($event)"
-                    (headerActionsChanged)="naviHeaderActions.set($event)">
+                    (actionClick)="onAction($event)"
+                    (headerActionsChanged)="naviHeaderActions.set($event)"
+                    (nodesChanged)="treeNodes.set($event)">
                     <ng-content select="[toolbar-breadcrumb]" ngProjectAs="[toolbar-breadcrumb]" />
                     <ng-content select="[toolbar-filters]" ngProjectAs="[toolbar-filters]" />
                 </app-page-toolbar>
@@ -145,7 +155,7 @@ import { PAGE_CLOSURE } from './state/page-closure';
         }
     `],
 })
-export class CmsListPageComponent {
+export class CmsListPageComponent implements RowMenuSource {
     /** Page title shown in the header (required). */
     readonly title = input.required<string>();
     /** Bootstrap Icons name WITHOUT the `bi-` prefix (e.g. 'speedometer2'). */
@@ -190,6 +200,117 @@ export class CmsListPageComponent {
 
     /** Navi-tree header-position actions, captured from the action bar. */
     protected readonly naviHeaderActions = signal<ToolbarAction[]>([]);
+
+    /** The action bar's tree as loaded, for the grid's row menu. */
+    protected readonly treeNodes = signal<readonly NaviGraphNode[]>([]);
+
+    /** RowMenuSource (a page binds it to its grid: `<coolms-datagrid [rowMenu]="page">`): the bar's tree, while the bar is shown. */
+    nodes(): readonly NaviGraphNode[] {
+        return this.showToolbar() ? this.treeNodes() : [];
+    }
+
+    /** How many rows the bound grid has selected; null until a grid says (then the page's own context stands). */
+    private readonly gridSelection = signal<number | null>(null);
+
+    /** The bar's context: the page's, with the bound grid's selection count (`_selectionCount`) when it has one. */
+    protected readonly barContext = computed<Record<string, unknown>>(() => {
+        const count = this.gridSelection();
+        return count === null ? this.toolbarContext() : { ...this.toolbarContext(), _selectionCount: count };
+    });
+
+    /** RowMenuSource: the bar's context now. */
+    context(): Record<string, unknown> {
+        return this.barContext();
+    }
+
+    /** RowMenuSource: the bound grid's selection count, for the actions that take one row only. */
+    selectionChanged(count: number): void {
+        this.gridSelection.set(count);
+    }
+
+    /** RowMenuSource: an action chosen in the row menu goes where the bar's buttons go. */
+    act(actionId: string): void {
+        this.onAction(actionId);
+    }
+
+    private readonly http = inject(HttpClient);
+    private readonly confirmSvc = inject(ConfirmDialogService);
+    private readonly toast = inject(ToastService);
+    private readonly errors = inject(ErrorHandlerService);
+    private readonly elevation = inject(ElevationService);
+    private grid: BoundGrid | null = null;
+
+    /** RowMenuSource: the bound grid, for the actions run once per row. */
+    attachGrid(grid: BoundGrid | null): void {
+        this.grid = grid;
+    }
+
+    /**
+     * Every action of the header, the bar and the row menu: one its node declares as run per row (bulk-action.ts) the
+     * kit runs over the selection; any other goes to the page's handler.
+     */
+    onAction(actionId: string): void {
+        const node = this.nodes().find(n => actionIdOf(n) === actionId);
+        const spec = node === undefined ? null : bulkSpecOf(node);
+        if (spec !== null && this.grid !== null && this.grid.selectedRows().length > 0) {
+            void this.runBulk(spec, this.grid, node!);
+            return;
+        }
+        this.actionClick.emit(actionId);
+    }
+
+    /**
+     * One danger confirmation naming the count and the items; then each item sent on its own (the server checks each);
+     * the done ones leave the grid as it reloads, the ones not done stay selected, and a summary gives each one's
+     * reason in the server's declared words or the general phrase, never its raw text.
+     */
+    private async runBulk(spec: BulkSpec, grid: BoundGrid, node: NaviGraphNode): Promise<void> {
+        const rows = [...grid.selectedRows()];
+        const words = confirmWords(spec, rows);
+        const ok = await firstValueFrom(this.confirmSvc.open({
+            title: words.title, message: words.message, confirmLabel: spec.verb, danger: true,
+        }));
+        if (!ok) return;
+        // Elevation is asked once for the run, never once per item: before it when the action is known to need it
+        // (its node is locked), else on the first item refused for want of it. Declined, nothing more is sent.
+        let asked = false;
+        const elevated = async (): Promise<boolean> => {
+            asked = true;
+            await firstValueFrom(this.elevation.offerFor());
+            return this.elevation.elevated();
+        };
+        if (naviAccessOf(node) === 'elevate' || capabilityStateOf(node.meta, this.barContext()) === 'elevate') {
+            if (!(await elevated())) return;
+        }
+        let done = 0;
+        const notDone: NotDone[] = [];
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            const url = itemUrl(spec.path, row);
+            if (url === null) { notDone.push({ row, reason: UNSENDABLE }); continue; }
+            try {
+                await firstValueFrom(this.http.request(spec.method, url));
+                done++;
+            } catch (err: unknown) {
+                if (isElevationRefusal(err) && !asked) {
+                    if (await elevated()) { i--; continue; }
+                    // Declined: this item and the rest are not done, for the same reason; none of them is sent.
+                    const reason = this.errors.humanize(err);
+                    for (const rest of rows.slice(i)) notDone.push({ row: rest, reason });
+                    break;
+                }
+                notDone.push({ row, reason: this.errors.humanize(err) });
+            }
+        }
+        grid.select(notDone.map(n => String(n.row['id'] ?? '')));
+        grid.reload();
+        if (notDone.length === 0) {
+            this.toast.success(`${spec.verb}: ${done} ${done === 1 ? spec.noun : spec.nouns} done`);
+            return;
+        }
+        const summary = summaryWords(spec, done, notDone);
+        await firstValueFrom(this.confirmSvc.open({ title: summary.title, message: summary.message, confirmLabel: 'Close', cancelLabel: '' }));
+    }
 
     /** Header buttons = direct `actions` ∪ navi-tree header actions (deduped by id). */
     protected readonly resolvedHeaderActions = computed<ToolbarAction[]>(() => {

@@ -1,6 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { FloatingMenus } from '@coolms/core-angular';
 import { NaviGraphService, NaviGraphNode } from '@coolms/core-angular';
+import { cardinalityRefusal } from '../ui/selection-cardinality';
 import { capabilityStateOf, refusalPhraseOf } from '../ui/capability-state';
 export interface ContextMenuItem {
     id:        string;
@@ -182,13 +183,14 @@ export class ContextMenuService {
             const unavailable = conditionOf(n.meta['disabledWhen']);
             const off = unavailable !== null && this.naviGraph.matchesShowWhen(unavailable, record);
             const sentence = n.meta['disabledReasonText'];
-            const why = off ? (typeof sentence === 'string' && sentence.trim() !== '' ? sentence : UNWORDED_REASON) : null;
+            const oneOnly = cardinalityRefusal(n.meta, record);
+            const why = off ? (typeof sentence === 'string' && sentence.trim() !== '' ? sentence : UNWORDED_REASON) : oneOnly;
             result.push({
                 id:       entries ? n.path : String(n.meta['action'] ?? n.path),
                 label:    n.title,
                 icon:     n.meta['icon'] ? String(n.meta['icon']) : undefined,
                 danger:   Boolean(n.meta['danger']),
-                disabled: Boolean(n.meta['disabled']) || 'denied' === capability || off,
+                disabled: Boolean(n.meta['disabled']) || 'denied' === capability || off || null !== oneOnly,
                 ...('elevate' === capability ? { locked: true } : {}),
                 ...('denied' === capability ? { refusal: refusalPhraseOf(n.meta, record) } : why !== null ? { refusal: why } : {}),
                 ...(children === null ? {} : { children }),

@@ -18,6 +18,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngxs/store';
 import { AppConfigState, NaviGraphService, NaviGraphNode } from '@coolms/core-angular';
 import { capabilityStateOf, refusalPhraseOf } from './capability-state';
+import { cardinalityRefusal } from './selection-cardinality';
 import { ContextMenuService, UNWORDED_REASON, type ContextMenuItem } from '../context-menu/context-menu.service';
 import { givingWayUnits } from './section-head/cms-section-actions.component';
 import { SectionRowFit, type SectionPlan } from './section-head/section-fit';
@@ -405,6 +406,8 @@ export class PageToolbarComponent {
      * the section's declared title, for its section head.
      */
     titleChanged = output<string | null>();
+    /** The tree as loaded (empty while it loads or without one): the list page hands it to its grid's row menu. */
+    nodesChanged = output<NaviGraphNode[]>();
 
     // -- NaviGraph self-loading ------------------------------------------------
     /** When set, loads actions from the NaviGraph tree with this slug. */
@@ -433,7 +436,7 @@ export class PageToolbarComponent {
         effect(() => {
             const slug = this.treeSlug();
             if (!slug) {
-                untracked(() => this.toolbarNodes.set([]));
+                untracked(() => { this.toolbarNodes.set([]); this.nodesChanged.emit([]); });
                 return;
             }
             const pattern = this.store.selectSnapshot(AppConfigState.manifest)?.navi?.graphBySlug;
@@ -442,7 +445,7 @@ export class PageToolbarComponent {
             untracked(() => {
                 this.naviGraph.loadTree(url)
                     .pipe(takeUntilDestroyed(this.destroyRef))
-                    .subscribe(nodes => this.toolbarNodes.set(nodes));
+                    .subscribe(nodes => { this.toolbarNodes.set(nodes); this.nodesChanged.emit(nodes); });
             });
         });
 
@@ -738,9 +741,11 @@ export class PageToolbarComponent {
         const locked     = 'elevate' === capability;
         // Busy implies disabled: an action already running must not be pressed
         // twice. All three undefined leaves `disabled` undefined -- see below.
-        const disabled = undefined === unavailable && undefined === busy && undefined === capability
+        // A single-row action with several rows selected is off, with its tree's sentence for why.
+        const oneOnly = cardinalityRefusal(meta, ctx);
+        const disabled = undefined === unavailable && undefined === busy && undefined === capability && null === oneOnly
             ? undefined
-            : true === unavailable || true === busy || denied;
+            : true === unavailable || true === busy || denied || null !== oneOnly;
         const label = true === busy && undefined !== meta['busyLabel']
             ? String(meta['busyLabel'])
             : (undefined !== meta['label'] ? String(meta['label']) : undefined);
@@ -771,6 +776,7 @@ export class PageToolbarComponent {
             ...(!denied && true === unavailable
                 ? { refusal: typeof meta['disabledReasonText'] === 'string' && meta['disabledReasonText'] !== '' ? meta['disabledReasonText'] : UNWORDED_REASON }
                 : {}),
+            ...(!denied && true !== unavailable && null !== oneOnly ? { refusal: oneOnly } : {}),
         };
     }
 
