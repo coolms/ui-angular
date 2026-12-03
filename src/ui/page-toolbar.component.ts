@@ -80,7 +80,8 @@ let toolbarCount = 0;
                                     [attr.data-action-id]="action.id"
                                     [attr.data-unit]="action.primary || action.overflow === 0 ? null : units().get(action.id)"
                                     [attr.data-has-icon]="action.icon ? '' : null"
-                                    [disabled]="action.disabled ?? false"
+                                    [disabled]="offWithoutReason(action)"
+                                    [attr.aria-disabled]="offWithReason(action) ? 'true' : null"
                                     [title]="tooltip(action)"
                                     [attr.aria-label]="action.label ? null : nameOf(action)"
                                     [attr.aria-describedby]="action.locked || action.refusal ? reasonId(action) : null"
@@ -146,7 +147,8 @@ let toolbarCount = 0;
                                     [class.toolbar-btn--active]="action.active"
                                     [class.toolbar-btn--locked]="action.locked"
                                     [class.toolbar-btn--primary]="action.primary"
-                                    [disabled]="action.disabled ?? false"
+                                    [disabled]="offWithoutReason(action)"
+                                    [attr.aria-disabled]="offWithReason(action) ? 'true' : null"
                                     [title]="tooltip(action)"
                                     [attr.aria-label]="action.label && !iconsOnly() ? null : nameOf(action)"
                                     [attr.aria-describedby]="action.locked || action.refusal ? reasonId(action) : null"
@@ -245,7 +247,7 @@ let toolbarCount = 0;
             transition: background .1s, border-color .1s, color .1s;
             user-select: none;
         }
-        .toolbar-btn:hover:not(:disabled) {
+        .toolbar-btn:hover:not(:disabled):not([aria-disabled='true']) {
             background: var(--cms-btn-hover-bg);
             border-color: var(--cms-btn-hover-border);
         }
@@ -253,7 +255,8 @@ let toolbarCount = 0;
             outline: 2px solid var(--cms-focus-ring, #7c4d00);
             outline-offset: 2px;
         }
-        .toolbar-btn:disabled { opacity: .45; cursor: not-allowed; }
+        .toolbar-btn:disabled,
+        .toolbar-btn[aria-disabled='true'] { opacity: .45; cursor: not-allowed; }
         /* A menu button: the caret after its label says it opens its entries. */
         .toolbar-btn__caret { font-size: .625rem; margin-left: 2px; }
 
@@ -297,7 +300,7 @@ let toolbarCount = 0;
             border-color: var(--cms-accent);
             color: var(--cms-accent-fg);
         }
-        .toolbar-btn--primary:hover:not(:disabled) {
+        .toolbar-btn--primary:hover:not(:disabled):not([aria-disabled='true']) {
             background: var(--cms-accent-hover);
             border-color: var(--cms-accent-hover);
         }
@@ -310,7 +313,7 @@ let toolbarCount = 0;
         /* An outline button's edge shows it is one: the danger red itself, 3:1 or more on every ground; its label
            the danger TEXT colour, 4.5:1 or more (decided 2026-10-06). */
         .toolbar-btn--danger { color: var(--cms-danger-text); border-color: var(--cms-danger); }
-        .toolbar-btn--danger:hover:not(:disabled) {
+        .toolbar-btn--danger:hover:not(:disabled):not([aria-disabled='true']) {
             background: var(--cms-danger-light);
             border-color: var(--cms-danger);
         }
@@ -669,8 +672,22 @@ export class PageToolbarComponent {
     });
     private readonly entriesOwner = signal<string | null>(null);
 
-    /** A press: a menu button opens its entries under it; any other action is emitted. */
+    /**
+     * Off with a reason (refused, or unavailable with the server's sentence): `aria-disabled`, still focusable, so the
+     * reason -- its tooltip and its description -- reaches the keyboard and a screen reader; pressed, it does nothing.
+     */
+    protected offWithReason(action: ToolbarAction): boolean {
+        return true === action.disabled && undefined !== action.refusal;
+    }
+
+    /** Off with nothing to say (busy, say): plainly disabled. */
+    protected offWithoutReason(action: ToolbarAction): boolean {
+        return true === action.disabled && undefined === action.refusal;
+    }
+
+    /** A press: a menu button opens its entries under it; any other action is emitted; one off with a reason, nothing. */
     protected press(event: MouseEvent, action: ToolbarAction): void {
+        if (this.offWithReason(action)) return;
         const entries = action.entries ?? [];
         if (entries.length === 0) {
             this.actionClick.emit(action.id);

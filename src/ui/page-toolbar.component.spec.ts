@@ -386,12 +386,14 @@ describe('PageToolbarComponent capability state', () => {
         expect(host.querySelector('.toolbar-btn__sr')).toBeNull();
     });
 
-    it('disables a denied action and keeps it in the bar', () => {
+    it('disables a denied action and keeps it in the bar: off with a reason, so focusable and aria-disabled', () => {
         const { action, host } = rendered({ _capabilities: { 'vfs.node.chmod': 'denied' } });
 
         expect(action.disabled).toBe(true);
         expect(action.locked).toBeUndefined();
-        expect((host.querySelector('.toolbar-btn') as HTMLButtonElement).disabled).toBe(true);
+        const button = host.querySelector('.toolbar-btn') as HTMLButtonElement;
+        expect(button.disabled).withContext('focusable: the reason reaches the keyboard').toBe(false);
+        expect(button.getAttribute('aria-disabled')).toBe('true');
     });
 
     /** The words a screen reader takes as the button's name: its text, the parts hidden from it left out. */
@@ -462,7 +464,7 @@ describe('PageToolbarComponent capability state', () => {
         const button = host.querySelector('.toolbar-btn') as HTMLButtonElement;
 
         expect(action.refusal).toBe('not allowed for 2 of 3 selected items');
-        expect(button.disabled).toBe(true);
+        expect(button.getAttribute('aria-disabled')).toBe('true');
         expect(button.title).toBe('Title for /chmod: not allowed for 2 of 3 selected items');
         expect(button.querySelector('.toolbar-btn__lock')).toBeNull();
         expect(spokenText(button)).toBe('Permissions');
@@ -547,6 +549,22 @@ describe('PageToolbarComponent: a menu button (New)', () => {
         expect(actions[0]).toEqual(jasmine.objectContaining({ disabled: true, refusal: 'You do not have permission to do this here.' }));
         expect(actions[0].entries?.[0]).toEqual(jasmine.objectContaining({ disabled: true, refusal: 'You do not have permission to do this here.' }));
         expect(menus.menu()).toBeNull();
+    });
+
+    it('an action off with a reason stays focusable: aria-disabled, the reason its tooltip and description; pressed, nothing', () => {
+        const { fixture, emitted, menus } = setUp([newMenu([kind('docx', 'Document')])], { _canWrite: false });
+        const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.toolbar-btn')!;
+        expect(button.disabled).withContext('not disabled: the keyboard reaches it').toBeFalse();
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+        expect(button.title).toContain('You do not have permission to do this here.');
+        const described = document.getElementById(button.getAttribute('aria-describedby')!)
+            ?? (fixture.nativeElement as HTMLElement).querySelector(`#${button.getAttribute('aria-describedby')}`);
+        expect(described?.textContent).toContain('You do not have permission to do this here.');
+        button.focus();
+        expect(document.activeElement === button || (fixture.nativeElement as HTMLElement).contains(document.activeElement)).toBeTrue();
+        button.click();
+        expect(emitted).toEqual([]);
+        expect(menus.menu()).withContext('its menu does not open either').toBeNull();
     });
 
     it('with no entry shown the menu button is absent, never an empty menu', () => {

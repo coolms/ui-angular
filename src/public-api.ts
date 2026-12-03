@@ -28,6 +28,7 @@ export * from './ui/code-editor/code-editor.component';
 export * from './ui/confirm-dialog.service';
 export * from './ui/unsaved-changes.service';
 export * from './ui/unsaved-changes.guard';
+export * from './ui/disabled-reason.directive';
 export * from './ui/context-frame/authoring-context.service';
 export * from './ui/context-frame/cms-context-frame.component';
 export * from './ui/dialog/delete-node-dialog.component';
