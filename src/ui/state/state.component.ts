@@ -175,7 +175,8 @@ export class StateComponent {
     readonly description = input<string>('');
     /** The empty kind's icon (a Bootstrap Icons name without `bi-`), drawn on a page; the other kinds have their own. */
     readonly iconName = input<string>('');
-    readonly placement = input<StatePlacement>('block');
+    /** Where it stands; page unless the caller says otherwise: a section inside a card asks for block. */
+    readonly placement = input<StatePlacement>('page');
     /** Retry for an error, or what an empty state suggests; elevation-required offers Elevate of its own. */
     readonly action = input<StateAction | null>(null);
     /**
