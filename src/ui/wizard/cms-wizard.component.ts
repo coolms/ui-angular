@@ -1,3 +1,4 @@
+import { StateComponent } from '../state/state.component';
 import { CommonModule } from '@angular/common';
 import {
     ChangeDetectionStrategy,
@@ -42,7 +43,7 @@ import type { WizardStepConfig } from './cms-wizard.types';
     selector: 'cms-wizard',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [CommonModule],
+    imports: [CommonModule, StateComponent],
     template: `
         <div class="cms-wizard">
             <!-- Progress strip ----------------------------------------------->
@@ -76,9 +77,8 @@ import type { WizardStepConfig } from './cms-wizard.types';
                 @if (activeTemplate(); as tpl) {
                     <ng-container *ngTemplateOutlet="tpl"></ng-container>
                 } @else {
-                    <div class="cms-wizard__placeholder">
-                        Step <code>{{ currentStepId() }}</code> — no content registered.
-                    </div>
+                    <cms-state kind="empty" placement="page" iconName="puzzle"
+                               [title]="'Step ' + currentStepId() + ' has no content registered.'" />
                 }
             </div>
 
@@ -188,10 +188,6 @@ import type { WizardStepConfig } from './cms-wizard.types';
                 min-height: 0;
                 padding: 1.25rem;
                 overflow-y: auto;
-            }
-            .cms-wizard__placeholder {
-                color: var(--cms-text-muted);
-                font-style: italic;
             }
             .cms-wizard__footer {
                 display: flex;
