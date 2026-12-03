@@ -12,6 +12,9 @@ import {
     output,
     signal,
     untracked,
+    viewChild,
+    afterNextRender,
+    Injector,
 } from '@angular/core';
 import { FloatingMenus } from '@coolms/core-angular';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -299,7 +302,19 @@ export class CmsEntityPickerComponent {
 
     protected readonly hasSelection = computed<boolean>(() => this.selectedItems().length > 0);
 
+    /** The floating results: placed again whenever what it holds changes, so it flips above when it no longer fits below. */
+    private readonly floating = viewChild(CdkConnectedOverlay);
+    private readonly injector = inject(Injector);
+
     constructor() {
+        // The panel picks below or above as it opens; it can open on the one-line "No results" and fill with results a
+        // moment later, which no longer fit below. Each change of what it shows places it again, after it is drawn.
+        effect(() => {
+            this.results();
+            this.searchQuery();
+            const overlay = this.floating();
+            afterNextRender(() => overlay?.overlayRef?.updatePosition(), { injector: this.injector });
+        });
         // Reflect external `value` resets (e.g. parent clears the
         // form). On the *first* assignment we synthesize a stub
         // chip per id so the user sees the prior selection is
