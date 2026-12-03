@@ -117,8 +117,9 @@ describe('DataGridComponent: the columns share the grid\'s width', () => {
         for (let i = 0; i < 3; i++) handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
         fixture.detectChanges();
 
-        expect(width('name')).toBe(before.name + 48);
-        expect(width('memberCount')).toBe(before.members - 48);
+        // Three 16px steps; the shares are kept as fractions, so a pixel of rounding either way.
+        expect(Math.abs(width('name') - (before.name + 48))).toBeLessThanOrEqual(1);
+        expect(Math.abs(width('memberCount') - (before.members - 48))).toBeLessThanOrEqual(1);
         expect(Math.abs(total() - before.total)).toBeLessThanOrEqual(1);
         expect(handle.getAttribute('aria-valuenow')).not.toBe(before.now);
 
