@@ -66,6 +66,7 @@ const TREE_DRAG_AUTO_EXPAND_MS = 700;
 import { DataGridRowActionsComponent } from './datagrid-row-actions.component';
 import { ColumnChooserComponent } from './column-chooser.component';
 import { anyOf } from './any-of';
+import { dragBorder, fitBorder, fractionsOf, resolveWidths, stepBorder, type ResolvedWidths } from './column-widths';
 import { DataGridLiveEventsService, type DataGridChangeEvent } from './datagrid-live-events.service';
 import {
     ElevationService, ErrorHandlerService, isElevationRefusal, NaviGraphService, UserPreferencesService,
@@ -168,6 +169,8 @@ const NEUTRAL_ENUM_VALUES  = new Set(['archived', 'cancelled', 'unknown']);
         '.filter-row input, .filter-row select { font-size: .8rem; }',
         '.col-resize-handle { position: absolute; right: 0; top: 0; bottom: 0; width: 6px; cursor: col-resize; background: transparent; }',
         '.col-resize-handle:hover { background: var(--cms-border-light); }',
+        // A focused border shows where it is: the focus colour along it.
+        '.col-resize-handle:focus-visible { outline: none; background: var(--cms-focus-ring); }',
         // Action column: hidden on pointer devices when showActionColumn = false;
         // restored on touch devices so users always have a tap-accessible path.
         '.action-col-hidden { display: none; }',
@@ -182,7 +185,8 @@ const NEUTRAL_ENUM_VALUES  = new Set(['archived', 'cancelled', 'unknown']);
         '.cms-datagrid__group-count { margin-left: 6px; color: var(--cms-text-muted); font-weight: 400; }',
         // FIX 3: column-chooser sticky column.
         // overflow:visible overrides the general th rule so the dropdown panel is never clipped.
-        '.col-chooser-th { width: 36px; min-width: 36px; padding: 2px 4px; position: relative; overflow: visible; vertical-align: middle; text-align: center; }',
+        // The chooser stays in view at the header's right end, outside what scrolls sideways (sticky).
+        '.col-chooser-th { width: 36px; min-width: 36px; padding: 2px 4px; position: sticky; right: 0; z-index: 2; background: var(--bs-table-bg, var(--cms-surface-muted)); overflow: visible; vertical-align: middle; text-align: center; }',
         '.col-chooser-td { width: 36px; min-width: 36px; padding: 0; }',
         // Default truncation for all data cells.
         // Applied only to .data-cell to avoid affecting action/chooser/sentinel <td>s.
@@ -942,8 +946,26 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     /** Ordered list of visible column field names. */
     readonly visibleColumnFields = signal<string[]>([]);
 
-    /** Per-column widths set by the user via drag-resize. */
+    /** Pixel widths stored by an older version: read once, converted to shares on the first render, then dropped. */
     readonly columnWidths = signal<Record<string, number>>({});
+
+    /** The visible columns' shares of the grid's width (column-widths.ts): the person's layout, kept as proportions. */
+    readonly columnFractions = signal<Record<string, number>>({});
+
+    /** The room the data columns have: the scroll area's width less the drag, actions and chooser cells. */
+    private readonly room = signal(0);
+
+    /** Each visible column's least width: its header's words, a date's whole text (measured on the first render). */
+    private readonly minWidths = signal<Record<string, number>>({});
+
+    /** The columns' widths now: their shares of the room, none under its minimum; null before the first render. */
+    readonly resolvedWidths = computed<ResolvedWidths | null>(() => {
+        if (!this.widthsPinned() || this.room() <= 0) return null;
+        return resolveWidths(this.visibleColumnFields(), this.columnFractions(), this.minWidths(), this.room());
+    });
+
+    /** Watches the scroll area: a window or a pane of another width keeps the columns' proportions. */
+    private roomObserver?: ResizeObserver;
 
     /** Visible column definitions in display order. */
     readonly visibleColumns = computed<DataGridColumnDef[]>(() => {
@@ -958,8 +980,14 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     // Resize state -- not reactive, managed via DOM events
     private resizing: { field: string; startX: number; startWidth: number } | null = null;
 
-    /** Set when restored widths still need the rest pinned after first render. */
-    private pinAfterRender = false;
+    /** Set until the first render with the grid's columns has been measured into shares (pinFractions). */
+    private readonly pinPending = signal(false);
+
+    /**
+     * The table is held unseen for the one frame between its content-sized first draw and its measured layout, so it
+     * never jumps; the loading skeleton is not held.
+     */
+    readonly holdFirstFrame = computed(() => this.pinPending() && !this.loading() && !this.showSkeleton());
 
     /**
      * Computed query-params snapshot -- tracked by the effect so that ANY change
@@ -1151,12 +1179,13 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
 
     /** Sets up the IntersectionObserver for lazy loading as soon as the sentinel is rendered. */
     ngAfterViewChecked(): void {
-        // Restored widths need a rendered header row to measure the REST
-        // against. Runs once -- pinning clears the flag, and
-        // pinCurrentColumnWidths never overwrites a width already set.
-        if (this.pinAfterRender && this.scrollContainerRef) {
-            this.pinAfterRender = false;
-            this.pinCurrentColumnWidths();
+        // The first render with the grid's columns and their content (rows drawn, or the empty state; never the
+        // loading skeleton) is measured into shares, so the columns fill the room from then on: content-sized
+        // proportions, no horizontal scroll. Once: pinning clears the flag.
+        if (this.pinPending() && this.scrollContainerRef && this.visibleColumns().length > 0
+            && !this.loading() && !this.showSkeleton()) {
+            this.pinPending.set(false);
+            this.pinFractions();
         }
         if (!this.io && this.sentinelRef && this.config()?.loadingMode === 'lazy') {
             // root must be the overflow:auto scroll container, not the viewport --
@@ -1420,15 +1449,11 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
                     .map(c => c.field),
             );
         }
-        if (stored?.columnWidths) {
-            this.columnWidths.set({ ...stored.columnWidths });
-            // A restored width has to HOLD. Under `table-layout: auto`
-            // it is advisory and content overrides it, so a column the
-            // operator sized last session would quietly spring back. Pinning
-            // the rest is deferred to the first render, when there is a header
-            // row to measure.
-            this.pinAfterRender = Object.keys(stored.columnWidths).length > 0;
-        }
+        // The person's shares when they have some; pixel widths from an older version are converted on the first
+        // render (pinFractions). Either way the first render is measured, so the columns fill the room.
+        this.columnFractions.set({ ...(stored?.columnFractions ?? {}) });
+        this.columnWidths.set({ ...(stored?.columnWidths ?? {}) });
+        this.pinPending.set(true);
     }
 
     onColumnsChange(fields: string[]): void {
@@ -1462,11 +1487,10 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
             .map(c => c.field);
         this.visibleColumnFields.set(defaults);
         this.columnWidths.set({});
-        // Back to content-sized columns: clearing the widths without
-        // releasing the pin would leave `table-layout: fixed` with nothing to
-        // go on, and every column would render an equal share.
+        // Back to content-sized proportions: the next render is drawn by content and measured into shares again.
+        this.columnFractions.set({});
         this.widthsPinned.set(false);
-        this.pinAfterRender = false;
+        this.pinPending.set(true);
         this.prefs.resetGrid(cfg.id);
 
         // Trigger reload
@@ -1483,9 +1507,15 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     }
 
     columnWidth(field: string): number | null {
-        return this.columnWidths()[field]
-            ?? this.config()?.columns.find(c => c.field === field)?.width
-            ?? null;
+        const resolved = this.resolvedWidths();
+        if (resolved !== null) return resolved.widths[field] ?? null;
+        return this.config()?.columns.find(c => c.field === field)?.width ?? null;
+    }
+
+    /** The table's width once the columns share the room: theirs plus the drag, actions and chooser cells. */
+    tableWidth(): number | null {
+        const resolved = this.resolvedWidths();
+        return resolved === null ? null : resolved.total + this.otherCellsWidth();
     }
 
     // -- Sort -------------------------------------------------------------------
@@ -2348,75 +2378,175 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         return this.widthsPinned() ? 'fixed' : 'auto';
     }
 
-    /**
-     * Pin the CURRENT rendered width of every visible column.
-     *
-     * Resizing used to fight `table-layout: auto`: the dragged column's width
-     * is only advisory there, so the browser re-solved the whole row and every
-     * OTHER column moved too -- measured on the users grid, a 150px drag grew
-     * the target by 202px and shrank all four neighbours (-123, -17, -20,
-     * -42). Freezing the others first is what makes the drag local: they stop
-     * being content-derived and become fixed, so there is nothing left to
-     * redistribute.
-     *
-     * Only fills in columns that have no width yet -- a width the operator set
-     * earlier is never overwritten with a measurement.
-     */
-    private pinCurrentColumnWidths(): void {
+    /** The header row's cells that are not data columns (drag, actions, chooser): their width in px. */
+    private otherCellsWidth(): number {
         const host = this.scrollContainerRef?.nativeElement;
-        if (!host) return;
-
-        const next: Record<string, number> = { ...this.columnWidths() };
-        for (const col of this.visibleColumns()) {
-            if (next[col.field] !== undefined) continue;
-            // BY FIELD, never by position: the header row carries a leading
-            // drag cell and a trailing chooser cell, so index arithmetic
-            // silently pins each column to a NEIGHBOUR's width -- which looked
-            // exactly like the redistribution bug it was meant to fix.
-            const th = host.querySelector<HTMLElement>(
-                `thead tr:first-child th[data-field="${CSS.escape(col.field)}"]`,
-            );
-            const w = th ? Math.round(th.getBoundingClientRect().width) : 0;
-            if (w > 0) {
-                next[col.field] = w;
-            }
-        }
-
-        this.columnWidths.set(next);
-        this.widthsPinned.set(true);
+        if (!host) return 0;
+        let w = 0;
+        host.querySelectorAll<HTMLElement>('thead tr:first-child > th:not([data-field])')
+            .forEach(th => { w += th.getBoundingClientRect().width; });
+        return Math.round(w);
     }
 
+    /** The room the data columns share: the scroll area's inner width less the other cells. */
+    private measureRoom(): void {
+        const host = this.scrollContainerRef?.nativeElement;
+        if (!host) return;
+        this.room.set(Math.max(0, host.clientWidth - this.otherCellsWidth()));
+    }
+
+    /**
+     * Each visible column's least width: a declared `minWidth`; for a date, datetime or time the whole of a long value
+     * in the cell's font (never cut); otherwise its header's words with the sort mark. 60px at the least.
+     */
+    private measureMins(): void {
+        const host = this.scrollContainerRef?.nativeElement;
+        if (!host) return;
+        const canvas = document.createElement('canvas').getContext('2d');
+        const cell = host.querySelector<HTMLElement>('tbody td .small') ?? host;
+        const head = host.querySelector<HTMLElement>('thead .cms-datagrid__head') ?? host;
+        const textWidth = (text: string, el: HTMLElement): number => {
+            if (!canvas) return text.length * 8;
+            canvas.font = getComputedStyle(el).font;
+            return canvas.measureText(text).width;
+        };
+        const sample = '2026-12-30T23:59:59Z';
+        const mins: Record<string, number> = {};
+        for (const col of this.visibleColumns()) {
+            const declared = (col as { minWidth?: number | null }).minWidth;
+            if (typeof declared === 'number' && declared > 0) { mins[col.field] = declared; continue; }
+            const kind = col.type === 'date' || col.type === 'datetime' || col.type === 'time' ? col.type : null;
+            const content = kind !== null ? textWidth(this.formatDateTimeCell(sample, kind), cell) + 24 : 0;
+            const header = textWidth(col.label ?? '', head) + (col.sortable ? 28 : 18);
+            mins[col.field] = Math.max(60, Math.ceil(Math.max(content, header)));
+        }
+        this.minWidths.set(mins);
+    }
+
+    /**
+     * The first render measured into shares: the person's shares when kept; pixel widths from an older version (and
+     * the rendered width of a column they did not cover) turned into shares and kept in their place; otherwise the
+     * content-sized widths the browser drew. From then on the table is laid out fixed at the room's width.
+     */
+    private pinFractions(): void {
+        const host = this.scrollContainerRef?.nativeElement;
+        if (!host) return;
+        this.measureMins();
+        this.measureRoom();
+        const fields = this.visibleColumnFields();
+        const kept = this.columnFractions();
+        if (!fields.every(f => (kept[f] ?? 0) > 0)) {
+            const legacy = this.columnWidths();
+            const base: Record<string, number> = {};
+            for (const f of fields) {
+                const th = host.querySelector<HTMLElement>(`thead tr:first-child th[data-field="${CSS.escape(f)}"]`);
+                base[f] = legacy[f] ?? (th ? th.getBoundingClientRect().width : 0) ?? 0;
+            }
+            if (Object.values(base).some(w => w > 0)) {
+                const shares = fractionsOf(base);
+                this.columnFractions.set(shares);
+                const gridId = this.config()?.id;
+                if (gridId && Object.keys(legacy).length > 0) {
+                    this.prefs.setColumnFractions(gridId, shares);
+                    this.columnWidths.set({});
+                }
+            }
+        }
+        this.widthsPinned.set(true);
+        if (!this.roomObserver && typeof ResizeObserver !== 'undefined') {
+            this.roomObserver = new ResizeObserver(() => this.measureRoom());
+            this.roomObserver.observe(host);
+            this.destroyRef.onDestroy(() => this.roomObserver?.disconnect());
+        }
+    }
+
+    /** The visible column right of this one, whose width a drag on this one's border trades with; null for the last. */
+    private rightOf(field: string): string | null {
+        const fields = this.visibleColumnFields();
+        const at = fields.indexOf(field);
+        return at >= 0 && at < fields.length - 1 ? fields[at + 1] : null;
+    }
+
+    /** Keeps the person's layout: their shares, saved with their grid preferences. */
+    private saveFractions(): void {
+        const gridId = this.config()?.id;
+        if (gridId) this.prefs.setColumnFractions(gridId, this.columnFractions());
+    }
+
+    /**
+     * A border dragged: width moves between the column left of it and the one right of it, the left growing as the
+     * right shrinks; it stops where either reaches its minimum. The table's width never changes, so no scroll appears.
+     */
     onResizeStart(event: MouseEvent, field: string): void {
         event.preventDefault();
         event.stopPropagation();
-        // Freeze the neighbours BEFORE the drag begins, while they still show
-        // the widths the operator can see.
-        this.pinCurrentColumnWidths();
-        const currentWidth = this.columnWidths()[field]
-            ?? this.config()?.columns.find(c => c.field === field)?.width
-            ?? 150;
-        this.resizing = { field, startX: event.clientX, startWidth: currentWidth };
+        const right = this.rightOf(field);
+        if (right === null) return;
+        if (this.resolvedWidths() === null) this.pinFractions();
+        const start = this.resolvedWidths();
+        if (start === null) return;
+        const startX = event.clientX;
+        this.resizing = { field, startX, startWidth: start.widths[field] };
         const onMove = (e: MouseEvent) => {
             if (!this.resizing) return;
-            const delta    = e.clientX - this.resizing.startX;
-            const newWidth = Math.max(60, this.resizing.startWidth + delta);
-            this.columnWidths.update(w => ({ ...w, [this.resizing!.field]: newWidth }));
+            this.columnFractions.set(fractionsOf(dragBorder(start.widths, field, right, e.clientX - startX, this.minWidths())));
         };
         const onUp = () => {
-            if (this.resizing) {
-                const { field: f } = this.resizing;
-                const width  = this.columnWidths()[f] ?? 150;
-                const gridId = this.config()?.id;
-                if (gridId) {
-                    this.prefs.setColumnWidth(gridId, f, width);
-                }
-            }
+            if (this.resizing) this.saveFractions();
             this.resizing = null;
             document.removeEventListener('mousemove', onMove);
             document.removeEventListener('mouseup', onUp);
         };
         document.addEventListener('mousemove', onMove);
         document.addEventListener('mouseup', onUp);
+    }
+
+    /** A border's value for a screen reader (aria-valuenow): the column left of it as a share of the grid, in %. */
+    borderShare(field: string): number | null {
+        const resolved = this.resolvedWidths();
+        if (resolved === null || resolved.total <= 0) return null;
+        return Math.round(((resolved.widths[field] ?? 0) / resolved.total) * 100);
+    }
+
+    /**
+     * A focused border (role separator): Left and Right move it a step (four with Shift), Enter fits the column to
+     * its content; the same limits as a drag. The keys stay with the border, never reaching the grid's own keys.
+     */
+    onResizeKey(event: KeyboardEvent, field: string): void {
+        const direction = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+        if (direction === 0 && event.key !== 'Enter') return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.key === 'Enter') { this.onResizeFit(event, field); return; }
+        const right = this.rightOf(field);
+        if (right === null) return;
+        if (this.resolvedWidths() === null) this.pinFractions();
+        const start = this.resolvedWidths();
+        if (start === null) return;
+        this.columnFractions.set(fractionsOf(stepBorder(start.widths, field, right, direction as -1 | 1, this.minWidths(), event.shiftKey)));
+        this.saveFractions();
+    }
+
+    /** A double-click on a border fits the column left of it to its content, within the same limits as a drag. */
+    onResizeFit(event: Event, field: string): void {
+        event.preventDefault();
+        event.stopPropagation();
+        const right = this.rightOf(field);
+        const host = this.scrollContainerRef?.nativeElement;
+        if (right === null || !host) return;
+        if (this.resolvedWidths() === null) this.pinFractions();
+        const start = this.resolvedWidths();
+        const th = host.querySelector<HTMLElement>(`thead tr:first-child th[data-field="${CSS.escape(field)}"]`);
+        if (start === null || !th) return;
+        // The widest of the header's words and each drawn cell's content in this column (its natural width).
+        let wanted = (th.firstElementChild as HTMLElement | null)?.scrollWidth ?? 0;
+        host.querySelectorAll<HTMLTableRowElement>('tbody tr[data-row-id]').forEach(tr => {
+            const td = tr.cells[th.cellIndex];
+            const inner = td?.firstElementChild as HTMLElement | null;
+            if (inner) wanted = Math.max(wanted, inner.scrollWidth + 16);
+        });
+        this.columnFractions.set(fractionsOf(fitBorder(start.widths, field, right, Math.ceil(wanted), this.minWidths())));
+        this.saveFractions();
     }
 
     // -- Row actions ------------------------------------------------------------
