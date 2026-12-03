@@ -69,7 +69,7 @@ interface ShowWhen { field: string; operator: string; value?: unknown }
             }
 
             @if (model.length === 0) {
-                <cms-state kind="empty" placement="block" title="No layout yet. Add a container above. Fields render in declaration order until then." />
+                <cms-state kind="empty" placement="block" title="No layout yet: fields render in declaration order until a container is added above." />
             }
         </div>
 

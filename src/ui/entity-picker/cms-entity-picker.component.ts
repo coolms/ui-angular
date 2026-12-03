@@ -119,7 +119,7 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
                 </ul>
             } @else {
                 <div class="cms-entity-picker__panel">
-                    <cms-state kind="empty" placement="page" iconName="search" title="No results." />
+                    <cms-state kind="empty" placement="block" title="No results" />
                 </div>
             }
             </ng-template>

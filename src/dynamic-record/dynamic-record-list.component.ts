@@ -50,7 +50,7 @@ import { AppConfigState } from '@coolms/core-angular';
                            [action]="{ label: 'Add fields here', run: addFieldsHere }" />
             } @else {
                 <cms-state kind="empty" placement="page" iconName="table" title="No fields defined yet."
-                           description="Add fields in Domain Explorer to see columns here."
+                           description="Its columns appear once the type has fields."
                            [action]="{ label: 'Add fields in Domain Explorer', run: openDomainExplorer }" />
             }
         } @else if (configBaseUrl()) {
