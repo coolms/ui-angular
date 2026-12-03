@@ -21,7 +21,7 @@ describe('an action\'s selection cardinality', () => {
         expect(cardinalityRefusal({ action: 'create', position: 'header' }, { _selectionCount: 3 })).toBeNull();
     });
 
-    it('a multiple without a route to run per row counts as single: the page's handler would act on one row only', () => {
+    it("a multiple without a route to run per row counts as single: the page's handler would act on one row only", () => {
         expect(cardinalityRefusal({ action: 'delete', selection: 'multiple', showWhen: SELECTED }, { _selectionCount: 3 })).toBe(UNWORDED_SINGLE);
         expect(cardinalityRefusal({ action: 'delete', selection: 'multiple', showWhen: SELECTED }, { _selectionCount: 1 })).toBeNull();
     });
