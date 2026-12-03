@@ -15,7 +15,7 @@ describe('an action\'s selection cardinality', () => {
     });
 
     it('a multiple-row action the kit runs per row stays on for any selection; one no selection brings is never refused', () => {
-        const perRow = { selection: 'multiple', resource: 'DELETE /api/v1/auth/groups/{id}', bulk: { noun: 'group' } };
+        const perRow = { selection: 'multiple', bulk: { resource: 'DELETE /api/v1/auth/groups/{id}', noun: 'group' } };
         expect(cardinalityRefusal({ action: 'delete', ...perRow, showWhen: SELECTED }, { _selectionCount: 3 })).toBeNull();
         expect(cardinalityRefusal({ action: 'reload' }, { _selectionCount: 3 })).toBeNull();
         expect(cardinalityRefusal({ action: 'create', position: 'header' }, { _selectionCount: 3 })).toBeNull();

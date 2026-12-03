@@ -1,7 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { FloatingMenus } from '@coolms/core-angular';
-import { NaviGraphService, NaviGraphNode } from '@coolms/core-angular';
-import { cardinalityRefusal } from '../ui/selection-cardinality';
+import { NaviGraphService, NaviGraphNode, naviAccessOf } from '@coolms/core-angular';
+import { cardinalityRefusal, lockReasonOf } from '../ui/selection-cardinality';
 import { capabilityStateOf, refusalPhraseOf } from '../ui/capability-state';
 export interface ContextMenuItem {
     id:        string;
@@ -12,6 +12,8 @@ export interface ContextMenuItem {
     divider?:  boolean;
     /** Allowed once the session is elevated: drawn with a lock; what choosing it does is the caller's. */
     locked?:   boolean;
+    /** Why it is locked: the server's sentence served with the node (`accessReason`), else the kit's words. */
+    lockReason?: string;
     /** Why a denied item is disabled, in words ("not allowed for 2 of 5 selected items"): its title, and said. */
     refusal?:  string;
     /** One choice of a single choice: drawn with a check on the current one, and said (menuitemradio, aria-checked). */
@@ -191,7 +193,9 @@ export class ContextMenuService {
                 icon:     n.meta['icon'] ? String(n.meta['icon']) : undefined,
                 danger:   Boolean(n.meta['danger']),
                 disabled: Boolean(n.meta['disabled']) || 'denied' === capability || off || null !== oneOnly,
-                ...('elevate' === capability ? { locked: true } : {}),
+                // Locked as the bar draws it: the subjects' answer, or the node served as access: elevate.
+                ...('elevate' === capability || ('denied' !== capability && 'elevate' === naviAccessOf(n))
+                    ? { locked: true, lockReason: lockReasonOf(n as { accessReason?: unknown }) } : {}),
                 ...('denied' === capability ? { refusal: refusalPhraseOf(n.meta, record) } : why !== null ? { refusal: why } : {}),
                 ...(children === null ? {} : { children }),
             });

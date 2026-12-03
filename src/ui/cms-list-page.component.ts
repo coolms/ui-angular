@@ -251,6 +251,24 @@ export class CmsListPageComponent implements RowMenuSource {
      */
     onAction(actionId: string): void {
         const node = this.nodes().find(n => actionIdOf(n) === actionId);
+        // A locked action (served as access: elevate, or its subjects answering elevate) asks for elevation first, then
+        // runs as the button would; declined, nothing runs.
+        if (node !== undefined && this.isLocked(node) && !this.elevation.elevated()) {
+            void firstValueFrom(this.elevation.offerFor()).then(() => {
+                if (this.elevation.elevated()) this.run(actionId, node);
+            });
+            return;
+        }
+        this.run(actionId, node);
+    }
+
+    /** Whether the bar draws this node locked: the same rule as the bar and the row menu. */
+    private isLocked(node: NaviGraphNode): boolean {
+        const state = capabilityStateOf(node.meta, this.barContext());
+        return state === 'elevate' || (state !== 'denied' && naviAccessOf(node) === 'elevate');
+    }
+
+    private run(actionId: string, node: NaviGraphNode | undefined): void {
         const spec = node === undefined ? null : bulkSpecOf(node);
         if (spec !== null && this.grid !== null && this.grid.selectedRows().length > 0) {
             void this.runBulk(spec, this.grid, node!);
@@ -279,7 +297,7 @@ export class CmsListPageComponent implements RowMenuSource {
             await firstValueFrom(this.elevation.offerFor());
             return this.elevation.elevated();
         };
-        if (naviAccessOf(node) === 'elevate' || capabilityStateOf(node.meta, this.barContext()) === 'elevate') {
+        if (this.isLocked(node)) {
             if (!(await elevated())) return;
         }
         let done = 0;

@@ -11,6 +11,15 @@ export const SELECTION_COUNT_KEY = '_selectionCount';
 /** The kit's words when the tree gives none. */
 export const UNWORDED_SINGLE = 'Select one item';
 
+/** The kit's words for a lock when the server gives none. */
+export const UNWORDED_LOCK = 'needs an elevated session';
+
+/** Why a locked node is locked: the server's sentence served with it (`accessReason`), else the kit's words. */
+export function lockReasonOf(node: { readonly accessReason?: unknown }): string {
+    const said = node.accessReason;
+    return typeof said === 'string' && said.trim() !== '' ? said : UNWORDED_LOCK;
+}
+
 /** A row action: one that declares its cardinality, or one a selection brings (its showWhen reads `_selected`). */
 function isRowAction(meta: Readonly<Record<string, unknown>>): boolean {
     if (meta['selection'] !== undefined) return true;
@@ -19,13 +28,14 @@ function isRowAction(meta: Readonly<Record<string, unknown>>): boolean {
 }
 
 /**
- * Whether the kit runs this action over several rows: it says `multiple` AND declares how to run it per row (a
- * `resource` route and `bulk` nouns, bulk-action.ts). A `multiple` without them would reach the page's own handler,
+ * Whether the kit runs this action over several rows: it says `multiple` AND declares the route to run per row
+ * (`bulk.resource`, bulk-action.ts). A `multiple` without them would reach the page's own handler,
  * which acts on one row: with three selected it would do one (the bug this rule closes), so it counts as single.
  */
 function runsOverRows(meta: Readonly<Record<string, unknown>>): boolean {
     const bulk = meta['bulk'];
-    return meta['selection'] === 'multiple' && typeof meta['resource'] === 'string' && bulk !== null && typeof bulk === 'object';
+    return meta['selection'] === 'multiple' && bulk !== null && typeof bulk === 'object'
+        && typeof (bulk as Record<string, unknown>)['resource'] === 'string';
 }
 
 /** Why this action is off for the selection: null when its cardinality fits (or it is not a row action). */

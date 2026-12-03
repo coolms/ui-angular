@@ -27,8 +27,8 @@ describe('cms-list-page: an action run once per selected row', () => {
     const DELETE: NaviGraphNode = {
         id: '/delete', path: '/delete', title: 'Delete', parentId: null, sortOrder: 0, isActive: true, isVisible: true, children: [],
         meta: {
-            action: 'delete', danger: true, selection: 'multiple', resource: 'DELETE /api/v1/auth/groups/{id}',
-            bulk: { noun: 'group', nouns: 'groups', labelField: 'label' }, showWhen: { field: '_selected', op: 'eq', value: true },
+            action: 'delete', danger: true, selection: 'multiple',
+            bulk: { resource: 'DELETE /api/v1/auth/groups/{id}', noun: 'group', nouns: 'groups', labelField: 'label' }, showWhen: { field: '_selected', op: 'eq', value: true },
         },
     };
 
@@ -136,5 +136,24 @@ describe('cms-list-page: an action run once per selected row', () => {
         expect(offers).toBe(1);
         expect(selected).toEqual(['g1', 'g2', 'g3']);
         expect(asked[1].message).toBe('Not done:\nBackup: Elevate first.\nContent: Elevate first.\nMedia: Elevate first.');
+    });
+
+    it('a locked action asks for elevation first: declined, nothing runs; granted, it runs as its button would', async () => {
+        const locked: NaviGraphNode = { ...DELETE, id: '/edit', path: '/edit', title: 'Edit', access: 'elevate', meta: { action: 'edit', showWhen: { field: '_selected', op: 'eq', value: true } } };
+        (page as unknown as { treeNodes: { set: (n: NaviGraphNode[]) => void } }).treeNodes.set([locked]);
+        const toPage: string[] = [];
+        page.actionClick.subscribe(id => toPage.push(id));
+
+        grantOnOffer = false;
+        page.onAction('edit');
+        await settle();
+        expect(offers).toBe(1);
+        expect(toPage).toEqual([]);
+
+        grantOnOffer = true;
+        page.onAction('edit');
+        await settle();
+        expect(offers).toBe(2);
+        expect(toPage).toEqual(['edit']);
     });
 });

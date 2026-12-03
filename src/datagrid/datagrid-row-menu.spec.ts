@@ -166,7 +166,7 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
     it('with 2+ rows selected, a single-row action is in the menu but off, with its reason; a multiple one stays on', () => {
         const page = new Page([
             node('/edit', { action: 'edit', selection: 'single', selectionRefusalText: 'Select one group', showWhen: SELECTED }),
-            node('/delete', { action: 'delete', danger: true, selection: 'multiple', resource: 'DELETE /api/v1/auth/groups/{id}', bulk: { noun: 'group', nouns: 'groups', labelField: 'label' }, showWhen: SELECTED }),
+            node('/delete', { action: 'delete', danger: true, selection: 'multiple', bulk: { resource: 'DELETE /api/v1/auth/groups/{id}', noun: 'group', nouns: 'groups', labelField: 'label' }, showWhen: SELECTED }),
         ], () => grid);
         fixture.componentRef.setInput('rowMenu', page);
         grid.selectedRowIds.set(new Set(['a', 'b']));
@@ -180,5 +180,22 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
         expect(edit?.disabled).toBeTrue();
         expect(edit?.refusal).toBe('Select one group');
         expect(del?.disabled).toBeFalse();
+    });
+
+    it("an elevation-locked action is in the bar's set and the menu's alike, drawn locked, never hidden", () => {
+        const page = new Page([
+            node('/edit', { action: 'edit', selection: 'single', showWhen: SELECTED }),
+            { ...node('/delete', { action: 'delete', danger: true, showWhen: SELECTED }), access: 'elevate', accessReason: 'Available after you elevate' } as NaviGraphNode,
+        ], () => grid);
+        fixture.componentRef.setInput('rowMenu', page);
+        rightClick(A);
+        render(page);
+
+        const del = opened[0].items.find(i => i.id === 'delete');
+        expect(del).toBeDefined();
+        expect(del?.locked).toBeTrue();
+        expect(del?.lockReason).withContext("the server's sentence beside the lock").toBe('Available after you elevate');
+        // The bar's selection-brought set: the same two actions, the locked one included.
+        expect(shown(opened[0].items).filter(id => id !== '|')).toEqual(['edit', 'delete']);
     });
 });

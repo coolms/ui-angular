@@ -1,8 +1,9 @@
 import type { NaviGraphNode } from '@coolms/core-angular';
 
 /**
- * An action the kit runs once per selected row (decided 2026-12-03): its tree node declares the route
- * (`resource: 'DELETE /api/v1/auth/groups/{id}'`) and how to name the items (`bulk: { noun, nouns, labelField }`).
+ * An action the kit runs once per selected row (decided 2026-12-03): its tree node declares, in its `bulk` block, the
+ * route to call per row and how to name the items (`bulk: { resource: 'DELETE /api/v1/auth/groups/{id}', noun, nouns,
+ * labelField }`). The route lives in `bulk`, never in the node's own `resource`, which says who sees the button.
  * One confirmation names the count and up to ten items; each item is then sent on its own and the server checks each;
  * a summary says what was done and what was not, with the declared reason per item.
  */
@@ -26,11 +27,12 @@ export const UNSENDABLE = 'This item cannot be done from here.';
 /** The node's bulk declaration, or null when it has none (the page then runs the action itself). */
 export function bulkSpecOf(node: NaviGraphNode): BulkSpec | null {
     const bulk = node.meta['bulk'];
-    const resource = node.meta['resource'];
-    if (bulk === null || typeof bulk !== 'object' || typeof resource !== 'string') return null;
+    if (bulk === null || typeof bulk !== 'object') return null;
+    const b = bulk as Record<string, unknown>;
+    const resource = b['resource'];
+    if (typeof resource !== 'string') return null;
     const route = /^\s*([A-Z]+)\s+(\S+)\s*$/.exec(resource);
     if (route === null) return null;
-    const b = bulk as Record<string, unknown>;
     const noun = typeof b['noun'] === 'string' && b['noun'] !== '' ? b['noun'] : 'item';
     return {
         verb: node.title || 'Run',

@@ -6,8 +6,8 @@ function node(meta: Record<string, unknown>, title = 'Delete'): NaviGraphNode {
 }
 
 const GROUPS: BulkSpec = bulkSpecOf(node({
-    action: 'delete', selection: 'multiple', resource: 'DELETE /api/v1/auth/groups/{id}',
-    bulk: { noun: 'group', nouns: 'groups', labelField: 'label' },
+    action: 'delete', selection: 'multiple',
+    bulk: { resource: 'DELETE /api/v1/auth/groups/{id}', noun: 'group', nouns: 'groups', labelField: 'label' },
 }))!;
 const rows = (n: number): Record<string, unknown>[] => Array.from({ length: n }, (_, i) => ({ id: `g${i}`, label: `Group ${i}` }));
 
@@ -15,7 +15,9 @@ describe('an action run once per selected row', () => {
     it('reads its route and its nouns from the tree node; a node without them is the page\'s', () => {
         expect(GROUPS).toEqual({ verb: 'Delete', method: 'DELETE', path: '/api/v1/auth/groups/{id}', noun: 'group', nouns: 'groups', labelField: 'label' });
         expect(bulkSpecOf(node({ action: 'delete' }))).toBeNull();
-        expect(bulkSpecOf(node({ action: 'delete', bulk: { noun: 'x' }, resource: 'not a route' }))).toBeNull();
+        expect(bulkSpecOf(node({ action: 'delete', bulk: { noun: 'x', resource: 'not a route' } }))).toBeNull();
+        // The node's own resource says who sees the button; it is never the route run per row.
+        expect(bulkSpecOf(node({ action: 'delete', resource: 'DELETE /api/v1/auth/groups/{id}', bulk: { noun: 'group' } }))).toBeNull();
     });
 
     it('fills each {field} from the row, encoded; a row missing one gets no URL at all', () => {

@@ -16,9 +16,9 @@ import {
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngxs/store';
-import { AppConfigState, NaviGraphService, NaviGraphNode } from '@coolms/core-angular';
+import { AppConfigState, NaviGraphService, NaviGraphNode, naviAccessOf } from '@coolms/core-angular';
 import { capabilityStateOf, refusalPhraseOf } from './capability-state';
-import { cardinalityRefusal } from './selection-cardinality';
+import { cardinalityRefusal, lockReasonOf, UNWORDED_LOCK } from './selection-cardinality';
 import { ContextMenuService, UNWORDED_REASON, type ContextMenuItem } from '../context-menu/context-menu.service';
 import { givingWayUnits } from './section-head/cms-section-actions.component';
 import { SectionRowFit, type SectionPlan } from './section-head/section-fit';
@@ -39,6 +39,8 @@ export interface ToolbarAction {
      * is the page's.
      */
     locked?:  boolean;
+    /** Why it is locked, as the server says it beside the node (`accessReason`); the kit's words when it says none. */
+    lockReason?: string;
     /**
      * Why a denied action is disabled, in words -- "not allowed for 2 of 5 selected items" -- shown in its
      * tooltip and said to a screen reader after the label, as a lock's reason is.
@@ -714,7 +716,7 @@ export class PageToolbarComponent {
     protected tooltip(action: ToolbarAction): string {
         const name = action.title ?? action.label ?? '';
         if (true === action.locked) {
-            return name + ': needs an elevated session';
+            return name + ': ' + (action.lockReason ?? UNWORDED_LOCK);
         }
 
         return undefined !== action.refusal ? name + ': ' + action.refusal : name;
@@ -722,7 +724,7 @@ export class PageToolbarComponent {
 
     /** Why a locked or refused action is so: the button's description, the same words as its tooltip's. */
     protected reasonPhrase(action: ToolbarAction): string {
-        return true === action.locked ? 'needs an elevated session' : (action.refusal ?? '');
+        return true === action.locked ? (action.lockReason ?? UNWORDED_LOCK) : (action.refusal ?? '');
     }
 
     /** Converts a NaviGraphNode to a ToolbarAction for rendering. */
@@ -738,7 +740,9 @@ export class PageToolbarComponent {
         // selection changes), `elevate` locks it. No answer leaves it as it was.
         const capability = capabilityStateOf(meta, ctx);
         const denied     = 'denied' === capability;
-        const locked     = 'elevate' === capability;
+        // Locked: allowed once the session is elevated, as the page's subjects answer it or as the server serves the
+        // node itself (access: elevate); drawn with the lock after its label, never hidden.
+        const locked     = 'elevate' === capability || ('denied' !== capability && 'elevate' === naviAccessOf(node));
         // Busy implies disabled: an action already running must not be pressed
         // twice. All three undefined leaves `disabled` undefined -- see below.
         // A single-row action with several rows selected is off, with its tree's sentence for why.
@@ -770,7 +774,7 @@ export class PageToolbarComponent {
             divider: (meta['type'] as string | undefined) === 'separator',
             active,
             disabled,
-            ...(locked ? { locked: true } : {}),
+            ...(locked ? { locked: true, lockReason: lockReasonOf(node as { accessReason?: unknown }) } : {}),
             ...(denied ? { refusal: refusalPhraseOf(meta, ctx) } : {}),
             // Unavailable by the node's own condition: the server's sentence for it, as given, or the kit's words.
             ...(!denied && true === unavailable
