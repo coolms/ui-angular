@@ -15,6 +15,7 @@ import {
 import { CmsPageHeaderComponent } from '../cms-page-header.component';
 import { CmsPaneSplitterComponent } from '../pane-splitter/cms-pane-splitter.component';
 import { ToolbarAction } from '../page-toolbar.component';
+import { StateComponent } from '../state/state.component';
 
 /** One entry of the shell's section list. */
 export interface CmsSettingsSection {
@@ -57,7 +58,7 @@ interface SectionGroup {
     host: { '[attr.title]': 'null' },
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [CmsPageHeaderComponent, CmsPaneSplitterComponent],
+    imports: [CmsPageHeaderComponent, CmsPaneSplitterComponent, StateComponent],
     template: `
         <div class="cms-settings-shell">
             <cms-page-header
@@ -82,7 +83,8 @@ interface SectionGroup {
                                    (input)="query.set($any($event.target).value)" />
                         }
                         @if (groups().length === 0) {
-                            <p class="cms-settings-shell__empty">{{ query() ? noMatchText() : emptyText() }}</p>
+                            <cms-state kind="empty" placement="block" class="cms-settings-shell__empty"
+                                       [title]="query() ? noMatchText() : emptyText()" />
                         }
                         @for (group of groups(); track group.id) {
                             <div class="cms-settings-shell__group">
@@ -133,7 +135,7 @@ interface SectionGroup {
             padding: 4px 12px 12px 20px;
         }
         .cms-settings-shell__filter { width: 100%; margin: 0 0 12px; }
-        .cms-settings-shell__empty { font-size: .8125rem; color: var(--cms-text-muted); padding: 8px 0; margin: 0; }
+        .cms-settings-shell__empty { display: block; padding: 8px 0; }
 
         .cms-settings-shell__group + .cms-settings-shell__group { margin-top: 14px; }
         .cms-settings-shell__group-head {

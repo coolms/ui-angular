@@ -161,18 +161,18 @@ export function formatFilesPickerSize(bytes: number, locale?: string): string {
         <div class="cms-fp__body">
             @switch (listing().status) {
                 @case ('loading') {
-                    <cms-state kind="loading" placement="block" [title]="t('loading', 'Reading the folder')" />
+                    <cms-state kind="loading" placement="page" [title]="t('loading', 'Reading the folder')" />
                 }
                 @case ('error') {
-                    <cms-state kind="error" placement="block" [title]="errorWords()"
+                    <cms-state kind="error" placement="page" [title]="errorWords()"
                                [action]="{ label: t('retry', 'Retry'), run: retry }" />
                 }
                 @case ('denied') {
-                    <cms-state kind="denied" placement="block" [title]="t('denied', 'You may not open this folder')" />
+                    <cms-state kind="denied" placement="page" [title]="t('denied', 'You may not open this folder')" />
                 }
                 @default {
                     @if (rows().length === 0) {
-                        <cms-state kind="empty" placement="block" [title]="t('empty', 'This folder is empty')" />
+                        <cms-state kind="empty" placement="page" iconName="folder2-open" [title]="t('empty', 'This folder is empty')" />
                     } @else {
                         <div #listbox class="cms-fp__list" role="listbox" tabindex="0" aria-multiselectable="true"
                              data-test="fp-list" [attr.aria-label]="t('files', 'Files')"

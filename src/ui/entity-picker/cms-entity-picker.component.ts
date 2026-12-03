@@ -18,6 +18,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
 import { FLOATING_BELOW_THEN_ABOVE } from '../overlay/floating-positions';
+import { StateComponent } from '../state/state.component';
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
 /**
@@ -50,7 +51,7 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
     selector: 'cms-entity-picker',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, CdkConnectedOverlay, CdkOverlayOrigin],
+    imports: [FormsModule, CdkConnectedOverlay, CdkOverlayOrigin, StateComponent],
     template: `
         <div class="cms-entity-picker"
              [class.cms-entity-picker--open]="isOpen()">
@@ -117,7 +118,9 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
                     }
                 </ul>
             } @else {
-                <div class="cms-entity-picker__empty">No results.</div>
+                <div class="cms-entity-picker__panel">
+                    <cms-state kind="empty" placement="block" title="No results" />
+                </div>
             }
             </ng-template>
         </div>
@@ -229,16 +232,14 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
             color: var(--cms-text-muted, #4b5563);
             margin-top: 2px;
         }
-        .cms-entity-picker__empty {
+        .cms-entity-picker__panel {
             flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
             box-sizing: border-box;
-            padding: 8px 10px;
             background: var(--cms-bg, #f8f9fa);
             border: 1px solid var(--cms-border, #e5e7eb);
             border-radius: var(--cms-radius, 6px);
-            color: var(--cms-text-muted, #4b5563);
-            font-size: 0.8125rem;
-            text-align: center;
         }
     `],
 })
@@ -369,7 +370,7 @@ export class CmsEntityPickerComponent {
             return;
         }
         // The results float in the overlay layer, outside the host: a press on them (their scrollbar) is still inside.
-        if (target instanceof Element && target.closest('.cms-entity-picker__results, .cms-entity-picker__empty') !== null) {
+        if (target instanceof Element && target.closest('.cms-entity-picker__results, .cms-entity-picker__panel') !== null) {
             return;
         }
         this.isOpen.set(false);

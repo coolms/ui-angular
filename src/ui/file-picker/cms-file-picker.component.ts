@@ -15,6 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import type { VfsNodeDto } from '../../vfs/vfs.types';
 import { VfsTreeService } from '../directory-picker/vfs-tree.service';
+import { StateComponent } from '../state/state.component';
 
 /** Given a file node, return `true` to allow selecting it. */
 export type FileSelectablePredicate = (node: VfsNodeDto) => boolean;
@@ -54,7 +55,7 @@ export type FileSelectablePredicate = (node: VfsNodeDto) => boolean;
     selector: 'cms-file-picker',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [],
+    imports: [StateComponent],
     template: `
         <div class="fp">
             <div class="fp__bar">
@@ -76,11 +77,11 @@ export type FileSelectablePredicate = (node: VfsNodeDto) => boolean;
 
             <div class="fp__list" role="listbox" [attr.aria-multiselectable]="multiple()">
                 @if (loading()) {
-                    <p class="fp__note">Loading…</p>
+                    <cms-state kind="loading" placement="page" title="Loading…" />
                 } @else if (error()) {
-                    <p class="fp__note fp__note--error">{{ error() }}</p>
+                    <cms-state kind="error" placement="page" [title]="error() ?? ''" />
                 } @else if (rows().length === 0) {
-                    <p class="fp__note">This folder is empty.</p>
+                    <cms-state kind="empty" placement="page" iconName="folder2-open" title="This folder is empty." />
                 } @else {
                     @for (node of rows(); track node.path) {
                         @if (isDirectory(node)) {
@@ -172,8 +173,6 @@ export type FileSelectablePredicate = (node: VfsNodeDto) => boolean;
         .fp__name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .fp__size { flex: 0 0 auto; color: var(--cms-text-muted, #4b5563); font-size: .75rem; }
         .fp__chevron { color: var(--cms-text-muted, #4b5563); font-size: .75rem; }
-        .fp__note { margin: 0; padding: 12px 10px; font-size: .8125rem; color: var(--cms-text-muted, #4b5563); }
-        .fp__note--error { color: var(--cms-danger, #b91c1c); }
         .fp__more { display: block; width: calc(100% - 20px); margin: 6px 10px 10px; }
     `],
 })

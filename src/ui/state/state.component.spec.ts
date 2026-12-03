@@ -64,9 +64,50 @@ describe('StateComponent', () => {
                 expect(box.classList).toContain(`cms-state--${placement}`);
                 expect(box.getAttribute('data-kind')).toBe(kind);
                 expect(box.textContent).toContain('The title');
-                expect(box.textContent).toContain('Why it is so.');
+                if (placement === 'block') {
+                    // A section inside a card is one line: its title alone.
+                    expect(box.textContent).not.toContain('Why it is so.');
+                } else {
+                    expect(box.textContent).toContain('Why it is so.');
+                }
             }
         }
+    });
+
+    it('two sizes by placement: a page draws icon, title and line centred; a card section is one muted line, no icon', () => {
+        // Measured in a real layout: a 600x400 free area for the page, a card's text for the block.
+        const area = document.createElement('div');
+        area.style.cssText = 'display:flex;flex-direction:column;width:600px;height:400px;';
+        document.body.appendChild(area);
+        setup('empty', { placement: 'page', description: 'Upload a template, or create one with New Template.', iconName: 'file-earmark-text' });
+        area.appendChild(fixture.nativeElement);
+        fixture.detectChanges();
+        const box = el('.cms-state')!;
+        expect(el('.bi-file-earmark-text')).withContext('the icon the caller names').not.toBeNull();
+        const a = area.getBoundingClientRect();
+        const t = el('.cms-state__title')!.getBoundingClientRect();
+        expect(Math.abs((t.left + t.right) / 2 - (a.left + a.right) / 2)).withContext('centred left to right').toBeLessThan(2);
+        const b = box.getBoundingClientRect();
+        expect(Math.round(b.height)).withContext('fills the free area').toBe(400);
+        expect(getComputedStyle(el('.cms-state__icon')!).fontSize).toBe('32px');
+        area.remove();
+
+        TestBed.resetTestingModule();
+        setup('empty', { placement: 'block', description: 'Not drawn in a card.', iconName: 'file-earmark-text' });
+        const line = el('.cms-state')!;
+        expect(el('.cms-state__icon')).withContext('no icon in a card').toBeNull();
+        expect(line.textContent).not.toContain('Not drawn in a card.');
+        expect(getComputedStyle(line).textAlign).toBe('start');
+        expect(getComputedStyle(line).flexDirection).toBe('row');
+    });
+
+    it('a card section offers its action on the same line, as a link', () => {
+        let ran = 0;
+        setup('error', { placement: 'block', action: { label: 'Retry', run: () => ran++ } });
+        const action = el('[data-test="state-action"]')!;
+        expect(action.classList).toContain('cms-btn-link');
+        action.click();
+        expect(ran).toBe(1);
     });
 
     it('turns a spinner for loading, never a glyph, and waits the delay before it is seen', () => {
@@ -196,7 +237,7 @@ describe('EmptyStateComponent', () => {
     })
     class Host {}
 
-    it('draws the empty state with its title and hint, one icon per kind, and keeps what is projected', () => {
+    it('draws the empty state at page size with its title, hint and icon, and keeps what is projected', () => {
         TestBed.configureTestingModule({ imports: [Host] });
         const fixture = TestBed.createComponent(Host);
         fixture.detectChanges();
@@ -206,8 +247,9 @@ describe('EmptyStateComponent', () => {
         expect(state.getAttribute('data-kind')).toBe('empty');
         expect(state.textContent).toContain('No matches');
         expect(state.textContent).toContain('No messages matched your search.');
-        expect(host.querySelector('.bi-search')).toBeNull();
-        expect(host.querySelector('.bi-inbox')).not.toBeNull();
+        expect(state.classList).toContain('cms-state--page');
+        expect(host.querySelector('.bi-search')).withContext('the icon the page names').not.toBeNull();
+        expect(host.querySelector('.bi-inbox')).toBeNull();
         expect(host.querySelector('[data-test="add"]')).not.toBeNull();
     });
 });

@@ -25,6 +25,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { defer, EMPTY, Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { ToastService } from '../toast.service';
+import { StateComponent } from '../state/state.component';
 
 /** One opaque element in the ordered list. The builder never inspects its
  *  shape -- the consumer renders the body and supplies `factory`/`labelOf`. */
@@ -66,7 +67,7 @@ export type OrderedSaveFn = (elements: OrderedElement[]) => Observable<unknown>;
     selector: 'app-ordered-builder',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [NgTemplateOutlet, CdkDropList, CdkDrag, CdkDragHandle, CdkDragPlaceholder],
+    imports: [NgTemplateOutlet, CdkDropList, CdkDrag, CdkDragHandle, CdkDragPlaceholder, StateComponent],
     template: `
         <div class="ob">
             <!-- Palette / action bar: click a type to append, or drag it onto the
@@ -85,7 +86,7 @@ export type OrderedSaveFn = (elements: OrderedElement[]) => Observable<unknown>;
             </div>
 
             @if (elements().length === 0) {
-                <div class="ob__empty">{{ emptyText() }}</div>
+                <cms-state kind="empty" placement="block" [title]="emptyText()" />
             }
 
             <div class="ob__list" cdkDropList #canvasList="cdkDropList"
@@ -139,11 +140,6 @@ export type OrderedSaveFn = (elements: OrderedElement[]) => Observable<unknown>;
     styles: [`
         :host { display: block; }
         .ob { display: flex; flex-direction: column; gap: 10px; width: 100%; }
-        .ob__empty {
-            padding: 12px; text-align: center; font-size: .8125rem;
-            color: var(--cms-text-muted); border: 1px dashed var(--cms-border);
-            border-radius: var(--cms-radius, 6px);
-        }
         .ob__card {
             border: 1px solid var(--cms-border);
             border-radius: var(--cms-radius, 6px);
@@ -227,7 +223,7 @@ export class OrderedBuilderComponent {
     /** Hide the built-in Save button so a host drives save via {@link save}. */
     readonly embedded = input(false);
     readonly paletteLabel = input('Add element');
-    readonly emptyText = input('Nothing here yet — add one from the palette above (click or drag).');
+    readonly emptyText = input('Nothing here yet. Add one from the palette above, or drag it onto the list.');
     readonly saveLabel = input('Save');
     readonly savedMessage = input('Saved');
     readonly saveFailedMessage = input('Save failed');

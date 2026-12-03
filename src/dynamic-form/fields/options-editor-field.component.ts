@@ -8,6 +8,7 @@ import {
 
 import { FormGroup } from '@angular/forms';
 import { FieldItem } from '@coolms/core-angular';
+import { StateComponent } from '../../ui/state/state.component';
 /** One editable choice row. `value` is the stored key, `label` the display text. */
 interface OptionRow {
     value: string;
@@ -40,7 +41,7 @@ interface OptionRow {
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
-    imports: [],
+    imports: [StateComponent],
     template: `
         <div class="form-group options-editor-field">
             <label class="form-label">
@@ -56,7 +57,7 @@ interface OptionRow {
                         <span class="options-editor__col-action"></span>
                     </div>
                 } @else {
-                    <div class="options-editor__empty">No options yet — add the first choice below.</div>
+                    <cms-state kind="empty" placement="block" title="No options yet. Add the first choice below." />
                 }
 
                 @for (row of rows(); track $index) {
@@ -111,11 +112,6 @@ interface OptionRow {
             letter-spacing: .04em;
             color: var(--cms-text-muted);
             padding: 0 2px;
-        }
-        .options-editor__empty {
-            font-size: .8125rem;
-            color: var(--cms-text-muted);
-            padding: 4px 2px;
         }
         .options-editor__row {
             display: flex;

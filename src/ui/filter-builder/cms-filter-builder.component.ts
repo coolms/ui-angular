@@ -23,6 +23,7 @@ import {
     VirtualFieldDescriptor,
 } from './cms-filter-builder.types';
 import { EntityFieldsService } from './entity-fields.service';
+import { StateComponent } from '../state/state.component';
 
 /**-2.5b -- the normalized shape the builder iterates over:
  *  every selectable field carries an `isVirtual` flag plus an
@@ -57,19 +58,15 @@ type FilterField = FieldDescriptor & {
     selector: 'cms-filter-builder',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule],
+    imports: [FormsModule, StateComponent],
     template: `
         <div class="cms-filter-builder">
             @if (loading()) {
-                <div class="cms-filter-builder__state">Loading filter options…</div>
+                <cms-state kind="loading" placement="block" title="Loading filter options…" />
             } @else if (error()) {
-                <div class="cms-filter-builder__state cms-filter-builder__state--error">
-                    {{ error() }}
-                </div>
+                <cms-state kind="error" placement="block" [title]="error() ?? ''" />
             } @else if (filterableFields().length === 0) {
-                <div class="cms-filter-builder__state">
-                    No filterable fields are declared for this entity type.
-                </div>
+                <cms-state kind="empty" placement="block" title="No filterable fields are declared for this entity type." />
             } @else {
                 @for (row of rows(); track row.id) {
                     <div class="cms-filter-builder__row">
@@ -168,13 +165,6 @@ type FilterField = FieldDescriptor & {
                 display: flex;
                 flex-direction: column;
                 gap: .5rem;
-            }
-            .cms-filter-builder__state {
-                color: var(--cms-text-secondary);
-                padding: .5rem 0;
-            }
-            .cms-filter-builder__state--error {
-                color: var(--cms-danger-text);
             }
             .cms-filter-builder__row {
                 display: grid;

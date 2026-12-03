@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { StateComponent } from './state.component';
 
 /**
- * Nothing to show, and why: the state component's empty state ({@link StateComponent}), kept under its old name so
- * every `<app-empty-state title="..." hint="...">` draws it, its hint the description. What a page projects (a button
- * to add the first one) follows it. One icon per kind, as the state contract has it: `icon` is still accepted and no
- * longer drawn. Superseded by `<cms-state kind="empty">`; it goes once nothing names it.
+ * Nothing to show, and why: the state component's empty state at page size ({@link StateComponent}), kept under its
+ * old name so every `<app-empty-state title="..." hint="..." icon="...">` draws it, its hint the description, its icon
+ * the empty kind's. What a page projects (a button to add the first one) follows it. Superseded by
+ * `<cms-state kind="empty" placement="page">`; it goes once nothing names it.
  */
 @Component({
     selector: 'app-empty-state',
@@ -16,15 +16,15 @@ import { StateComponent } from './state.component';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [StateComponent],
     template: `
-        <cms-state kind="empty" [title]="title()" [description]="hint()" />
+        <cms-state kind="empty" placement="page" [title]="title()" [description]="hint()" [iconName]="icon()" />
         <ng-content />
     `,
     styles: [`
-        :host { display: flex; flex-direction: column; align-items: center; }
+        :host { display: flex; flex-direction: column; align-items: stretch; flex: 1 1 auto; }
     `],
 })
 export class EmptyStateComponent {
-    /** No longer drawn: the state's icon is its kind's. Kept so the pages that pass one still compile. */
+    /** The empty state's icon, a Bootstrap Icons name without `bi-`. */
     readonly icon = input<string>('inbox');
     readonly title = input<string>('Nothing here yet');
     readonly hint = input<string>('');

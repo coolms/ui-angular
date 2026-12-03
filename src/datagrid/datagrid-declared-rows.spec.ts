@@ -126,8 +126,9 @@ describe('DataGridComponent -- a definition that declares its rows', () => {
             expect(asked).withContext('a refused list is not asked again and again').toBeLessThanOrEqual(2);
             expect(fixture.componentInstance.accessDenied()).toBe(true);
             expect(host.querySelector('[data-test="datagrid-denied"]')?.textContent).toContain('Not available to you');
-            expect(host.querySelector('[data-test="datagrid-denied"]')?.getAttribute('role')).toBe('status');
-            expect(host.querySelectorAll('app-empty-state').length).toBe(1);
+            expect(host.querySelector('[data-test="datagrid-denied"] .cms-state')?.getAttribute('role')).toBe('status');
+            expect(host.querySelector('[data-test="datagrid-denied"] .cms-state')?.getAttribute('data-kind')).toBe('denied');
+            expect(host.querySelectorAll('cms-state').length).withContext('the denied state alone, no empty row').toBe(1);
             // Nothing of the list beside it: no table (its header, its empty row) and no "Loading more" sentinel.
             expect(host.querySelector('table')).toBeNull();
             expect(host.textContent ?? '').not.toContain('Loading more');

@@ -25,6 +25,7 @@ import { FloatingMenus } from '@coolms/core-angular';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { take } from 'rxjs/operators';
+import { StateComponent } from '../state/state.component';
 
 import {
     CmsTreePickerNode,
@@ -72,7 +73,7 @@ const OVERLAY_MAX_HEIGHT_PX = 360;
     selector: 'cms-tree-picker',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule],
+    imports: [FormsModule, StateComponent],
     template: `
         <button
             #trigger
@@ -120,7 +121,7 @@ const OVERLAY_MAX_HEIGHT_PX = 360;
                 @if (loading()) {
                     <div class="cms-tree-picker__loading">Loading...</div>
                 } @else if (filteredEntries().length === 0) {
-                    <div class="cms-tree-picker__empty">No matches</div>
+                    <cms-state kind="empty" placement="block" class="cms-tree-picker__empty" title="No matches" />
                 } @else {
                     <div class="cms-tree-picker__list" role="listbox">
                         @for (entry of filteredEntries(); track entry.node.id; let i = $index) {
@@ -246,13 +247,13 @@ const OVERLAY_MAX_HEIGHT_PX = 360;
             outline: 2px solid var(--cms-focus-ring, #7c4d00);
             outline-offset: -1px;
         }
-        .cms-tree-picker__loading,
-        .cms-tree-picker__empty {
+        .cms-tree-picker__loading {
             padding: 16px 12px;
             text-align: center;
             color: var(--cms-text-muted);
             font-size: .8125rem;
         }
+        .cms-tree-picker__empty { display: block; padding: 8px 12px; }
         .cms-tree-picker__list {
             flex: 1;
             min-height: 0;

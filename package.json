@@ -86,6 +86,7 @@
     "build": "ng-packagr -p ng-package.json -c tsconfig.lib.json",
     "typecheck": "tsc -p tsconfig.lib.json --noEmit",
     "lint": "eslint 'src/**/*.ts'",
+    "lint:empty": "node scripts/check-empty-states.mjs",
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "devDependencies": {

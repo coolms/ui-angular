@@ -17,6 +17,7 @@ import {
 import { FloatingMenus } from '@coolms/core-angular';
 import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
 import { FLOATING_BELOW_THEN_ABOVE } from '../overlay/floating-positions';
+import { StateComponent } from '../state/state.component';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { CmsLoaderComponent } from '@coolms/core-angular';
 import { HttpClient } from '@angular/common/http';
@@ -80,7 +81,7 @@ interface OptionGroup {
     selector: 'app-multi-option-select',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [CmsLoaderComponent, ReactiveFormsModule, CdkConnectedOverlay, CdkOverlayOrigin],
+    imports: [CmsLoaderComponent, ReactiveFormsModule, CdkConnectedOverlay, CdkOverlayOrigin, StateComponent],
     template: `
         <div class="mos-trigger" #wrapper cdkOverlayOrigin #anchor="cdkOverlayOrigin" (click)="toggleOpen()">
             @if (selectedRows().length === 0) {
@@ -134,7 +135,7 @@ interface OptionGroup {
                 @if (!loading()) {
                     <div class="mos-list">
                         @if (visibleCount() === 0) {
-                            <div class="mos-message">No results</div>
+                            <cms-state kind="empty" placement="block" class="mos-empty" title="No results" />
                         }
                         @for (group of groupedOptions(); track group.name) {
                             @if (group.name !== null) {
@@ -278,6 +279,7 @@ interface OptionGroup {
         }
         .mos-option--checked { background: var(--cms-selected-light); }
         .mos-option--checked span { font-weight: 500; }
+        .mos-empty { display: block; padding: 5px 12px; }
         .mos-message {
             padding: 12px;
             text-align: center;

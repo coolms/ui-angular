@@ -6,6 +6,7 @@ import { FloatingMenus } from '@coolms/core-angular';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
+import { StateComponent } from '../ui/state/state.component';
 
 /**
  * Single option entry for MultiselectSearchComponent.
@@ -31,7 +32,7 @@ export interface MultiselectOption {
     selector: 'app-multiselect-search',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ReactiveFormsModule, OverlayModule],
+    imports: [ReactiveFormsModule, OverlayModule, StateComponent],
     template: `
         <!-- Selected chips row above trigger -->
         @if (value().length > 0) {
@@ -93,7 +94,7 @@ export interface MultiselectOption {
                         </button>
                     }
                     @if (filteredOptions().length === 0) {
-                        <div class="ms-empty">No matches</div>
+                        <cms-state kind="empty" placement="block" class="ms-empty" title="No matches" />
                     }
                 </div>
             </div>
@@ -157,11 +158,7 @@ export interface MultiselectOption {
         }
         .ms-option--selected { font-weight: 500; color: var(--cms-accent-text); }
         .ms-option__check-spacer { display: inline-block; width: 1em; }
-        .ms-empty {
-            padding: 8px 12px;
-            font-size: .75rem;
-            color: var(--cms-text-muted);
-        }
+        .ms-empty { display: block; padding: 8px 12px; }
     `],
 })
 export class MultiselectSearchComponent {
