@@ -1756,7 +1756,8 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     /**
      * Whether this column's cells single-line-truncate. Avatar / snippet cells
      * and custom cell widgets manage their own layout, so they DEFAULT to
-     * no-truncate; `truncate` set explicitly wins either way. The template
+     * no-truncate, and so do date, datetime and time cells (a cut date says nothing); `truncate` set
+     * explicitly wins either way. The template
      * binds the negation as the `.no-truncate` class.
      *
      * The explicit-true case is new and it was a real gap: an avatar
@@ -1774,6 +1775,8 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         if (col.truncate === false) return false;
         if (col.truncate === true) return true;
         if (col.type === 'avatar' || col.type === 'snippet') return false;
+        // A date or a time is short and means nothing cut: it is drawn whole, and its column takes its width.
+        if (col.type === 'date' || col.type === 'datetime' || col.type === 'time') return false;
         if (this.hasCellWidget(col)) return false;
         return true;
     }
