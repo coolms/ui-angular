@@ -173,7 +173,7 @@ export type LazySelectSearchStyle = 'rql' | 'q';
 
                 @if (!loading() && totalCount() > filteredOptions().length) {
                     <div class="lzs-hint">
-                        Showing {{ filteredOptions().length }} of {{ totalCount() }} — type to search
+                        Showing {{ filteredOptions().length }} of {{ totalCount() }}. Type to search for more.
                     </div>
                 }
             </div>
@@ -280,7 +280,7 @@ export class LazySelectComponent implements OnInit {
     value = input<string>('');
 
     /** Placeholder for the trigger when nothing is selected. */
-    placeholder = input<string>('— Select —');
+    placeholder = input<string>('Select');
 
     /** Human label used in the search box placeholder ("Search calendar..."). */
     entityLabel = input<string>('option');

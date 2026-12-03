@@ -97,7 +97,7 @@ export type FileSelectablePredicate = (node: VfsNodeDto) => boolean;
                                     [attr.aria-selected]="isPicked(node.path)"
                                     [disabled]="!isSelectable(node)"
                                     [title]="node.permissions.read ? node.path
-                                             : node.path + ' — you do not have permission to read this file'"
+                                             : node.path + ': you do not have permission to read this file'"
                                     (click)="toggle(node)">
                                 <i class="bi"
                                    [class.bi-check-square]="isPicked(node.path)"

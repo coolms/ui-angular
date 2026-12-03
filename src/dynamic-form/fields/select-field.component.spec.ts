@@ -84,7 +84,7 @@ describe('SelectFieldComponent', () => {
         expect(select).not.toBeNull();
         // -1 is the bug: a select with no selected option paints as an empty box.
         expect(select!.selectedIndex).toBe(0);
-        expect(select!.options[0].textContent?.trim()).toBe('— Select —');
+        expect(select!.options[0].textContent?.trim()).toBe('Select');
     });
 
     it('selects the saved value when there is one', () => {
