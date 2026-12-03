@@ -308,7 +308,7 @@ export class MultiOptionSelectComponent implements OnInit {
     readonly values = input<readonly string[]>([]);
 
     /** Trigger placeholder when nothing is selected. */
-    readonly placeholder = input<string>('— Any —');
+    readonly placeholder = input<string>('Any');
 
     /** Search-box placeholder ("Search timezone..."). */
     readonly entityLabel = input<string>('option');

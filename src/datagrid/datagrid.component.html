@@ -191,7 +191,7 @@
         [values]="getMultiSelectValues(col.field)"
         [options]="getMultiSelectOptions(col)"
         [apiUrl]="getMultiSelectApiUrl(col) || null"
-        [placeholder]="'— Any ' + col.label + ' —'"
+        [placeholder]="anyOf(col.label)"
         [entityLabel]="col.label"
         (valuesChange)="onMultiSelectFilterChange(col.field, $event)" />
     }

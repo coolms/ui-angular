@@ -140,7 +140,7 @@ import { FieldItem, LayoutNode, VisibilityCondition } from '@coolms/core-angular
                                         {{ validating() ? 'Checking…' : 'Next' }}
                                     </button>
                                 } @else {
-                                    <span class="form-wizard__final">Final step — submit below.</span>
+                                    <span class="form-wizard__final">Final step. Submit below.</span>
                                 }
                             </div>
                         </div>

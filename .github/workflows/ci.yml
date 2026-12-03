@@ -30,3 +30,20 @@ jobs:
   # README, a LICENSE matching the manifest, and CHANGELOG (coolms/.github's basic-files.yml), pinned to a commit.
   basic-files:
     uses: coolms/.github/.github/workflows/basic-files.yml@595d36957a135e7d753abe34ca1ce90a0a6f2215
+
+  # The words a person sees use no dash as a separator (2026-11-27): an em dash, "--" or a spaced hyphen in a
+  # template's text, a read attribute, a quoted string in a binding or a label-like input's default fails, unless the
+  # string is on the grandfather list (empty here), which may only shrink against develop's. The same check as
+  # theme-admin's.
+  ui-text:
+    name: UI text uses no dash as a separator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          git fetch --no-tags --depth=1 origin develop:refs/remotes/origin/develop
+          node --test scripts/check-ui-text.test.mjs
+          npm run lint:ui-text -- --base origin/develop

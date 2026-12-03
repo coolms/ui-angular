@@ -65,6 +65,7 @@ const TREE_INDENT_PER_DEPTH_PX = 24;
 const TREE_DRAG_AUTO_EXPAND_MS = 700;
 import { DataGridRowActionsComponent } from './datagrid-row-actions.component';
 import { ColumnChooserComponent } from './column-chooser.component';
+import { anyOf } from './any-of';
 import { DataGridLiveEventsService, type DataGridChangeEvent } from './datagrid-live-events.service';
 import {
     ElevationService, ErrorHandlerService, isElevationRefusal, NaviGraphService, UserPreferencesService,
@@ -265,6 +266,8 @@ const NEUTRAL_ENUM_VALUES  = new Set(['archived', 'cancelled', 'unknown']);
     templateUrl: './datagrid.component.html',
 })
 export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
+    /** A filter that holds nothing yet: "Any module". */
+    protected readonly anyOf = anyOf;
     /** Datagrid config ID (e.g. 'navi_nodes') -- required in API-backed mode. */
     readonly gridId        = input('');
     /** Base URL from manifest.dataGrid.configBase -- required in API-backed mode. */

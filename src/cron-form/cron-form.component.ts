@@ -132,10 +132,10 @@ import { TimeOfDayPickerComponent } from '../ui/range-picker/time-of-day-picker.
 * * * * *</pre>
                         <p>Each field accepts:</p>
                         <ul class="explainer__list">
-                            <li><code>*</code> — any value</li>
-                            <li><code>N,M</code> — list of values (e.g. <code>1,15,30</code>)</li>
-                            <li><code>N-M</code> — range (e.g. <code>9-17</code>)</li>
-                            <li><code>*/N</code> — step (e.g. <code>*/15</code> = every 15)</li>
+                            <li><code>*</code>: any value</li>
+                            <li><code>N,M</code>: a list of values (e.g. <code>1,15,30</code>)</li>
+                            <li><code>N-M</code>: a range (e.g. <code>9-17</code>)</li>
+                            <li><code>*/N</code>: a step (e.g. <code>*/15</code> = every 15)</li>
                         </ul>
                         <p>Common examples:</p>
                         <table class="explainer__examples">

@@ -167,7 +167,7 @@ export interface MultiselectOption {
 export class MultiselectSearchComponent {
     options     = input.required<ReadonlyArray<MultiselectOption>>();
     value       = input.required<ReadonlyArray<string>>();
-    placeholder = input<string>('— Select —');
+    placeholder = input<string>('Select');
     disabled    = input<boolean>(false);
 
     valueChange = output<string[]>();

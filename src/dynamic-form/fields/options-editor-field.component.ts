@@ -56,7 +56,7 @@ interface OptionRow {
                         <span class="options-editor__col-action"></span>
                     </div>
                 } @else {
-                    <div class="options-editor__empty">No options yet — add the first choice below.</div>
+                    <div class="options-editor__empty">No options yet. Add the first choice below.</div>
                 }
 
                 @for (row of rows(); track $index) {
