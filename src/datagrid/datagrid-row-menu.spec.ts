@@ -5,7 +5,7 @@ import { AppConfigState, type NaviGraphNode } from '@coolms/core-angular';
 import { ContextMenuService, type ContextMenuItem } from '../context-menu/context-menu.service';
 import type { RowMenuSource } from '../ui/row-menu-source';
 import { DataGridComponent } from './datagrid.component';
-import type { DataGridConfig, DataGridRowAction } from './datagrid.types';
+import type { DataGridConfig, DataGridData, DataGridRowAction } from './datagrid.types';
 
 /** A node of the page's action-bar tree. */
 function node(path: string, meta: Record<string, unknown>): NaviGraphNode {
@@ -57,10 +57,14 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
         });
         fixture = TestBed.createComponent(DataGridComponent);
         grid = fixture.componentInstance;
-        grid.config.set({
-            id: 'analytics_segments', label: 'Segments', columns: [], draggable: false, perPage: 25, rowActions: [OWN],
+        // The grid gets its rows as a page gives them (config and data inputs), so a render keeps the selection: a
+        // grid holding no rows would drop the selected ids on its next render.
+        fixture.componentRef.setInput('externalConfig', {
+            id: 'analytics_segments', label: 'Segments', draggable: false, perPage: 25, rowActions: [OWN], loadingMode: 'all',
+            columns: [{ field: 'name', label: 'Name', type: 'text' }],
         } as unknown as DataGridConfig);
-        grid['selectableRows'] = () => [A, B];
+        fixture.componentRef.setInput('externalData', { items: [A, B], totalItems: 2, page: 1, limit: 25, totalPages: 1 } as DataGridData);
+        fixture.detectChanges();
         menu = TestBed.inject(ContextMenuService);
         opened = [];
         const record = (items: ContextMenuItem[] | null, onAction: (id: string) => void): void => {
