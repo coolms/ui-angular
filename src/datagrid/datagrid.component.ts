@@ -2536,7 +2536,7 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         if (right === null || !host) return;
         if (this.resolvedWidths() === null) this.pinFractions();
         const start = this.resolvedWidths();
-        const th = host.querySelector<HTMLElement>(`thead tr:first-child th[data-field="${CSS.escape(field)}"]`);
+        const th = host.querySelector<HTMLTableCellElement>(`thead tr:first-child th[data-field="${CSS.escape(field)}"]`);
         if (start === null || !th) return;
         // The widest of the header's words and each drawn cell's content in this column (its natural width).
         let wanted = (th.firstElementChild as HTMLElement | null)?.scrollWidth ?? 0;
