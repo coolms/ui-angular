@@ -1807,6 +1807,9 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         if (col.type === 'avatar' || col.type === 'snippet') return false;
         // A date or a time is short and means nothing cut: it is drawn whole, and its column takes its width.
         if (col.type === 'date' || col.type === 'datetime' || col.type === 'time') return false;
+        // A badge, a choice or a flag is a word or two that means nothing cut ("CHANGE…"): drawn whole, its column at
+        // least its widest label (measureMins).
+        if (col.type === 'badge' || col.type === 'enum' || col.type === 'boolean') return false;
         if (this.hasCellWidget(col)) return false;
         return true;
     }
@@ -2416,7 +2419,11 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
             const declared = (col as { minWidth?: number | null }).minWidth;
             if (typeof declared === 'number' && declared > 0) { mins[col.field] = declared; continue; }
             const kind = col.type === 'date' || col.type === 'datetime' || col.type === 'time' ? col.type : null;
-            const content = kind !== null ? textWidth(this.formatDateTimeCell(sample, kind), cell) + 24 : 0;
+            const labels = this.declaredLabels(col);
+            const content = kind !== null
+                ? textWidth(this.formatDateTimeCell(sample, kind), cell) + 24
+                // A badge, a choice or a flag: its widest declared label, drawn as a badge (caps, padding).
+                : labels.length > 0 ? Math.max(...labels.map(l => textWidth(l.toUpperCase(), cell))) + 40 : 0;
             const header = textWidth(col.label ?? '', head) + (col.sortable ? 28 : 18);
             mins[col.field] = Math.max(60, Math.ceil(Math.max(content, header)));
         }
@@ -2458,6 +2465,24 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
             this.roomObserver.observe(host);
             this.destroyRef.onDestroy(() => this.roomObserver?.disconnect());
         }
+    }
+
+    /** The words a badge, choice or flag column can show, as declared (badgeLabels, enumOptions, flag label). */
+    private declaredLabels(col: DataGridColumnDef): string[] {
+        const o = (col.options ?? {}) as Record<string, unknown>;
+        const out: string[] = [];
+        const labels = o['badgeLabels'];
+        if (labels !== null && typeof labels === 'object') out.push(...Object.values(labels as Record<string, unknown>).map(String));
+        const choices = o['enumOptions'];
+        if (Array.isArray(choices)) out.push(...choices.map(c => String((c as { label?: unknown })?.label ?? c)));
+        if (col.type === 'boolean') out.push(col.options?.['state'] === true ? 'Yes' : this.booleanFlagLabelOf(col));
+        return out.filter(l => l !== '');
+    }
+
+    /** A flag column's label as the cell draws it (its declared label, else the column's name). */
+    private booleanFlagLabelOf(col: DataGridColumnDef): string {
+        const flag = col.options?.['flag'] as { label?: unknown } | undefined;
+        return typeof flag?.label === 'string' && flag.label !== '' ? flag.label : (col.label ?? '');
     }
 
     /** The visible column right of this one, whose width a drag on this one's border trades with; null for the last. */
