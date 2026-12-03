@@ -366,10 +366,14 @@
                       (change)="onCellToggle(col, row, $event)" />
                     <span class="cms-toggle__slider"></span>
                   </label>
-                } @else {
+                } @else if (booleanIsState(col)) {
+                  <!-- An on/off state (options.state: Enabled, Active): green only for it, as success means. -->
                   <span [class]="row[col.field] ? 'badge bg-success' : 'badge bg-secondary'">
                     {{ row[col.field] ? 'Yes' : 'No' }}
                   </span>
+                } @else if (booleanFlagShows(col, row[col.field])) {
+                  <!-- A flag (System, Draft; Unverified on false): a badge naming it on its notable value, nothing else. -->
+                  <span [class]="booleanFlagClass(col)">{{ booleanFlagLabel(col) }}</span>
                 }
               }
               @case ('enum') {
