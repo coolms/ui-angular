@@ -7,6 +7,7 @@ import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { FieldItem, DataSourceDefinition, DataSourceOption } from '@coolms/core-angular';
+import { StateComponent } from '../../ui/state/state.component';
 interface TreeOption {
     value:    unknown;
     label:    string;
@@ -29,7 +30,7 @@ interface TreeOption {
     selector: 'app-select-tree',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ReactiveFormsModule],
+    imports: [ReactiveFormsModule, StateComponent],
     template: `
         <div class="form-group">
             <label class="form-label">
@@ -91,7 +92,7 @@ interface TreeOption {
                                     </button>
                                 }
                                 @if (visibleNodes().length === 0) {
-                                    <div class="px-3 py-2 text-muted small">No results</div>
+                                    <cms-state kind="empty" placement="block" class="d-block px-3 py-2" title="No results" />
                                 }
                             </div>
                         </div>

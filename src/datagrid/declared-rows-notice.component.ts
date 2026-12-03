@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { ElevationRequiredComponent } from '../ui/state/elevation-required.component';
-import { EmptyStateComponent } from '../ui/state/empty-state.component';
+import { StateComponent } from '../ui/state/state.component';
 import { ErrorBannerComponent } from '../ui/state/error-banner.component';
 import type { DeclaredRowsSource } from './declared-rows.source';
 
@@ -21,7 +21,7 @@ import type { DeclaredRowsSource } from './declared-rows.source';
     selector: 'cms-declared-rows-notice',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ElevationRequiredComponent, EmptyStateComponent, ErrorBannerComponent],
+    imports: [ElevationRequiredComponent, StateComponent, ErrorBannerComponent],
     template: `
         @switch (source().availability()) {
             @case ('elevate') {
@@ -31,11 +31,8 @@ import type { DeclaredRowsSource } from './declared-rows.source';
                     hint="You may read it once this session is elevated. Your password is asked once, and the session stays elevated for a limited time." />
             }
             @case ('denied') {
-                <app-empty-state
-                    data-test="rows-denied"
-                    icon="slash-circle"
-                    title="Not available to you"
-                    hint="Your account may not read this list." />
+                <cms-state kind="denied" placement="page" data-test="rows-denied" title="Not available to you"
+                           description="Your account may not read this list." />
             }
             @default {
                 @if (source().error(); as message) {

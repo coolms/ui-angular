@@ -95,7 +95,7 @@ import {
 import { UserCalendarPreferencesService } from '../util/user-calendar-preferences.service';
 import { LoadingComponent } from '../ui/state/loading.component';
 import { bindKeys } from '../ui/keyboard-scope/keyboard-scope.service';
-import { EmptyStateComponent } from '../ui/state/empty-state.component';
+import { StateComponent } from '../ui/state/state.component';
 import { ErrorBannerComponent } from '../ui/state/error-banner.component';
 import { ElevationRequiredComponent } from '../ui/state/elevation-required.component';
 
@@ -134,7 +134,7 @@ const NEUTRAL_ENUM_VALUES  = new Set(['archived', 'cancelled', 'unknown']);
     selector: 'coolms-datagrid',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [CmsLoaderComponent, FormsModule, CdkDropList, CdkDrag, CdkDragHandle, CdkDragPreview, CdkDragPlaceholder, DataGridRowActionsComponent, ColumnChooserComponent, LoadingComponent, EmptyStateComponent, ErrorBannerComponent, ElevationRequiredComponent, DateRangePickerComponent, DateTimeRangePickerComponent, TimeRangePickerComponent, MultiOptionSelectComponent, DataGridFilterHostComponent, DataGridCellHostComponent],
+    imports: [CmsLoaderComponent, FormsModule, CdkDropList, CdkDrag, CdkDragHandle, CdkDragPreview, CdkDragPlaceholder, DataGridRowActionsComponent, ColumnChooserComponent, LoadingComponent, StateComponent, ErrorBannerComponent, ElevationRequiredComponent, DateRangePickerComponent, DateTimeRangePickerComponent, TimeRangePickerComponent, MultiOptionSelectComponent, DataGridFilterHostComponent, DataGridCellHostComponent],
     host: {
         style: 'display:flex; flex-direction:column; flex:1; min-height:0',
         // The grid is a SELECTABLE SURFACE. `ExplorerLayout` treats any
@@ -301,10 +301,10 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     readonly embedded = input<boolean>(false);
 
     /**
-     * Emitted when the gridId config fetch fails (e.g. 404 -- type not found or no schema yet).
-     * Consumers can use this to show a fallback empty-state UI.
+     * Emitted with the failure when the gridId config fetch fails (e.g. 404 -- type not found or no schema yet).
+     * Consumers can use this to show a fallback empty-state UI, or the error when it is not a 404.
      */
-    readonly configError = output<void>();
+    readonly configError = output<unknown>();
 
     /**
      * Emitted with each definition the grid reads -- BEFORE it asks for its first rows, so a parent that fetches the
@@ -1237,7 +1237,7 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
                 } else {
                     this.error.set(`The list could not be loaded: ${this.errors.humanize(err)}`);
                 }
-                this.configError.emit();
+                this.configError.emit(err);
                 this.loading.set(false);
                 return of(null);
             }),

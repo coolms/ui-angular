@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { StateComponent } from '../state/state.component';
 
 /**
  * A raw layout node, mirroring the backend `LayoutNode` VO (which the render
@@ -39,7 +40,7 @@ interface ShowWhen { field: string; operator: string; value?: unknown }
     selector: 'app-layout-tree-editor',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [NgTemplateOutlet, FormsModule],
+    imports: [NgTemplateOutlet, FormsModule, StateComponent],
     template: `
         <div class="lte">
             @if (availableFields.length) {
@@ -68,7 +69,7 @@ interface ShowWhen { field: string; operator: string; value?: unknown }
             }
 
             @if (model.length === 0) {
-                <div class="lte__empty">No layout yet — add a container above. Fields render in declaration order until then.</div>
+                <cms-state kind="empty" placement="block" title="No layout yet. Add a container above. Fields render in declaration order until then." />
             }
         </div>
 
@@ -165,10 +166,6 @@ interface ShowWhen { field: string; operator: string; value?: unknown }
         .lte__hint { font-size: .6875rem; color: var(--cms-text-muted); margin-left: auto; }
         .lte__addrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
         .lte__addlabel { font-size: .6875rem; color: var(--cms-text-muted); }
-        .lte__empty {
-            padding: 12px; text-align: center; font-size: .75rem; color: var(--cms-text-muted);
-            border: 1px dashed var(--cms-border); border-radius: var(--cms-radius, 6px);
-        }
         .lte__node {
             display: flex; flex-direction: column; gap: 6px;
             border: 1px solid var(--cms-border); border-left: 3px solid var(--cms-primary, #2563eb);

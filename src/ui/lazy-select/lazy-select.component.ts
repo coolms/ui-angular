@@ -16,6 +16,7 @@ import {
 import { FloatingMenus } from '@coolms/core-angular';
 import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
 import { FLOATING_BELOW_THEN_ABOVE } from '../overlay/floating-positions';
+import { StateComponent } from '../state/state.component';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { CmsLoaderComponent } from '@coolms/core-angular';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -102,7 +103,7 @@ export type LazySelectSearchStyle = 'rql' | 'q';
     selector: 'app-lazy-select',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [CmsLoaderComponent, ReactiveFormsModule, CdkConnectedOverlay, CdkOverlayOrigin],
+    imports: [CmsLoaderComponent, ReactiveFormsModule, CdkConnectedOverlay, CdkOverlayOrigin, StateComponent],
     template: `
         <div class="lzs-trigger" #wrapper cdkOverlayOrigin #anchor="cdkOverlayOrigin" (click)="toggleOpen()">
             @if (selectedOption()) {
@@ -150,7 +151,7 @@ export type LazySelectSearchStyle = 'rql' | 'q';
                 @if (!loading()) {
                     <div class="lzs-list">
                         @if (filteredOptions().length === 0) {
-                            <div class="lzs-message">No results</div>
+                            <cms-state kind="empty" placement="block" class="lzs-empty" title="No results" />
                         }
                         @for (group of groupedOptions(); track group.name) {
                             @if (group.name !== null) {
@@ -266,6 +267,7 @@ export type LazySelectSearchStyle = 'rql' | 'q';
             font-size: .8125rem; color: var(--cms-text-muted, #4b5563);
             display: flex; align-items: center; justify-content: center; gap: 6px;
         }
+        .lzs-empty { display: block; padding: 7px 12px; }
         .lzs-hint {
             padding: 4px 12px; font-size: .7rem;
             color: var(--cms-text-muted, #4b5563); border-top: 1px solid var(--cms-border, #e5e7eb);

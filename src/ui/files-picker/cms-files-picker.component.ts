@@ -172,7 +172,7 @@ export function formatFilesPickerSize(bytes: number, locale?: string): string {
                 }
                 @default {
                     @if (rows().length === 0) {
-                        <cms-state kind="empty" placement="page" [title]="t('empty', 'This folder is empty')" />
+                        <cms-state kind="empty" placement="page" iconName="folder2-open" [title]="t('empty', 'This folder is empty')" />
                     } @else {
                         <div #listbox class="cms-fp__list" role="listbox" tabindex="0" aria-multiselectable="true"
                              data-test="fp-list" [attr.aria-label]="t('files', 'Files')"

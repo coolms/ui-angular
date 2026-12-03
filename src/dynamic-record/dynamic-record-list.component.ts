@@ -15,7 +15,8 @@ import { Store } from '@ngxs/store';
 import { Dialog } from '@angular/cdk/dialog';
 import { filter, map, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { DynamicRecordService, DynamicRecordDto } from './dynamic-record.service';
 import { DynamicRecordFormComponent } from './dynamic-record-form.component';
 import { RUNTIME_TYPES_PORT } from '../schema/runtime-types.port';
@@ -27,6 +28,7 @@ import { PageFooterService } from '../ui/page-footer.service';
 import { PageTitleService } from '../ui/page-title.service';
 import { DataGridComponent } from '../datagrid/datagrid.component';
 import { DataGridData } from '../datagrid/datagrid.types';
+import { StateComponent } from '../ui/state/state.component';
 import { AppConfigState } from '@coolms/core-angular';
 @Component({
     selector: 'app-dynamic-record-list',
@@ -35,25 +37,22 @@ import { AppConfigState } from '@coolms/core-angular';
     host: { '[attr.title]': 'null' },
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, DataGridComponent],
+    imports: [DataGridComponent, StateComponent],
     template: `
-        @if (configLoadFailed()) {
+        @if (configFailure(); as failure) {
+            <!-- The gridId config could not be read for another reason than a 404 -->
+            <cms-state kind="error" placement="page" title="The list could not be loaded." [error]="failure"
+                       [action]="{ label: 'Retry', run: retryConfig }" />
+        } @else if (configLoadFailed()) {
             <!-- No fields defined yet, or type not found (gridId config returned 404) -->
-            <div class="drl-empty">
-                <i class="bi bi-table drl-empty__icon"></i>
-                <p class="drl-empty__text">No fields defined yet.</p>
-                @if (embedded()) {
-                    <button class="drl-empty__link"
-                            (click)="switchToStructure.emit()">
-                        Add fields here
-                    </button>
-                } @else {
-                    <a routerLink="/system/entities" class="drl-empty__link">
-                        Add fields in Domain Explorer
-                    </a>
-                    <span class="drl-empty__hint"> to see columns here.</span>
-                }
-            </div>
+            @if (embedded()) {
+                <cms-state kind="empty" placement="page" iconName="table" title="No fields defined yet."
+                           [action]="{ label: 'Add fields here', run: addFieldsHere }" />
+            } @else {
+                <cms-state kind="empty" placement="page" iconName="table" title="No fields defined yet."
+                           description="Add fields in Domain Explorer to see columns here."
+                           [action]="{ label: 'Add fields in Domain Explorer', run: openDomainExplorer }" />
+            }
         } @else if (configBaseUrl()) {
             <!-- DataGrid — config fetched from /api/v1/datagrids/dynamic:{alias}.
                  Guarded by configBaseUrl() so the DataGrid never fires a request
@@ -71,27 +70,11 @@ import { AppConfigState } from '@coolms/core-angular';
                 (backgroundContextMenu)="recordBgContextMenu.emit($event)"
                 (rowActionTriggered)="onRowActionEvent($event)"
                 (loadMore)="onLoadMore($event)"
-                (configError)="onConfigError()" />
+                (configError)="onConfigError($event)" />
         }
     `,
     styles: [`
         :host { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-
-        .drl-empty {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            flex: 1;
-            gap: 8px;
-            padding: 48px 24px;
-            color: var(--cms-text-muted);
-            text-align: center;
-        }
-        .drl-empty__icon { font-size: 2.5rem; opacity: .4; }
-        .drl-empty__text { margin: 0; font-size: .95rem; }
-        .drl-empty__link { color: var(--cms-primary); text-decoration: underline; cursor: pointer; }
-        .drl-empty__hint { font-size: .85rem; }
     `],
 })
 export class DynamicRecordListComponent implements OnInit {
@@ -138,6 +121,7 @@ export class DynamicRecordListComponent implements OnInit {
     private readonly actions     = inject(PageActionsService, { optional: true });
     private readonly footer      = inject(PageFooterService, { optional: true });
     private readonly pageTitleSvc = inject(PageTitleService);
+    private readonly router      = inject(Router);
     private readonly destroyRef  = inject(DestroyRef);
 
     /** Schema -- loaded separately for form dialogs and title resolution. */
@@ -159,6 +143,9 @@ export class DynamicRecordListComponent implements OnInit {
 
     /** True when the gridId config endpoint returned an error (e.g. 404 -- no fields yet). */
     readonly configLoadFailed = signal(false);
+
+    /** The config failure when it was not a 404: shown as the error, not as "No fields defined yet". */
+    readonly configFailure = signal<unknown>(null);
 
     /** DataGrid config ID derived from the type alias. */
     readonly gridId = computed(() => `dynamic:${this.typeAlias()}`);
@@ -201,6 +188,7 @@ export class DynamicRecordListComponent implements OnInit {
             this.typeAlias(); // track
             untracked(() => {
                 this.configLoadFailed.set(false);
+                this.configFailure.set(null);
                 this.records.set([]);
                 this.total.set(0);
                 this.page.set(1);
@@ -268,9 +256,23 @@ export class DynamicRecordListComponent implements OnInit {
 
     // -- Config error handler ---------------------------------------------------
 
-    onConfigError(): void {
+    onConfigError(failure: unknown = null): void {
+        const notFound = failure === null || (failure instanceof HttpErrorResponse && failure.status === 404);
+        this.configFailure.set(notFound ? null : failure);
         this.configLoadFailed.set(true);
     }
+
+    /** Draws the grid again, which reads its config again. */
+    readonly retryConfig = (): void => {
+        this.configFailure.set(null);
+        this.configLoadFailed.set(false);
+    };
+
+    readonly addFieldsHere = (): void => this.switchToStructure.emit();
+
+    readonly openDomainExplorer = (): void => {
+        void this.router.navigate(['/system/entities']);
+    };
 
     // -- Row actions ------------------------------------------------------------
 

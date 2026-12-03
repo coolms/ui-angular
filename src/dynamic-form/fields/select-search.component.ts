@@ -9,6 +9,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { OverlayModule, ConnectedPosition } from '@angular/cdk/overlay';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { FieldItem, DataSourceDefinition, DataSourceOption } from '@coolms/core-angular';
+import { StateComponent } from '../../ui/state/state.component';
 /**
  * Combobox-style picker for relation/select fields with widget: select-search.
  * Trigger button opens a dropdown panel rendered via CDK Overlay, so the panel
@@ -20,7 +21,7 @@ import { FieldItem, DataSourceDefinition, DataSourceOption } from '@coolms/core-
     selector: 'app-select-search',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ReactiveFormsModule, OverlayModule],
+    imports: [ReactiveFormsModule, OverlayModule, StateComponent],
     template: `
         <button cdkOverlayOrigin
                 #triggerOrigin="cdkOverlayOrigin"
@@ -78,7 +79,7 @@ import { FieldItem, DataSourceDefinition, DataSourceOption } from '@coolms/core-
                             </button>
                         }
                         @if (filteredOptions().length === 0) {
-                            <div class="px-3 py-2 text-muted small">No results</div>
+                            <cms-state kind="empty" placement="block" class="d-block px-3 py-2" title="No results" />
                         }
                     }
                 </div>

@@ -12,6 +12,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ContextMenuService, type ContextMenuFocus, type ContextMenuItem } from './context-menu.service';
 import { EscCoordinatorService } from '../ui/esc-coordinator/esc-coordinator.service';
 import { KeyboardScopeService } from '../ui/keyboard-scope/keyboard-scope.service';
+import { StateComponent } from '../ui/state/state.component';
 
 /**
  * Generic right-click context menu rendered at a fixed screen position.
@@ -26,7 +27,7 @@ import { KeyboardScopeService } from '../ui/keyboard-scope/keyboard-scope.servic
     selector: 'coolms-context-menu',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [NgTemplateOutlet],
+    imports: [NgTemplateOutlet, StateComponent],
     template: `
         @if (svc.menu(); as ctx) {
             <!-- Invisible backdrop: click or right-click outside closes the menu -->
@@ -97,7 +98,7 @@ import { KeyboardScopeService } from '../ui/keyboard-scope/keyboard-scope.servic
                 </ng-template>
 
                 @if (ctx.items.length === 0) {
-                    <div class="ctx-empty">No actions available</div>
+                    <cms-state kind="empty" placement="block" class="ctx-empty" title="No actions available" />
                 }
             </div>
         }
@@ -176,11 +177,7 @@ import { KeyboardScopeService } from '../ui/keyboard-scope/keyboard-scope.servic
         .ctx-row { position: relative; }
         .ctx-submenu { position: absolute; left: 100%; top: -5px; margin-left: 2px; }
         .ctx-caret { margin-left: auto; font-size: .625rem; color: var(--cms-text-muted, #4b5563); }
-        .ctx-empty {
-            padding: 10px 16px;
-            font-size: .8125rem;
-            color: var(--cms-text-muted, #4b5563);
-        }
+        .ctx-empty { display: block; padding: 10px 16px; }
     `],
 })
 export class ContextMenuComponent {

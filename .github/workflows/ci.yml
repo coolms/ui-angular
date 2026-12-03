@@ -30,3 +30,17 @@ jobs:
   # README, a LICENSE matching the manifest, and CHANGELOG (coolms/.github's basic-files.yml), pinned to a commit.
   basic-files:
     uses: coolms/.github/.github/workflows/basic-files.yml@595d36957a135e7d753abe34ca1ce90a0a6f2215
+
+  # One empty state (2026-12-03): a class, an @empty block or words that make a hand-made empty state fail; the
+  # kit's <cms-state> draws them all. The same check as theme-admin's.
+  empty-states:
+    name: Empty states are the kit's
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: |
+          node --test scripts/check-empty-states.test.mjs
+          npm run lint:empty

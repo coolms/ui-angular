@@ -5,8 +5,8 @@
   <cms-elevation-required data-test="datagrid-elevation-required" (elevated)="retry()" />
 }
 @if (accessDenied()) {
-  <app-empty-state data-test="datagrid-denied" role="status" icon="slash-circle" title="Not available to you"
-                   hint="Your account may not read this list." />
+  <cms-state kind="denied" placement="page" data-test="datagrid-denied" title="Not available to you"
+             description="Your account may not read this list." />
 }
 @if (error(); as err) {
   <app-error-banner [message]="err" [showRetry]="true" (retry)="retry()" />
@@ -507,10 +507,10 @@
   @if (!loading() && !awaitingRows() && visibleRows().length === 0) {
     <tr>
       <td [attr.colspan]="colCount(cfg)" class="p-0">
-        <app-empty-state
-          [icon]="emptyStateIcon()"
+        <cms-state kind="empty" placement="page"
+          [iconName]="emptyStateIcon()"
           [title]="emptyStateTitle()"
-          [hint]="emptyStateHint()" />
+          [description]="emptyStateHint()" />
       </td>
     </tr>
   }

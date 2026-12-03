@@ -8,12 +8,13 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { FieldItem, DataSourceDefinition, DataSourceOption } from '@coolms/core-angular';
 import { MultiOptionRow, MultiOptionSelectComponent } from '../../ui/multi-option-select/multi-option-select.component';
+import { StateComponent } from '../../ui/state/state.component';
 
 @Component({
     selector: 'app-select-field',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ReactiveFormsModule, MultiOptionSelectComponent],
+    imports: [ReactiveFormsModule, MultiOptionSelectComponent, StateComponent],
     template: `
         <div class="form-group">
             <label [for]="item().alias" class="form-label">
@@ -82,7 +83,7 @@ import { MultiOptionRow, MultiOptionSelectComponent } from '../../ui/multi-optio
                                         </button>
                                     }
                                     @if (filteredOptions().length === 0) {
-                                        <div class="px-3 py-2 text-muted small">No results</div>
+                                        <cms-state kind="empty" placement="block" class="d-block px-3 py-2" title="No results" />
                                     }
                                     @for (opt of filteredOptions(); track opt.value; let i = $index) {
                                         <button type="button"
