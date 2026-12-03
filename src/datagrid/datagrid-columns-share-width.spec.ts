@@ -106,7 +106,7 @@ describe('DataGridComponent: the columns share the grid\'s width', () => {
         expect(getComputedStyle(chooser).position).toBe('sticky');
     });
 
-    it('a focused border is a separator: Right moves it a step, the table's width unchanged, Enter fits the column', () => {
+    it("a focused border is a separator: Right moves it a step, the table's width unchanged, Enter fits the column", () => {
         const handle = th('name').querySelector<HTMLElement>('.col-resize-handle')!;
         expect(handle.getAttribute('role')).toBe('separator');
         expect(handle.getAttribute('aria-orientation')).toBe('vertical');
