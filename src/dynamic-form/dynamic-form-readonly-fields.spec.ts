@@ -161,3 +161,56 @@ describe('DynamicFormComponent readonlyFields', () => {
         expect(Object.keys(emitted!)).toContain('ttl');
     });
 });
+
+/**
+ * A field its definition makes read-only (Last login, Member since) is shown as its label and its value as text, never
+ * an input box that looks editable (decided 2026-12-04). A field the page pins read-only (readonlyFields) keeps its
+ * disabled input: the page may free it again.
+ */
+describe('DynamicFormComponent: a read-only field is text, not an input', () => {
+    function item(alias: string, readonly: boolean): FieldItem {
+        return { alias, type: 'text', label: alias === 'lastLogin' ? 'Last login' : alias, required: false, readonly, locked: false, private: false, validators: [] };
+    }
+
+    function mount(items: FieldItem[], readonlyFields: string[] = []) {
+        TestBed.configureTestingModule({
+            imports: [DynamicFormComponent],
+            providers: [{ provide: FormRenderService, useValue: { fetch: () => of({ id: 'f', context: 'edit', // A field node names its field by its alias (the layout's own shape).
+            layout: items.map(i => ({ type: i.alias })), items, actions: [] }) } }],
+        });
+        const fixture = TestBed.createComponent(DynamicFormComponent);
+        fixture.componentRef.setInput('formId', 'f');
+        fixture.componentRef.setInput('context', 'edit');
+        fixture.componentRef.setInput('readonlyFields', readonlyFields);
+        fixture.detectChanges();
+        return fixture;
+    }
+
+    it('its label, then its value as text; no input for it', () => {
+        const fixture = mount([item('lastLogin', true), item('name', false)]);
+        fixture.componentInstance.getControl('lastLogin')!.setValue('2026-12-04 09:00');
+        fixture.detectChanges();
+        const el = fixture.nativeElement as HTMLElement;
+        const value = el.querySelector<HTMLElement>('[data-test="readonly-value"]')!;
+        expect(value.textContent?.trim()).toBe('2026-12-04 09:00');
+        expect(document.getElementById(value.getAttribute('aria-labelledby') ?? '')?.textContent?.trim()).toBe('Last login');
+        expect(el.querySelector('input#lastLogin')).withContext('no input box for a read-only field').toBeNull();
+        expect(el.querySelector('input#name')).withContext('an editable field keeps its input').not.toBeNull();
+    });
+
+    it('a value the form sets after the field is drawn shows; none shows nothing', () => {
+        const fixture = mount([item('lastLogin', true)]);
+        const value = (): string => ((fixture.nativeElement as HTMLElement).querySelector('[data-test="readonly-value"]')?.textContent ?? '').trim();
+        expect(value()).toBe('');
+        fixture.componentInstance.getControl('lastLogin')!.setValue('Never');
+        fixture.detectChanges();
+        expect(value()).toBe('Never');
+    });
+
+    it('a field the page pins read-only keeps its disabled input', () => {
+        const fixture = mount([item('ttl', false)], ['ttl']);
+        const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input#ttl');
+        expect(input).not.toBeNull();
+        expect(input!.disabled).toBeTrue();
+    });
+});
