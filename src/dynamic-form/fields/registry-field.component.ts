@@ -75,7 +75,16 @@ export class RegistryFieldComponent {
     /** Current control value, mirrored into a signal so external resets re-render. */
     readonly value = signal<unknown>(null);
     readonly disabled = computed(() => this.item().readonly || (this.control()?.disabled ?? false));
-    readonly config = computed<Record<string, unknown>>(() => ({}));
+    /** What a widget may need of its field beyond the value: where its choices come from, and how it is named. */
+    readonly config = computed<Record<string, unknown>>(() => {
+        const item = this.item();
+        return {
+            dataSource: item.dataSource ?? item.relation?.dataSource ?? null,
+            label: item.label,
+            hint: item.hint ?? null,
+            required: item.required,
+        };
+    });
 
     constructor() {
         // Seed from the control and track external value changes (patches /
