@@ -5,6 +5,7 @@ import {
 import { FloatingMenus } from '@coolms/core-angular';
 import { FormsModule } from '@angular/forms';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
+import { FollowFieldDirective } from '../overlay/follow-field.directive';
 
 /**
  * Text input with `{`-triggered DTMPL-token autocomplete.
@@ -28,7 +29,7 @@ import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
     selector: 'cms-dtmpl-token-input',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, OverlayModule],
+    imports: [FormsModule, OverlayModule, FollowFieldDirective],
     template: `
         <input #inputEl
                type="text"
@@ -42,7 +43,7 @@ import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
                cdkOverlayOrigin
                #triggerOrigin="cdkOverlayOrigin" />
 
-        <ng-template cdkConnectedOverlay
+        <ng-template cdkConnectedOverlay cmsFollowField
                      [cdkConnectedOverlayOrigin]="triggerOrigin"
                      [cdkConnectedOverlayOpen]="showOverlay() && filteredTokens().length > 0"
                      [cdkConnectedOverlayPositions]="overlayPositions"

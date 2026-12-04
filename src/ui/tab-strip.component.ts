@@ -16,6 +16,7 @@ import {
 import { FloatingMenus } from '@coolms/core-angular';
 import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
 import { FLOATING_BELOW_THEN_ABOVE_END } from './overlay/floating-positions';
+import { FollowFieldDirective } from './overlay/follow-field.directive';
 
 /** One tab in an {@link TabStripComponent}. */
 export interface TabStripItem {
@@ -56,7 +57,7 @@ export interface TabStripItem {
 @Component({
     selector: 'app-tab-strip',
     standalone: true,
-    imports: [CdkConnectedOverlay, CdkOverlayOrigin],
+    imports: [CdkConnectedOverlay, CdkOverlayOrigin, FollowFieldDirective],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <nav class="cms-tab-strip" role="tablist" #strip>
@@ -87,7 +88,7 @@ export interface TabStripItem {
             </div>
         </nav>
         <!-- In the overlay layer: the nav clips its overflow, and so may any box around the strip. -->
-        <ng-template cdkConnectedOverlay (detach)="menuOpen.set(false)"
+        <ng-template cdkConnectedOverlay cmsFollowField (detach)="menuOpen.set(false)"
                      [cdkConnectedOverlayOrigin]="anchor"
                      [cdkConnectedOverlayOpen]="menuOpen() && overflow().length > 0"
                      [cdkConnectedOverlayPositions]="floatingPositions"

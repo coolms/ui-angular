@@ -24,6 +24,7 @@ import { catchError, debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngxs/store';
 import { AuthState } from '@coolms/core-angular';
+import { FollowFieldDirective } from '../overlay/follow-field.directive';
 /**
  * One option row rendered in the dropdown.
  *
@@ -102,7 +103,7 @@ export type LazySelectSearchStyle = 'rql' | 'q';
     selector: 'app-lazy-select',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [CmsLoaderComponent, ReactiveFormsModule, CdkConnectedOverlay, CdkOverlayOrigin],
+    imports: [CmsLoaderComponent, ReactiveFormsModule, CdkConnectedOverlay, CdkOverlayOrigin, FollowFieldDirective],
     template: `
         <div class="lzs-trigger" #wrapper cdkOverlayOrigin #anchor="cdkOverlayOrigin" (click)="toggleOpen()">
             @if (selectedOption()) {
@@ -120,7 +121,7 @@ export type LazySelectSearchStyle = 'rql' | 'q';
 
         <!-- The dropdown floats in the overlay layer above the page, against the trigger: below it, above it where
              there is no room below; a dialog's body or a pane that clips never cuts it off. -->
-        <ng-template cdkConnectedOverlay (detach)="close()"
+        <ng-template cdkConnectedOverlay cmsFollowField (detach)="close()"
                      [cdkConnectedOverlayOrigin]="anchor"
                      [cdkConnectedOverlayOpen]="isOpen()"
                      [cdkConnectedOverlayPositions]="floatingPositions"

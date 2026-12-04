@@ -15,6 +15,7 @@ import { FLOATING_BELOW_THEN_ABOVE } from './overlay/floating-positions';
 
 import { Store } from '@ngxs/store';
 import { AppConfigState } from '@coolms/core-angular';
+import { FollowFieldDirective } from './overlay/follow-field.directive';
 /**
  * Panel-level locale switcher for the resolve-on-read / scope-on-write model:
  * one strip that drives whichever localized fields a panel shows, loading ONE
@@ -35,7 +36,7 @@ import { AppConfigState } from '@coolms/core-angular';
     selector: 'app-locale-switcher',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [CdkConnectedOverlay, CdkOverlayOrigin],
+    imports: [CdkConnectedOverlay, CdkOverlayOrigin, FollowFieldDirective],
     template: `
         @if (multiLocale()) {
             <div class="locsw">
@@ -65,7 +66,7 @@ import { AppConfigState } from '@coolms/core-angular';
                             <i class="bi bi-chevron-down locsw-caret"></i>
                             @if (activeInOverflow() && dirty()) { <span class="locsw-dot"></span> }
                         </button>
-                        <ng-template cdkConnectedOverlay (detach)="open.set(false)"
+                        <ng-template cdkConnectedOverlay cmsFollowField (detach)="open.set(false)"
                      [cdkConnectedOverlayOrigin]="anchor"
                      [cdkConnectedOverlayOpen]="open()"
                      [cdkConnectedOverlayPositions]="floatingPositions"

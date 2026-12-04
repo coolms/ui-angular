@@ -21,12 +21,13 @@ import {
 import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
 import { FLOATING_BELOW_THEN_ABOVE_END } from '../ui/overlay/floating-positions';
 import { DataGridColumnDef } from './datagrid.types';
+import { FollowFieldDirective } from '../ui/overlay/follow-field.directive';
 
 @Component({
     selector: 'coolms-column-chooser',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [CdkDropList, CdkDrag, CdkDragHandle, CdkDragPlaceholder, CdkConnectedOverlay, CdkOverlayOrigin],
+    imports: [CdkDropList, CdkDrag, CdkDragHandle, CdkDragPlaceholder, CdkConnectedOverlay, CdkOverlayOrigin, FollowFieldDirective],
     host: {
         '(document:click)': 'onOutsideClick($event)',
         style: 'position:relative; display:inline-block',
@@ -44,7 +45,7 @@ import { DataGridColumnDef } from './datagrid.types';
         <!-- Dropdown panel -->
         <!-- The panel floats in the overlay layer above the page, hung from the button's end: below it, above it where
              there is no room below; the grid's box, which clips, never cuts it off. -->
-        <ng-template cdkConnectedOverlay (detach)="open.set(false)"
+        <ng-template cdkConnectedOverlay cmsFollowField (detach)="open.set(false)"
                      [cdkConnectedOverlayOrigin]="anchor"
                      [cdkConnectedOverlayOpen]="open()"
                      [cdkConnectedOverlayPositions]="floatingPositions"

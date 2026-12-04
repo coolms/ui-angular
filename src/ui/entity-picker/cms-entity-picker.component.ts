@@ -20,6 +20,7 @@ import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/ove
 import { FLOATING_BELOW_THEN_ABOVE } from '../overlay/floating-positions';
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
+import { FollowFieldDirective } from '../overlay/follow-field.directive';
 /**
  * Generic entity picker -- drop-in replacement for
  * a scalar text input when a template's contextSchema declares a
@@ -50,7 +51,7 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
     selector: 'cms-entity-picker',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, CdkConnectedOverlay, CdkOverlayOrigin],
+    imports: [FormsModule, CdkConnectedOverlay, CdkOverlayOrigin, FollowFieldDirective],
     template: `
         <div class="cms-entity-picker"
              [class.cms-entity-picker--open]="isOpen()">
@@ -94,7 +95,7 @@ import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
 
             <!-- The results float in the overlay layer above the page, against the field: a dialog's body or a pane
                  that clips never cuts them off, and they open above the field where there is no room below. -->
-            <ng-template cdkConnectedOverlay (detach)="isOpen.set(false)"
+            <ng-template cdkConnectedOverlay cmsFollowField (detach)="isOpen.set(false)"
                          [cdkConnectedOverlayOrigin]="field"
                          [cdkConnectedOverlayOpen]="isOpen() && (results().length > 0 || searchQuery().length >= 2)"
                          [cdkConnectedOverlayPositions]="positions"
