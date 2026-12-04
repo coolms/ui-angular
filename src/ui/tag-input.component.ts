@@ -16,6 +16,7 @@ import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/ove
 import { FLOATING_BELOW_THEN_ABOVE } from './overlay/floating-positions';
 
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { FollowFieldDirective } from './overlay/follow-field.directive';
 
 /**
  * A selectable option for {@link TagInputComponent}'s label/value mode: the
@@ -51,7 +52,7 @@ export interface TagOption {
     selector: 'app-tag-input',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [CdkConnectedOverlay, CdkOverlayOrigin],
+    imports: [CdkConnectedOverlay, CdkOverlayOrigin, FollowFieldDirective],
     providers: [{
         provide: NG_VALUE_ACCESSOR,
         useExisting: forwardRef(() => TagInputComponent),
@@ -75,7 +76,7 @@ export interface TagOption {
                    (blur)="onBlur($event)" />
         </div>
 
-        <ng-template cdkConnectedOverlay (detach)="open.set(false)"
+        <ng-template cdkConnectedOverlay cmsFollowField (detach)="open.set(false)"
                      [cdkConnectedOverlayOrigin]="anchor"
                      [cdkConnectedOverlayOpen]="open() && filtered().length > 0"
                      [cdkConnectedOverlayPositions]="floatingPositions"

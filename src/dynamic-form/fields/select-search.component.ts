@@ -9,6 +9,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { OverlayModule, ConnectedPosition } from '@angular/cdk/overlay';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { FieldItem, DataSourceDefinition, DataSourceOption } from '@coolms/core-angular';
+import { FollowFieldDirective } from '../../ui/overlay/follow-field.directive';
 /**
  * Combobox-style picker for relation/select fields with widget: select-search.
  * Trigger button opens a dropdown panel rendered via CDK Overlay, so the panel
@@ -20,7 +21,7 @@ import { FieldItem, DataSourceDefinition, DataSourceOption } from '@coolms/core-
     selector: 'app-select-search',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ReactiveFormsModule, OverlayModule],
+    imports: [ReactiveFormsModule, OverlayModule, FollowFieldDirective],
     template: `
         <button cdkOverlayOrigin
                 #triggerOrigin="cdkOverlayOrigin"
@@ -33,7 +34,7 @@ import { FieldItem, DataSourceDefinition, DataSourceOption } from '@coolms/core-
             {{ triggerLabel() || (item().placeholder ?? 'Select') }}
         </button>
 
-        <ng-template cdkConnectedOverlay
+        <ng-template cdkConnectedOverlay cmsFollowField
                      [cdkConnectedOverlayOrigin]="triggerOrigin"
                      [cdkConnectedOverlayOpen]="isOpen()"
                      [cdkConnectedOverlayPositions]="overlayPositions"

@@ -6,6 +6,7 @@ import { FloatingMenus } from '@coolms/core-angular';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
+import { FollowFieldDirective } from '../ui/overlay/follow-field.directive';
 
 /**
  * Single option entry for MultiselectSearchComponent.
@@ -31,7 +32,7 @@ export interface MultiselectOption {
     selector: 'app-multiselect-search',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ReactiveFormsModule, OverlayModule],
+    imports: [ReactiveFormsModule, OverlayModule, FollowFieldDirective],
     template: `
         <!-- Selected chips row above trigger -->
         @if (value().length > 0) {
@@ -60,7 +61,7 @@ export interface MultiselectOption {
             {{ triggerLabel() }}
         </button>
 
-        <ng-template cdkConnectedOverlay
+        <ng-template cdkConnectedOverlay cmsFollowField
                      [cdkConnectedOverlayOrigin]="triggerOrigin"
                      [cdkConnectedOverlayOpen]="isOpen()"
                      [cdkConnectedOverlayPositions]="overlayPositions"

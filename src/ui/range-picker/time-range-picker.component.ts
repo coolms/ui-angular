@@ -18,6 +18,7 @@ import { FLOATING_BELOW_THEN_ABOVE } from '../overlay/floating-positions';
 import { UserCalendarPreferencesService } from '../../util/user-calendar-preferences.service';
 import { TimeOfDayPickerComponent } from './time-of-day-picker.component';
 import { formatLocalTime } from './prefs-format';
+import { FollowFieldDirective } from '../overlay/follow-field.directive';
 
 /**
  * -- Proper time range picker.
@@ -40,7 +41,7 @@ export interface TimeRangeValue {
     selector: 'app-time-range-picker',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [TimeOfDayPickerComponent, CdkConnectedOverlay, CdkOverlayOrigin],
+    imports: [TimeOfDayPickerComponent, CdkConnectedOverlay, CdkOverlayOrigin, FollowFieldDirective],
     template: `
         <div class="picker" [class.picker--disabled]="disabled()">
             @if (label()) {
@@ -69,7 +70,7 @@ export interface TimeRangeValue {
             </button>
             <!-- The panel floats in the overlay layer above the page, against the trigger: below it, above it where
                  there is no room below; a dialog's body or a pane that clips never cuts it off. -->
-            <ng-template cdkConnectedOverlay (detach)="open.set(false)"
+            <ng-template cdkConnectedOverlay cmsFollowField (detach)="open.set(false)"
                          [cdkConnectedOverlayOrigin]="anchor"
                          [cdkConnectedOverlayOpen]="open()"
                          [cdkConnectedOverlayPositions]="floatingPositions"

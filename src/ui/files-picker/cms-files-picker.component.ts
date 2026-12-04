@@ -29,6 +29,7 @@ import {
     type FilesPickerOptions,
     type FilesPickerTranslate,
 } from './cms-files-picker.types';
+import { FollowFieldDirective } from '../overlay/follow-field.directive';
 
 type Listing =
     | { readonly status: 'loading' }
@@ -80,7 +81,7 @@ export function formatFilesPickerSize(bytes: number, locale?: string): string {
     selector: 'cms-files-picker',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [StateComponent, CdkConnectedOverlay, CdkOverlayOrigin],
+    imports: [StateComponent, CdkConnectedOverlay, CdkOverlayOrigin, FollowFieldDirective],
     host: {
         'class': 'cms-files-picker',
         '[attr.aria-labelledby]': 'titleId',
@@ -131,7 +132,7 @@ export function formatFilesPickerSize(bytes: number, locale?: string): string {
                     </button>
                     <!-- The chosen files float in the overlay layer, hung from the chip's end: the picker's box, which
                          clips, never cuts them off. Esc closes them first; the picker stays. -->
-                    <ng-template cdkConnectedOverlay (detach)="showChosen.set(false)"
+                    <ng-template cdkConnectedOverlay cmsFollowField (detach)="showChosen.set(false)"
                                  (overlayOutsideClick)="onChosenOutside($event)"
                                  [cdkConnectedOverlayOrigin]="chip"
                                  [cdkConnectedOverlayOpen]="showChosen()"

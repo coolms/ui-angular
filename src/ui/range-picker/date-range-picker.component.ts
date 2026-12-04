@@ -21,6 +21,7 @@ import {
     DateRangeOverlayResult,
 } from './date-range-overlay.component';
 import { formatLocalDate } from './prefs-format';
+import { FollowFieldDirective } from '../overlay/follow-field.directive';
 
 /**
  * -- Proper date range picker.
@@ -60,7 +61,7 @@ export interface DateRangeValue {
     selector: 'app-date-range-picker',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [DateRangeOverlayComponent, CdkConnectedOverlay, CdkOverlayOrigin],
+    imports: [DateRangeOverlayComponent, CdkConnectedOverlay, CdkOverlayOrigin, FollowFieldDirective],
     template: `
         <div class="picker" [class.picker--disabled]="disabled()">
             @if (label()) {
@@ -89,7 +90,7 @@ export interface DateRangeValue {
             </button>
             <!-- The panel floats in the overlay layer above the page, against the trigger: below it, above it where
                  there is no room below; a dialog's body or a pane that clips never cuts it off. -->
-            <ng-template cdkConnectedOverlay (detach)="open.set(false)"
+            <ng-template cdkConnectedOverlay cmsFollowField (detach)="open.set(false)"
                          [cdkConnectedOverlayOrigin]="anchor"
                          [cdkConnectedOverlayOpen]="open()"
                          [cdkConnectedOverlayPositions]="floatingPositions"
