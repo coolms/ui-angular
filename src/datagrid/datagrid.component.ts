@@ -2849,8 +2849,17 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         // lives INSIDE the first data cell, not a dedicated column.
         return this.visibleColumns().length
             + (cfg.draggable ? 1 : 0)
-            + (cfg.rowActions.length > 0 ? 1 : 0)
+            + (this.hasInlineRowActions(cfg) ? 1 : 0)
             + 1;
+    }
+
+    /**
+     * Whether the rows carry their actions inline, a column of icons: only on a grid whose page binds no row menu. A
+     * page that binds one (rowMenu) offers its actions from the action bar and the row menu, like every list page, and
+     * draws no inline column, on any device.
+     */
+    hasInlineRowActions(cfg: DataGridConfig): boolean {
+        return cfg.rowActions.length > 0 && this.rowMenu() === null;
     }
 
     /**

@@ -92,7 +92,7 @@
               }
             </th>
           }
-          @if (cfg.rowActions.length > 0) {
+          @if (hasInlineRowActions(cfg)) {
             <th
               [class.action-col-hidden]="!showInlineActions()"
             style="width:120px"></th>
@@ -241,7 +241,7 @@
 }
 </th>
 }
-@if (cfg.rowActions.length > 0) {
+@if (hasInlineRowActions(cfg)) {
   <th
   [class.action-col-hidden]="!showInlineActions()"></th>
 }
@@ -461,7 +461,7 @@
       }
       <!-- Row actions — hidden on pointer devices when showActionColumn=false;
       always visible on touch devices via @media (hover: none) CSS -->
-      @if (cfg.rowActions.length > 0) {
+      @if (hasInlineRowActions(cfg)) {
         <td
           [class.action-col-hidden]="!showInlineActions()"
           style="vertical-align:middle">
@@ -489,7 +489,7 @@
             <span class="cms-skeleton-bar"></span>
           </td>
         }
-        @if (cfg.rowActions.length > 0) {
+        @if (hasInlineRowActions(cfg)) {
           <td></td>
         }
         <td class="col-chooser-td"></td>

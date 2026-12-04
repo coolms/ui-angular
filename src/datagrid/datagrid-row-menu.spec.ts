@@ -102,6 +102,18 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
         return event;
     }
 
+    it('a page that binds its row menu gets no inline actions column, on any device; unbound, the column is drawn', () => {
+        const cells = (): number => (fixture.nativeElement as HTMLElement).querySelectorAll('coolms-datagrid-row-actions').length;
+        const cfg = grid.config()!;
+        expect(grid.hasInlineRowActions(cfg)).withContext('unbound: the grid\'s own row actions, inline').toBeTrue();
+        expect(cells()).withContext('one inline cell per row').toBe(2);
+        bound();
+        fixture.detectChanges();
+        expect(grid.hasInlineRowActions(cfg)).withContext('bound: the action bar and the row menu carry them').toBeFalse();
+        expect(cells()).withContext('not drawn at all (not only hidden by CSS)').toBe(0);
+        expect(grid.colCount(cfg)).toBe(grid.visibleColumns().length + 1);
+    });
+
     it('a first right-click on an unselected row selects it and opens the bar\'s row actions for it, never an empty menu', () => {
         const page = bound();
         rightClick(A);
