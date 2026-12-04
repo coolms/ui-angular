@@ -53,6 +53,7 @@ export * from './ui/field-widgets/builtin/text-field-widget.component';
 export * from './ui/field-widgets/builtin/textarea-field-widget.component';
 export * from './ui/field-widgets/field-widget-host.component';
 export * from './ui/field-widgets/field-widget-registry';
+export * from './ui/field-widgets/memberships-field-widget.component';
 export * from './ui/field-widgets/tag-field-widget.component';
 export * from './ui/field-widgets/taxonomy-field-widget.component';
 export * from './ui/file-editor-registry';
