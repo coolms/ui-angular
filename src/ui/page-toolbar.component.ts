@@ -18,6 +18,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngxs/store';
 import { AppConfigState, NaviGraphService, NaviGraphNode } from '@coolms/core-angular';
 import { capabilityStateOf, refusalPhraseOf } from './capability-state';
+import { disablingConditions } from './disabled-by';
 import { ContextMenuService, UNWORDED_REASON, type ContextMenuItem } from '../context-menu/context-menu.service';
 import { givingWayUnits } from './section-head/cms-section-actions.component';
 import { SectionRowFit, type SectionPlan } from './section-head/section-fit';
@@ -728,7 +729,11 @@ export class PageToolbarComponent {
         const actionId = String(meta['action'] ?? node.path);
 
         const active     = this.evalMetaCondition(meta['activeWhen'], ctx);
-        const unavailable = this.evalMetaCondition(meta['disabledWhen'], ctx);
+        // Its disabling conditions (disabledBy, then the disabledWhen triple): the first that holds disables it and
+        // gives its sentence; none declared leaves `unavailable` undefined, as before.
+        const conditions = disablingConditions(meta);
+        const hit = conditions.find(c => true === this.evalMetaCondition(c.when, ctx));
+        const unavailable = conditions.length === 0 ? undefined : hit !== undefined;
         const busy        = this.evalMetaCondition(meta['busyWhen'], ctx);
         // A node naming a `capability` takes its state from the page's subjects:
         // `denied` disables it (it stays put, so the bar does not reflow as the
@@ -768,9 +773,7 @@ export class PageToolbarComponent {
             ...(locked ? { locked: true } : {}),
             ...(denied ? { refusal: refusalPhraseOf(meta, ctx) } : {}),
             // Unavailable by the node's own condition: the server's sentence for it, as given, or the kit's words.
-            ...(!denied && true === unavailable
-                ? { refusal: typeof meta['disabledReasonText'] === 'string' && meta['disabledReasonText'] !== '' ? meta['disabledReasonText'] : UNWORDED_REASON }
-                : {}),
+            ...(!denied && hit !== undefined ? { refusal: hit.reasonText ?? UNWORDED_REASON } : {}),
         };
     }
 
