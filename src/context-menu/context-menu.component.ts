@@ -74,8 +74,8 @@ import { KeyboardScopeService } from '../ui/keyboard-scope/keyboard-scope.servic
                             [attr.aria-haspopup]="item.children ? 'menu' : null"
                             [attr.aria-expanded]="item.children ? openSub() === item.id : null"
                             [disabled]="item.disabled ?? false"
-                            [attr.title]="item.locked ? item.label + ' \u2014 needs an elevated session'
-                                : (item.refusal ? item.label + ' \u2014 ' + item.refusal : null)"
+                            [attr.title]="item.locked ? item.label + ': ' + (item.lockReason || 'needs an elevated session')
+                                : (item.refusal ? item.label + ': ' + item.refusal : null)"
                             (click)="choose(item, top)">
                         @if (item.checked !== undefined) {
                             <i class="bi ctx-icon ctx-check" [class.bi-check-lg]="item.checked" aria-hidden="true"></i>
@@ -86,7 +86,7 @@ import { KeyboardScopeService } from '../ui/keyboard-scope/keyboard-scope.servic
                         {{ item.label }}
                         @if (item.locked) {
                             <i class="bi bi-lock-fill ctx-lock" aria-hidden="true"></i>
-                            <span class="ctx-sr"> (needs an elevated session)</span>
+                            <span class="ctx-sr"> ({{ item.lockReason || 'needs an elevated session' }})</span>
                         } @else if (item.refusal) {
                             <span class="ctx-sr"> ({{ item.refusal }})</span>
                         }

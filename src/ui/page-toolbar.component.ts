@@ -16,9 +16,10 @@ import {
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngxs/store';
-import { AppConfigState, NaviGraphService, NaviGraphNode } from '@coolms/core-angular';
+import { AppConfigState, NaviGraphService, NaviGraphNode, naviAccessOf } from '@coolms/core-angular';
 import { capabilityStateOf, refusalPhraseOf } from './capability-state';
-import { disablingConditions } from './disabled-by';
+import { lockReasonOf, UNWORDED_LOCK } from './selection-cardinality';
+import { nodeAvailability } from './node-availability';
 import { ContextMenuService, UNWORDED_REASON, type ContextMenuItem } from '../context-menu/context-menu.service';
 import { givingWayUnits } from './section-head/cms-section-actions.component';
 import { SectionRowFit, type SectionPlan } from './section-head/section-fit';
@@ -39,6 +40,8 @@ export interface ToolbarAction {
      * is the page's.
      */
     locked?:  boolean;
+    /** Why it is locked, as the server says it beside the node (`accessReason`); the kit's words when it says none. */
+    lockReason?: string;
     /**
      * Why a denied action is disabled, in words -- "not allowed for 2 of 5 selected items" -- shown in its
      * tooltip and said to a screen reader after the label, as a lock's reason is.
@@ -406,6 +409,8 @@ export class PageToolbarComponent {
      * the section's declared title, for its section head.
      */
     titleChanged = output<string | null>();
+    /** The tree as loaded (empty while it loads or without one): the list page hands it to its grid's row menu. */
+    nodesChanged = output<NaviGraphNode[]>();
 
     // -- NaviGraph self-loading ------------------------------------------------
     /** When set, loads actions from the NaviGraph tree with this slug. */
@@ -434,7 +439,7 @@ export class PageToolbarComponent {
         effect(() => {
             const slug = this.treeSlug();
             if (!slug) {
-                untracked(() => this.toolbarNodes.set([]));
+                untracked(() => { this.toolbarNodes.set([]); this.nodesChanged.emit([]); });
                 return;
             }
             const pattern = this.store.selectSnapshot(AppConfigState.manifest)?.navi?.graphBySlug;
@@ -443,7 +448,7 @@ export class PageToolbarComponent {
             untracked(() => {
                 this.naviGraph.loadTree(url)
                     .pipe(takeUntilDestroyed(this.destroyRef))
-                    .subscribe(nodes => this.toolbarNodes.set(nodes));
+                    .subscribe(nodes => { this.toolbarNodes.set(nodes); this.nodesChanged.emit(nodes); });
             });
         });
 
@@ -712,7 +717,7 @@ export class PageToolbarComponent {
     protected tooltip(action: ToolbarAction): string {
         const name = action.title ?? action.label ?? '';
         if (true === action.locked) {
-            return name + ': needs an elevated session';
+            return name + ': ' + (action.lockReason ?? UNWORDED_LOCK);
         }
 
         return undefined !== action.refusal ? name + ': ' + action.refusal : name;
@@ -720,7 +725,7 @@ export class PageToolbarComponent {
 
     /** Why a locked or refused action is so: the button's description, the same words as its tooltip's. */
     protected reasonPhrase(action: ToolbarAction): string {
-        return true === action.locked ? 'needs an elevated session' : (action.refusal ?? '');
+        return true === action.locked ? (action.lockReason ?? UNWORDED_LOCK) : (action.refusal ?? '');
     }
 
     /** Converts a NaviGraphNode to a ToolbarAction for rendering. */
@@ -729,23 +734,20 @@ export class PageToolbarComponent {
         const actionId = String(meta['action'] ?? node.path);
 
         const active     = this.evalMetaCondition(meta['activeWhen'], ctx);
-        // Its disabling conditions (disabledBy, then the disabledWhen triple): the first that holds disables it and
-        // gives its sentence; none declared leaves `unavailable` undefined, as before.
-        const conditions = disablingConditions(meta);
-        const hit = conditions.find(c => true === this.evalMetaCondition(c.when, ctx));
-        const unavailable = conditions.length === 0 ? undefined : hit !== undefined;
         const busy        = this.evalMetaCondition(meta['busyWhen'], ctx);
         // A node naming a `capability` takes its state from the page's subjects:
         // `denied` disables it (it stays put, so the bar does not reflow as the
         // selection changes), `elevate` locks it. No answer leaves it as it was.
         const capability = capabilityStateOf(meta, ctx);
         const denied     = 'denied' === capability;
-        const locked     = 'elevate' === capability;
-        // Busy implies disabled: an action already running must not be pressed
-        // twice. All three undefined leaves `disabled` undefined -- see below.
-        const disabled = undefined === unavailable && undefined === busy && undefined === capability
-            ? undefined
-            : true === unavailable || true === busy || denied;
+        // Locked: allowed once the session is elevated, as the page's subjects answer it or as the server serves the
+        // node itself (access: elevate); drawn with the lock after its label, never hidden.
+        const locked     = 'elevate' === capability || ('denied' !== capability && 'elevate' === naviAccessOf(node));
+        // Disabled as the row menu and the row keys read it (node-availability.ts): a denied capability, its disabling
+        // conditions (disabledBy, then the disabledWhen triple), busy (an action already running is not pressed twice),
+        // the single-row rule, static `disabled`. A node declaring none of them leaves `disabled` undefined -- see below.
+        const availability = nodeAvailability(meta, ctx, when => true === this.evalMetaCondition(when, ctx));
+        const disabled = availability.declared ? availability.disabled : undefined;
         const label = true === busy && undefined !== meta['busyLabel']
             ? String(meta['busyLabel'])
             : (undefined !== meta['label'] ? String(meta['label']) : undefined);
@@ -770,10 +772,9 @@ export class PageToolbarComponent {
             divider: (meta['type'] as string | undefined) === 'separator',
             active,
             disabled,
-            ...(locked ? { locked: true } : {}),
-            ...(denied ? { refusal: refusalPhraseOf(meta, ctx) } : {}),
-            // Unavailable by the node's own condition: the server's sentence for it, as given, or the kit's words.
-            ...(!denied && hit !== undefined ? { refusal: hit.reasonText ?? UNWORDED_REASON } : {}),
+            ...(locked ? { locked: true, lockReason: lockReasonOf(node as { accessReason?: unknown }) } : {}),
+            // Why it is off: the refusal, the server's sentence for its condition as given, the single-row sentence.
+            ...(availability.reason !== null ? { refusal: availability.reason } : {}),
         };
     }
 
