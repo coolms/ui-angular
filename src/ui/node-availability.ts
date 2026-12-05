@@ -26,7 +26,7 @@ const condition = (value: unknown): Record<string, unknown> | null =>
  * action never runs, whichever of the three asks.
  */
 export function nodeAvailability(meta: Readonly<Record<string, unknown>>, context: Readonly<Record<string, unknown>>, holds: Holds): NodeAvailability {
-    const capability = capabilityStateOf(meta, context as Record<string, unknown>);
+    const capability = capabilityStateOf(meta, context);
     const hit = firstDisabling(meta, holds);
     const busyWhen = condition(meta['busyWhen']);
     const busy = busyWhen !== null && holds(busyWhen);
@@ -35,7 +35,7 @@ export function nodeAvailability(meta: Readonly<Record<string, unknown>>, contex
         || oneOnly !== null || condition(meta['disabledWhen']) !== null || Array.isArray(meta['disabledBy']);
 
     if ('denied' === capability) {
-        return { disabled: true, reason: refusalPhraseOf(meta, context as Record<string, unknown>), declared };
+        return { disabled: true, reason: refusalPhraseOf(meta, context), declared };
     }
     if (hit !== null) {
         return { disabled: true, reason: hit.reasonText ?? UNWORDED_REASON, declared };

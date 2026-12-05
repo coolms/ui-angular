@@ -4,6 +4,7 @@ import { NgxsModule } from '@ngxs/store';
 import { AppConfigState, type NaviGraphNode } from '@coolms/core-angular';
 import { ContextMenuService, type ContextMenuItem } from '../context-menu/context-menu.service';
 import type { BoundGrid, RowMenuSource } from '../ui/row-menu-source';
+import { PageToolbarComponent } from '../ui/page-toolbar.component';
 import { DataGridComponent } from './datagrid.component';
 import type { DataGridConfig, DataGridData, DataGridRowAction } from './datagrid.types';
 
@@ -238,6 +239,49 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
         TestBed.tick();
         expect(held).withContext('unbound: no grid for a run').toBeNull();
         expect(counts[counts.length - 1]).withContext('and nothing selected').toBe(0);
+    });
+
+    it('the row menu and the action bar show the same set of selection actions', () => {
+        // One tree, as a list page serves it: a header action, an always-present one, a single-row action marked
+        // default, a multiple one run per row, a locked one (elevation would grant it), and a separator.
+        const TREE: NaviGraphNode[] = [
+            node('/new', { action: 'create', label: 'New', position: 'header' }),
+            node('/reload', { action: 'reload', label: 'Reload' }),
+            node('/sep', { type: 'separator', showWhen: SELECTED }),
+            node('/edit', { action: 'edit', label: 'Edit', selection: 'single', defaultAction: true, showWhen: SELECTED }),
+            node('/archive', { action: 'archive', label: 'Archive', selection: 'multiple', showWhen: SELECTED,
+                bulk: { resource: 'POST /api/v1/things/{id}/archive', noun: 'thing', nouns: 'things' } }),
+            { ...node('/export', { action: 'export', label: 'Export', showWhen: SELECTED }), access: 'elevate' } as NaviGraphNode,
+            node('/delete', { action: 'delete', label: 'Delete', danger: true, selection: 'multiple', showWhen: SELECTED,
+                bulk: { resource: 'DELETE /api/v1/things/{id}', noun: 'thing', nouns: 'things' } }),
+        ];
+        // The real action bar, fed the same tree and drawn for a context: the ids of the row it draws.
+        const bar = TestBed.createComponent(PageToolbarComponent);
+        bar.componentRef.setInput('treeSlug', 'navi.toolbar.things');
+        bar.detectChanges();
+        (bar.componentInstance as unknown as { toolbarNodes: { set(n: NaviGraphNode[]): void } }).toolbarNodes.set(TREE);
+        const barIds = (context: Record<string, unknown>): Set<string> => {
+            bar.componentRef.setInput('context', context);
+            bar.detectChanges();
+            return new Set(bar.componentInstance.resolvedLeft().filter(a => a.divider !== true && a.hidden !== true).map(a => a.id));
+        };
+        const nothing = barIds({ _selected: false, _selectionCount: 0 });
+
+        const page = new Page(TREE, () => grid);
+        fixture.componentRef.setInput('rowMenu', page);
+        for (const ids of [['a'], ['a', 'b']]) {
+            grid.selectedRowIds.set(new Set(ids));
+            TestBed.tick();
+            page.rendered();
+            rightClick(A);
+            render(page);
+            const menu = new Set(opened[opened.length - 1].items.filter(i => i.divider !== true).map(i => i.id));
+            // What the selection brings to the bar: drawn with this selection, not with nothing selected.
+            const brought = new Set([...barIds(page.context())].filter(id => !nothing.has(id)));
+
+            expect([...menu].sort()).withContext(`${ids.length} selected: the menu's set is the bar's`).toEqual([...brought].sort());
+            expect(brought.size).withContext('the control: the selection brings actions at all').toBeGreaterThan(0);
+        }
     });
 
     it('with 2+ rows selected, a single-row action is in the menu but off, with its reason; a multiple one stays on', () => {
