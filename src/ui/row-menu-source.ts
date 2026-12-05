@@ -24,6 +24,11 @@ export interface BoundGrid {
     selectedRows(): readonly Record<string, unknown>[];
     select(ids: readonly string[]): void;
     reload(): void;
+    /**
+     * Reloads and selects these rows again once the reload has brought them back: a grid fed by its page clears its
+     * rows at the reset, so a selection made before it would be pruned with them.
+     */
+    reloadKeeping(ids: readonly string[]): void;
 }
 
 /** The selection facts set to "nothing selected": what the bar shows before any row is chosen. */

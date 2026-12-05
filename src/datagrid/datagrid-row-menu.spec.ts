@@ -3,7 +3,7 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgxsModule } from '@ngxs/store';
 import { AppConfigState, type NaviGraphNode } from '@coolms/core-angular';
 import { ContextMenuService, type ContextMenuItem } from '../context-menu/context-menu.service';
-import type { RowMenuSource } from '../ui/row-menu-source';
+import type { BoundGrid, RowMenuSource } from '../ui/row-menu-source';
 import { DataGridComponent } from './datagrid.component';
 import type { DataGridConfig, DataGridData, DataGridRowAction } from './datagrid.types';
 
@@ -177,6 +177,67 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
 
         expect(page.acted).toEqual(['delete']);
         expect(own).toBe(0);
+    });
+
+    it('Enter never runs a default action the bar shows off: a single-row Edit with two rows selected', () => {
+        const page = new Page([node('/edit', { action: 'edit', selection: 'single', defaultAction: true, showWhen: SELECTED })], () => grid);
+        fixture.componentRef.setInput('rowMenu', page);
+        grid.selectedRowIds.set(new Set(['a', 'b']));
+        grid.focusedRowId.set('a');
+        TestBed.tick();
+        page.rendered();
+
+        expect(press('Enter').defaultPrevented).withContext('the key is still the bar\'s').toBeTrue();
+        expect(page.acted).toEqual([]);
+
+        grid.selectedRowIds.set(new Set(['a']));
+        TestBed.tick();
+        page.rendered();
+        press('Enter');
+        expect(page.acted).withContext('the control: one row selected, it runs').toEqual(['edit']);
+    });
+
+    it('the Delete key never runs a Delete the bar shows off: by its disabledBy, static disabled, or busy', () => {
+        const holds = { field: '_selected', op: 'eq', value: true };
+        for (const off of [
+            { disabledBy: [{ when: holds, reason: 'held', reasonText: 'Held.' }] },
+            { disabled: true },
+            { busyWhen: holds },
+        ]) {
+            const page = new Page([node('/delete', { action: 'delete', danger: true, showWhen: SELECTED, ...off })], () => grid);
+            fixture.componentRef.setInput('rowMenu', page);
+            grid.selectedRowIds.set(new Set(['a']));
+            TestBed.tick();
+            page.rendered();
+            press('Delete');
+            expect(page.acted).withContext(JSON.stringify(off)).toEqual([]);
+        }
+    });
+
+    it('rows kept through a reload stay selected once a grid fed by its page has them back; unbound, the page lets go', () => {
+        let held: BoundGrid | null = null;
+        const counts: number[] = [];
+        const page = Object.assign(new Page(tree(false), () => grid), {
+            attachGrid: (g: BoundGrid | null) => { held = g; },
+        });
+        const told = page.selectionChanged.bind(page);
+        page.selectionChanged = (n: number) => { counts.push(n); told(n); };
+        fixture.componentRef.setInput('rowMenu', page);
+        TestBed.tick();
+        expect(held).not.toBeNull();
+
+        held!.reloadKeeping(['b']);
+        // The page clears its items at the reset, then delivers them again.
+        fixture.componentRef.setInput('externalData', { items: [], totalItems: 0, page: 1, limit: 25, totalPages: 0 } as DataGridData);
+        TestBed.tick();
+        fixture.componentRef.setInput('externalData', { items: [A, B], totalItems: 2, page: 1, limit: 25, totalPages: 1 } as DataGridData);
+        TestBed.tick();
+        expect([...grid.selectedRowIds()]).toEqual(['b']);
+
+        fixture.componentRef.setInput('rowMenu', null);
+        TestBed.tick();
+        expect(held).withContext('unbound: no grid for a run').toBeNull();
+        expect(counts[counts.length - 1]).withContext('and nothing selected').toBe(0);
     });
 
     it('with 2+ rows selected, a single-row action is in the menu but off, with its reason; a multiple one stays on', () => {

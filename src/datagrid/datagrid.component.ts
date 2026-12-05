@@ -74,6 +74,7 @@ import {
 } from '@coolms/core-angular';
 import { ContextMenuService, ContextMenuItem } from '../context-menu/context-menu.service';
 import { actionIdOf, defaultActionNode, rowMenuNodes, type RowMenuSource } from '../ui/row-menu-source';
+import { nodeAvailability } from '../ui/node-availability';
 import {
     DateRangePickerComponent,
     type DateRangeValue,
@@ -474,14 +475,27 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     readonly rowMenu = input<RowMenuSource | null>(null);
 
     /** The bound page may run an action once per selected row (bulk-action.ts): it gets the rows, selection, reload. */
-    private readonly attachToPage = effect(() => {
+    private readonly attachToPage = effect((onCleanup) => {
         const source = this.rowMenu();
         untracked(() => source?.attachGrid?.({
             selectedRows: () => this.selectableRows().filter(r => this.selectedRowIds().has(this.rowId(r))),
             select: ids => this.applySelection(new Set(ids), ids[0] ?? null, ids[0] ?? null),
             reload: () => this.reload(),
+            reloadKeeping: ids => {
+                this.keepSelecting = new Set(ids);
+                this.applySelection(new Set(ids), ids[0] ?? null, ids[0] ?? null);
+                this.reload();
+            },
+        }));
+        // Unbound or destroyed, the page no longer holds this grid: no target for a run, nothing selected.
+        onCleanup(() => untracked(() => {
+            source?.attachGrid?.(null);
+            source?.selectionChanged?.(0);
         }));
     });
+
+    /** Rows to select again once a reload brings them back (reloadKeeping): kept through the reset's empty rows. */
+    private keepSelecting = new Set<string>();
 
     /** The bound page hears how many rows are selected, for its single-row actions (selection-cardinality.ts). */
     private readonly tellSelection = effect(() => {
@@ -2542,6 +2556,15 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     /** Drop ids that are no longer present in the rows list; keeps anchor/focus in sync. */
     private reconcileSelectionWithRows(rows: ReadonlyArray<Record<string, unknown>>): void {
         const valid = new Set(rows.map(r => this.rowId(r)));
+        // Rows kept through a reload (reloadKeeping): while the reset has emptied the rows they wait; once rows are
+        // back, the ones among them are the selection, and the wait ends.
+        if (this.keepSelecting.size > 0) {
+            if (rows.length === 0) return;
+            const back = [...this.keepSelecting].filter(id => valid.has(id));
+            this.keepSelecting = new Set();
+            this.applySelection(new Set(back), back[0] ?? null, back[0] ?? null);
+            return;
+        }
         const current = this.selectedRowIds();
         let changed = false;
         const next = new Set<string>();
@@ -2678,12 +2701,14 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         return node !== null && this.runNode(source, node, ctx);
     }
 
-    /** Runs a bar node unless it is disabled (a disabled action does nothing, as its button does); the key is taken either way. */
+    /**
+     * Runs a bar node unless it is disabled, read as the bar and the row menu read it (node-availability.ts): a denied
+     * capability, its disabling conditions, busy, the single-row rule, static `disabled`. A disabled action does nothing,
+     * as its button does; the key is still the bar's, so it is taken either way.
+     */
     private runNode(source: RowMenuSource, node: NaviGraphNode, ctx: Record<string, unknown>): boolean {
-        // A disabled action does nothing, as its button does; the key is still the bar's, so it is taken.
-        const disabledWhen = node.meta['disabledWhen'] as Record<string, unknown> | undefined;
-        const off = disabledWhen !== undefined && this.naviGraph.matchesShowWhen(disabledWhen, ctx);
-        if (!off) source.act(actionIdOf(node));
+        const availability = nodeAvailability(node.meta, ctx, when => this.naviGraph.matchesShowWhen(when, ctx));
+        if (!availability.disabled) source.act(actionIdOf(node));
         return true;
     }
 

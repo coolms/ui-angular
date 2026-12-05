@@ -51,7 +51,10 @@ describe('cms-list-page: an action run once per selected row', () => {
         ref.componentRef.setInput('toolbarTreeSlug', 'navi.toolbar.identity.groups');
         page = ref.componentInstance;
         (page as unknown as { treeNodes: { set: (n: NaviGraphNode[]) => void } }).treeNodes.set([DELETE]);
-        const grid: BoundGrid = { selectedRows: () => ROWS, select: ids => { selected = [...ids]; }, reload: () => { reloads++; } };
+        const grid: BoundGrid = {
+            selectedRows: () => ROWS, select: ids => { selected = [...ids]; }, reload: () => { reloads++; },
+            reloadKeeping: ids => { selected = [...ids]; reloads++; },
+        };
         page.attachGrid(grid);
         http = TestBed.inject(HttpTestingController);
     });
@@ -100,6 +103,30 @@ describe('cms-list-page: an action run once per selected row', () => {
         expect(summary.message).toBe('Not done:\nBackup: A system group cannot be deleted.\nMedia: Something went wrong.');
         expect(summary.message).not.toContain('raw 403');
         expect(summary.cancelLabel).toBe('');
+    });
+
+    it('one run at a time: Delete again while the items are being sent asks nothing and sends nothing twice', async () => {
+        page.onAction('delete');
+        await settle();
+        http.expectOne('/api/v1/auth/groups/g1').flush(null, { status: 204, statusText: 'No Content' });
+        await settle();
+        page.onAction('delete');
+        await settle();
+
+        expect(asked.length).withContext('no second confirmation').toBe(1);
+        for (const id of ['g2', 'g3']) {
+            http.expectOne(`/api/v1/auth/groups/${id}`).flush(null, { status: 204, statusText: 'No Content' });
+            await settle();
+        }
+        expect(toasts).toEqual(['Delete: 3 groups done']);
+
+        page.onAction('delete');
+        await settle();
+        expect(asked.length).withContext('the run over, another may start').toBe(2);
+        for (const id of ['g1', 'g2', 'g3']) {
+            http.expectOne(`/api/v1/auth/groups/${id}`).flush(null, { status: 204, statusText: 'No Content' });
+            await settle();
+        }
     });
 
     it('an action its node does not declare per row goes to the page, as before', () => {

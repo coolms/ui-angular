@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { disablingConditions, firstDisabling } from '../ui/disabled-by';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Store } from '@ngxs/store';
@@ -129,6 +130,77 @@ describe('ContextMenuService disabled for a reason', () => {
         const [item] = itemsFor(ARCHIVE, { _archive: 'can' });
         expect(item.disabled).toBeFalse();
         expect(item.refusal).toBeUndefined();
+    });
+
+    // disabledBy (components contract 0.29.0): a mailbox shared read only, on Archive's node beside its own triple.
+    const READ_ONLY = 'This mailbox is shared with you to read only.';
+    const SHARED = { ...ARCHIVE, disabledBy: [{ when: { field: '_mailboxReadOnly', op: 'eq', value: true }, reason: 'mailbox-read-only', reasonText: READ_ONLY }] };
+
+    it('disabledBy first: read only and Archive blocked says the read-only sentence', () => {
+        const [item] = itemsFor(SHARED, { _mailboxReadOnly: true, _archive: 'blocked' });
+        expect(item.disabled).toBeTrue();
+        expect(item.refusal).toBe(READ_ONLY);
+    });
+
+    it('then the triple: not read only, Archive blocked says its own sentence; neither holds, enabled', () => {
+        expect(itemsFor(SHARED, { _mailboxReadOnly: false, _archive: 'blocked' })[0].refusal).toBe(SENTENCE);
+        const [item] = itemsFor(SHARED, { _mailboxReadOnly: false, _archive: 'can' });
+        expect(item.disabled).toBeFalse();
+        expect(item.refusal).toBeUndefined();
+    });
+});
+
+/**
+ * An action disabled by more than one condition (components contract 0.29.0): the same cases as the workspace
+ * api-client's ("an action disabled by more than one condition"), so the admin and the app disable the same action for
+ * the same reason. A mailbox shared read only, and Archive with All Mail hidden, on one node.
+ */
+describe('disabledBy: an action disabled by more than one condition', () => {
+    const READ_ONLY = { field: '_mailboxReadOnly', operator: 'eq', value: true };
+    const ARCHIVE_BLOCKED = { field: '_archiveCan', operator: 'eq', value: false };
+    const ARCHIVE = {
+        disabledBy: [
+            'not an object',
+            { reason: 'no-condition', reasonText: 'An entry without a condition' },
+            { when: READ_ONLY, reason: 'mailbox-read-only', reasonText: 'This mailbox is shared with you to read only.' },
+        ],
+        disabledWhen: ARCHIVE_BLOCKED,
+        disabledReason: 'all-mail-hidden',
+        disabledReasonText: 'All Mail is hidden in this mailbox, so a message cannot be archived.',
+    };
+    // A plain matcher for these cases: every key of the condition's field equals the fact.
+    const holds = (facts: Record<string, unknown>) => (when: Record<string, unknown>): boolean => facts[when['field'] as string] === when['value'];
+
+    it('drops entries without a condition and non-objects; the list first, then the triple', () => {
+        expect(disablingConditions(ARCHIVE).map(c => c.reason)).toEqual(['mailbox-read-only', 'all-mail-hidden']);
+    });
+
+    it('read only and Archive blocked: disabled for the read-only mailbox, with its sentence', () => {
+        const hit = firstDisabling(ARCHIVE, holds({ _mailboxReadOnly: true, _archiveCan: false }));
+        expect(hit?.reason).toBe('mailbox-read-only');
+        expect(hit?.reasonText).toBe('This mailbox is shared with you to read only.');
+    });
+
+    it('not read only, Archive blocked: disabled for all-mail-hidden, with its sentence', () => {
+        const hit = firstDisabling(ARCHIVE, holds({ _mailboxReadOnly: false, _archiveCan: false }));
+        expect(hit?.reason).toBe('all-mail-hidden');
+        expect(hit?.reasonText).toBe('All Mail is hidden in this mailbox, so a message cannot be archived.');
+    });
+
+    it('not read only, Archive can: not disabled', () => {
+        expect(firstDisabling(ARCHIVE, holds({ _mailboxReadOnly: false, _archiveCan: true }))).toBeNull();
+    });
+
+    it('a node with the triple only behaves as before, its sentence null when it gives none', () => {
+        const triple = { disabledWhen: ARCHIVE_BLOCKED, disabledReason: 'all-mail-hidden' };
+        const hit = firstDisabling(triple, holds({ _archiveCan: false }));
+        expect(hit?.reason).toBe('all-mail-hidden');
+        expect(hit?.reasonText).toBeNull();
+        expect(firstDisabling(triple, holds({ _archiveCan: true }))).toBeNull();
+    });
+
+    it('a node with no condition at all has none: its static disabled is the caller\'s', () => {
+        expect(disablingConditions({ disabled: true })).toEqual([]);
     });
 });
 

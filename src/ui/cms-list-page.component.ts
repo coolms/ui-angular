@@ -2,6 +2,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    DestroyRef,
     inject,
     input,
     output,
@@ -239,6 +240,11 @@ export class CmsListPageComponent implements RowMenuSource {
     private readonly errors = inject(ErrorHandlerService);
     private readonly elevation = inject(ElevationService);
     private grid: BoundGrid | null = null;
+    /** A run over the selection is going: another (Delete again, the button again) is refused until it ends. */
+    private bulkRunning = false;
+    /** The page is gone: a run in progress sends nothing more and opens no summary. */
+    private gone = false;
+    private readonly whenGone = inject(DestroyRef).onDestroy(() => { this.gone = true; });
 
     /** RowMenuSource: the bound grid, for the actions run once per row. */
     attachGrid(grid: BoundGrid | null): void {
@@ -271,7 +277,10 @@ export class CmsListPageComponent implements RowMenuSource {
     private run(actionId: string, node: NaviGraphNode | undefined): void {
         const spec = node === undefined ? null : bulkSpecOf(node);
         if (spec !== null && this.grid !== null && this.grid.selectedRows().length > 0) {
-            void this.runBulk(spec, this.grid, node!);
+            // One run at a time: a second ask while the items are being sent would send each of them again.
+            if (this.bulkRunning) return;
+            this.bulkRunning = true;
+            void this.runBulk(spec, this.grid, node!).finally(() => { this.bulkRunning = false; });
             return;
         }
         this.actionClick.emit(actionId);
@@ -303,6 +312,8 @@ export class CmsListPageComponent implements RowMenuSource {
         let done = 0;
         const notDone: NotDone[] = [];
         for (let i = 0; i < rows.length; i++) {
+            // Left mid-run: nothing more is sent, and no summary opens on the next page.
+            if (this.gone) return;
             const row = rows[i];
             const url = itemUrl(spec.path, row);
             if (url === null) { notDone.push({ row, reason: UNSENDABLE }); continue; }
@@ -320,8 +331,10 @@ export class CmsListPageComponent implements RowMenuSource {
                 notDone.push({ row, reason: this.errors.humanize(err) });
             }
         }
-        grid.select(notDone.map(n => String(n.row['id'] ?? '')));
-        grid.reload();
+        if (this.gone) return;
+        // The ones not done stay selected once the reload has brought them back (a grid fed by its page clears its
+        // rows at the reset, which would prune a selection made before it).
+        grid.reloadKeeping(notDone.map(n => String(n.row['id'] ?? '')));
         if (notDone.length === 0) {
             this.toast.success(`${spec.verb}: ${done} ${done === 1 ? spec.noun : spec.nouns} done`);
             return;

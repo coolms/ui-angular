@@ -18,7 +18,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngxs/store';
 import { AppConfigState, NaviGraphService, NaviGraphNode, naviAccessOf } from '@coolms/core-angular';
 import { capabilityStateOf, refusalPhraseOf } from './capability-state';
-import { cardinalityRefusal, lockReasonOf, UNWORDED_LOCK } from './selection-cardinality';
+import { lockReasonOf, UNWORDED_LOCK } from './selection-cardinality';
+import { nodeAvailability } from './node-availability';
 import { ContextMenuService, UNWORDED_REASON, type ContextMenuItem } from '../context-menu/context-menu.service';
 import { givingWayUnits } from './section-head/cms-section-actions.component';
 import { SectionRowFit, type SectionPlan } from './section-head/section-fit';
@@ -733,7 +734,6 @@ export class PageToolbarComponent {
         const actionId = String(meta['action'] ?? node.path);
 
         const active     = this.evalMetaCondition(meta['activeWhen'], ctx);
-        const unavailable = this.evalMetaCondition(meta['disabledWhen'], ctx);
         const busy        = this.evalMetaCondition(meta['busyWhen'], ctx);
         // A node naming a `capability` takes its state from the page's subjects:
         // `denied` disables it (it stays put, so the bar does not reflow as the
@@ -743,13 +743,11 @@ export class PageToolbarComponent {
         // Locked: allowed once the session is elevated, as the page's subjects answer it or as the server serves the
         // node itself (access: elevate); drawn with the lock after its label, never hidden.
         const locked     = 'elevate' === capability || ('denied' !== capability && 'elevate' === naviAccessOf(node));
-        // Busy implies disabled: an action already running must not be pressed
-        // twice. All three undefined leaves `disabled` undefined -- see below.
-        // A single-row action with several rows selected is off, with its tree's sentence for why.
-        const oneOnly = cardinalityRefusal(meta, ctx);
-        const disabled = undefined === unavailable && undefined === busy && undefined === capability && null === oneOnly
-            ? undefined
-            : true === unavailable || true === busy || denied || null !== oneOnly;
+        // Disabled as the row menu and the row keys read it (node-availability.ts): a denied capability, its disabling
+        // conditions (disabledBy, then the disabledWhen triple), busy (an action already running is not pressed twice),
+        // the single-row rule, static `disabled`. A node declaring none of them leaves `disabled` undefined -- see below.
+        const availability = nodeAvailability(meta, ctx, when => true === this.evalMetaCondition(when, ctx));
+        const disabled = availability.declared ? availability.disabled : undefined;
         const label = true === busy && undefined !== meta['busyLabel']
             ? String(meta['busyLabel'])
             : (undefined !== meta['label'] ? String(meta['label']) : undefined);
@@ -775,12 +773,8 @@ export class PageToolbarComponent {
             active,
             disabled,
             ...(locked ? { locked: true, lockReason: lockReasonOf(node as { accessReason?: unknown }) } : {}),
-            ...(denied ? { refusal: refusalPhraseOf(meta, ctx) } : {}),
-            // Unavailable by the node's own condition: the server's sentence for it, as given, or the kit's words.
-            ...(!denied && true === unavailable
-                ? { refusal: typeof meta['disabledReasonText'] === 'string' && meta['disabledReasonText'] !== '' ? meta['disabledReasonText'] : UNWORDED_REASON }
-                : {}),
-            ...(!denied && true !== unavailable && null !== oneOnly ? { refusal: oneOnly } : {}),
+            // Why it is off: the refusal, the server's sentence for its condition as given, the single-row sentence.
+            ...(availability.reason !== null ? { refusal: availability.reason } : {}),
         };
     }
 
