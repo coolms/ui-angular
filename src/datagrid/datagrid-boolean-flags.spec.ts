@@ -38,6 +38,10 @@ describe('DataGridComponent: a boolean column is a flag unless it is a state', (
         const verified = col('Verified', { flag: { when: false, label: 'Unverified', tone: 'warning' } });
         expect(component.booleanFlagShows(verified, false)).toBeTrue();
         expect(component.booleanFlagShows(verified, true)).toBeFalse();
+        // A value the server does not know is no claim: neither flag shows on it.
+        expect(component.booleanFlagShows(verified, null)).withContext('null').toBeFalse();
+        expect(component.booleanFlagShows(verified, undefined)).withContext('missing').toBeFalse();
+        expect(component.booleanFlagShows(col('System', { flag: {} }), null)).withContext('a flag on true, null').toBeFalse();
         expect(component.booleanFlagLabel(verified)).toBe('Unverified');
         expect(component.booleanFlagClass(verified)).toBe('cms-badge cms-badge--warning');
     });

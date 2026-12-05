@@ -1620,11 +1620,17 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     /** A flag column's declaration (`options.flag`): which value is notable, its label, its tone. */
     private booleanFlag(col: DataGridColumnDef): { when?: unknown; label?: unknown; tone?: unknown } {
         const flag = col.options?.['flag'];
-        return flag !== null && typeof flag === 'object' ? flag as { when?: unknown; label?: unknown; tone?: unknown } : {};
+        return flag !== null && typeof flag === 'object' ? flag : {};
     }
 
-    /** Whether a flag column's badge shows for this value: on its notable value only (`flag.when`, true by default). */
+    /**
+     * Whether a flag column's badge shows for this value: on its notable value only (`flag.when`, true by default). A
+     * value the server does not know (null, missing) is no claim, so no flag shows on it.
+     */
     booleanFlagShows(col: DataGridColumnDef, value: unknown): boolean {
+        if (value === null || value === undefined) {
+            return false;
+        }
         const when = this.booleanFlag(col).when === false ? false : true;
         return Boolean(value) === when;
     }
