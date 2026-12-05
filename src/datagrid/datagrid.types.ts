@@ -7,7 +7,11 @@ import type { CapabilityState } from '../ui/capability-state';
  * Column kinds supported by the DataGrid renderer / filter row.
  *
  * - `text` (default) -- string content; debounced text filter.
- * - `boolean`        -- Yes/No badge or writable toggle; "All / Yes / No" filter.
+ * - `boolean`        -- writable: a toggle. Read-only: a flag, a badge on its notable value and nothing on the
+ *                      other (`options.flag: {when, label, tone}`: when true by default, label the column's name
+ *                      by default, tone neutral by default or warning), or with `options.state: true` an on/off
+ *                      state (Enabled, Active: green Yes, grey No; green means success and active only).
+ *                      "All / Yes / No" filter.
  * - `number`         -- numeric cell; range filter (ge/le pair).
  * - `filesize`       -- a byte count rendered as B/KB/MB/GB. Sorts and filters as
  *                      the NUMBER it is: formatting to a string column instead
