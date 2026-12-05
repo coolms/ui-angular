@@ -133,6 +133,25 @@ describe('PageToolbarComponent state conditions', () => {
         expect(headerActionsFor(unworded, { _mailboxNeedsReconnect: true })[0].refusal).toBe('Not available right now');
     });
 
+    it('disabledBy first, then the triple: a mailbox shared read only, on Archive beside all-mail-hidden', () => {
+        const archive = [node('/archive', {
+            action:             'archive',
+            label:              'Archive',
+            disabledBy:         [{ when: { field: '_mailboxReadOnly', op: 'eq', value: true }, reason: 'mailbox-read-only',
+                                   reasonText: 'This mailbox is shared with you to read only.' }],
+            disabledWhen:       { field: '_archive', op: 'eq', value: 'blocked' },
+            disabledReason:     'all-mail-hidden',
+            disabledReasonText: 'Archive needs All Mail shown over IMAP.',
+        })];
+        const both = headerActionsFor(archive, { _mailboxReadOnly: true, _archive: 'blocked' })[0];
+        expect(both.disabled).toBe(true);
+        expect(both.refusal).toBe('This mailbox is shared with you to read only.');
+        expect(headerActionsFor(archive, { _mailboxReadOnly: false, _archive: 'blocked' })[0].refusal).toBe('Archive needs All Mail shown over IMAP.');
+        const neither = headerActionsFor(archive, { _mailboxReadOnly: false, _archive: 'can' })[0];
+        expect(neither.disabled).toBe(false);
+        expect(neither.refusal).toBeUndefined();
+    });
+
     it('swaps in busyLabel only while busy, and disables with it', () => {
         const nodes = [node('/import', {
             action:    'import',

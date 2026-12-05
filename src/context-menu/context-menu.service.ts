@@ -2,6 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { FloatingMenus } from '@coolms/core-angular';
 import { NaviGraphService, NaviGraphNode } from '@coolms/core-angular';
 import { capabilityStateOf, refusalPhraseOf } from '../ui/capability-state';
+import { firstDisabling } from '../ui/disabled-by';
 export interface ContextMenuItem {
     id:        string;
     label?:    string;
@@ -24,9 +25,6 @@ export type ContextMenuFocus = 'first' | 'last' | 'checked';
 
 /** What an item disabled by its node says when the node gives no sentence for it (a server older than the field). */
 export const UNWORDED_REASON = 'Not available right now';
-
-const conditionOf = (value: unknown): Record<string, unknown> | null =>
-    value !== null && typeof value === 'object' ? value as Record<string, unknown> : null;
 
 @Injectable({ providedIn: 'root' })
 export class ContextMenuService {
@@ -179,10 +177,11 @@ export class ContextMenuService {
             const children = (n.children ?? []).length === 0 ? null : this.buildItems(this.shown(n.children, record), record, true);
             if (children !== null && children.filter(c => !c.divider).length === 0) continue;
             const capability = capabilityStateOf(n.meta, record);
-            const unavailable = conditionOf(n.meta['disabledWhen']);
-            const off = unavailable !== null && this.naviGraph.matchesShowWhen(unavailable, record);
-            const sentence = n.meta['disabledReasonText'];
-            const why = off ? (typeof sentence === 'string' && sentence.trim() !== '' ? sentence : UNWORDED_REASON) : null;
+            // Its disabling conditions (disabledBy, then the disabledWhen triple): the first that holds disables it and
+            // gives its sentence, as on the toolbar.
+            const hit = firstDisabling(n.meta, when => this.naviGraph.matchesShowWhen(when, record));
+            const off = hit !== null;
+            const why = off ? (hit.reasonText ?? UNWORDED_REASON) : null;
             result.push({
                 id:       entries ? n.path : String(n.meta['action'] ?? n.path),
                 label:    n.title,
