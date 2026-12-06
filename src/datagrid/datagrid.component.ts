@@ -1,4 +1,5 @@
 import {
+    afterNextRender,
     AfterViewChecked,
     ChangeDetectionStrategy,
     Component,
@@ -7,6 +8,7 @@ import {
     effect,
     ElementRef,
     inject,
+    Injector,
     input,
     OnDestroy,
     OnInit,
@@ -69,9 +71,11 @@ import { anyOf } from './any-of';
 import { dragBorder, fitBorder, fractionsOf, resolveWidths, stepBorder, type ResolvedWidths } from './column-widths';
 import { DataGridLiveEventsService, type DataGridChangeEvent } from './datagrid-live-events.service';
 import {
-    ElevationService, ErrorHandlerService, isElevationRefusal, NaviGraphService, UserPreferencesService,
+    ElevationService, ErrorHandlerService, isElevationRefusal, type NaviGraphNode, NaviGraphService, UserPreferencesService,
 } from '@coolms/core-angular';
 import { ContextMenuService, ContextMenuItem } from '../context-menu/context-menu.service';
+import { actionIdOf, defaultActionNode, rowMenuNodes, type RowMenuSource } from '../ui/row-menu-source';
+import { nodeAvailability } from '../ui/node-availability';
 import {
     DateRangePickerComponent,
     type DateRangeValue,
@@ -467,6 +471,43 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     private readonly cellWidgetRegistry   = inject(DataGridCellWidgetRegistry);
     /** Reused for `rowActions.showWhen` evaluation in the context menu. */
     private readonly naviGraph   = inject(NaviGraphService);
+    /**
+     * The action bar whose actions are this grid's row actions, bound by the page (`[rowMenu]="page"`, a cms-list-page):
+     * the right-click menu, Enter, Delete and a double-click then run the bar's declared list. Never inherited: a grid
+     * nobody binds (a dialog's) keeps its own row actions.
+     */
+    readonly rowMenu = input<RowMenuSource | null>(null);
+
+    /** The bound page may run an action once per selected row (bulk-action.ts): it gets the rows, selection, reload. */
+    private readonly attachToPage = effect((onCleanup) => {
+        const source = this.rowMenu();
+        untracked(() => source?.attachGrid?.({
+            selectedRows: () => this.selectableRows().filter(r => this.selectedRowIds().has(this.rowId(r))),
+            select: ids => this.applySelection(new Set(ids), ids[0] ?? null, ids[0] ?? null),
+            reload: () => this.reload(),
+            reloadKeeping: ids => {
+                this.keepSelecting = new Set(ids);
+                this.applySelection(new Set(ids), ids[0] ?? null, ids[0] ?? null);
+                this.reload();
+            },
+        }));
+        // Unbound or destroyed, the page no longer holds this grid: no target for a run, nothing selected.
+        onCleanup(() => untracked(() => {
+            source?.attachGrid?.(null);
+            source?.selectionChanged?.(0);
+        }));
+    });
+
+    /** Rows to select again once a reload brings them back (reloadKeeping): kept through the reset's empty rows. */
+    private keepSelecting = new Set<string>();
+
+    /** The bound page hears how many rows are selected, for its single-row actions (selection-cardinality.ts). */
+    private readonly tellSelection = effect(() => {
+        const source = this.rowMenu();
+        const count = this.selectedRowIds().size;
+        untracked(() => source?.selectionChanged?.(count));
+    });
+    private readonly injector      = inject(Injector);
     private readonly destroyRef  = inject(DestroyRef);
     private readonly elevation   = inject(ElevationService);
     /**
@@ -795,6 +836,13 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         // returned early for every non-tree grid, so a dblclick on an ordinary
         // row did nothing at all -- consumers wanting open-on-activate had to
         // hide it in the context menu.
+        // Bound to its page's action bar, a double-click runs the row's default action, as Enter does, once the
+        // click before it has selected the row (next render); with none marked, the page's own open (rowActivated).
+        const source = this.rowMenu();
+        if (source !== null && defaultActionNode(source.nodes(), { ...source.context(), _selected: true }, (n, r) => this.naviGraph.isVisible(n, r)) !== null) {
+            afterNextRender(() => { this.runDefaultAction(); }, { injector: this.injector });
+            return;
+        }
         this.rowActivated.emit(row);
     }
 
@@ -1642,6 +1690,42 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
      * CSS class for a `badge`-type cell. `options.badgeMap` ({value: variant})
      * wins; otherwise the convention colour map ({@link getEnumBadgeClass}).
      */
+    /** A read-only boolean column that is an on/off state (`options.state: true`: Enabled, Active): green Yes, grey No. */
+    booleanIsState(col: DataGridColumnDef): boolean {
+        return col.options?.['state'] === true;
+    }
+
+    /** A flag column's declaration (`options.flag`): which value is notable, its label, its tone. */
+    private booleanFlag(col: DataGridColumnDef): { when?: unknown; label?: unknown; tone?: unknown } {
+        const flag = col.options?.['flag'];
+        return flag !== null && typeof flag === 'object' ? flag : {};
+    }
+
+    /**
+     * Whether a flag column's badge shows for this value: on its notable value only (`flag.when`, true by default). A
+     * value the server does not know (null, missing) is no claim, so no flag shows on it.
+     */
+    booleanFlagShows(col: DataGridColumnDef, value: unknown): boolean {
+        if (value === null || value === undefined) {
+            return false;
+        }
+        const when = this.booleanFlag(col).when === false ? false : true;
+        return Boolean(value) === when;
+    }
+
+    /** A flag's badge text: `flag.label` ("Unverified"), else the column's own name ("System"), else Yes. */
+    booleanFlagLabel(col: DataGridColumnDef): string {
+        const declared = this.booleanFlag(col).label;
+        if (typeof declared === 'string' && declared.trim() !== '') return declared.trim();
+        const label = (col.label ?? '').trim();
+        return label === '' ? 'Yes' : label;
+    }
+
+    /** A flag's tone: neutral grey by default; `flag.tone: warning` takes the warning tint. No other tone. */
+    booleanFlagClass(col: DataGridColumnDef): string {
+        return this.booleanFlag(col).tone === 'warning' ? 'cms-badge cms-badge--warning' : 'cms-badge cms-badge--muted';
+    }
+
     badgeClass(col: DataGridColumnDef, value: unknown): string {
         const map = col.options?.['badgeMap'];
         if (map && typeof map === 'object') {
@@ -2663,6 +2747,15 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     /** Drop ids that are no longer present in the rows list; keeps anchor/focus in sync. */
     private reconcileSelectionWithRows(rows: ReadonlyArray<Record<string, unknown>>): void {
         const valid = new Set(rows.map(r => this.rowId(r)));
+        // Rows kept through a reload (reloadKeeping): while the reset has emptied the rows they wait; once rows are
+        // back, the ones among them are the selection, and the wait ends.
+        if (this.keepSelecting.size > 0) {
+            if (rows.length === 0) return;
+            const back = [...this.keepSelecting].filter(id => valid.has(id));
+            this.keepSelecting = new Set();
+            this.applySelection(new Set(back), back[0] ?? null, back[0] ?? null);
+            return;
+        }
         const current = this.selectedRowIds();
         let changed = false;
         const next = new Set<string>();
@@ -2738,6 +2831,26 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         }
         this.rowContextMenu.emit(event);
 
+        // Bound to its page's action bar (rowMenu), the menu is the bar's: the actions a selection brings, from its
+        // tree, run through the page's one handler (row-menu-source.ts); nothing else, even while the tree loads. The
+        // grid's own row actions are for a grid nobody binds.
+        // The page's context follows the new selection on the next render (it reaches the list page as an input), so
+        // the menu opens after it, at the pointer.
+        const source = this.rowMenu();
+        if (source !== null) {
+            afterNextRender(() => {
+                const ctx = source.context();
+                const nodes = rowMenuNodes(source.nodes(), ctx, (n, r) => this.naviGraph.isVisible(n, r));
+                if (nodes.length === 0) return;
+                const byPath = new Map(nodes.map(n => [n.path, n]));
+                this.contextMenu.openFromNodes(event, nodes, ctx, id => {
+                    const node = byPath.get(id);
+                    source.act(node ? actionIdOf(node) : id);
+                });
+            }, { injector: this.injector });
+            return;
+        }
+
         const cfg = this.config();
         if (!cfg || cfg.rowActions.length === 0) return;
         // Filter actions by their optional row-level `showWhen` predicate
@@ -2758,6 +2871,36 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
             const rowAction = visibleActions.find(a => a.id === actionId);
             if (rowAction) this.onRowAction({ action: rowAction, row });
         });
+    }
+
+    /** Runs the bound bar's action of this id when the selection brings it; false when it does not. */
+    private barAction(actionId: string): boolean {
+        const source = this.rowMenu();
+        if (source === null) return false;
+        const ctx = source.context();
+        const node = rowMenuNodes(source.nodes(), ctx, (n, r) => this.naviGraph.isVisible(n, r))
+            .find(n => n.meta['type'] !== 'separator' && actionIdOf(n) === actionId);
+        return node !== undefined && this.runNode(source, node, ctx);
+    }
+
+    /** Runs the bound bar's default action for the selection (meta.defaultAction); false when none is marked. */
+    private runDefaultAction(): boolean {
+        const source = this.rowMenu();
+        if (source === null) return false;
+        const ctx = source.context();
+        const node = defaultActionNode(source.nodes(), ctx, (n, r) => this.naviGraph.isVisible(n, r));
+        return node !== null && this.runNode(source, node, ctx);
+    }
+
+    /**
+     * Runs a bar node unless it is disabled, read as the bar and the row menu read it (node-availability.ts): a denied
+     * capability, its disabling conditions, busy, the single-row rule, static `disabled`. A disabled action does nothing,
+     * as its button does; the key is still the bar's, so it is taken either way.
+     */
+    private runNode(source: RowMenuSource, node: NaviGraphNode, ctx: Record<string, unknown>): boolean {
+        const availability = nodeAvailability(node.meta, ctx, when => this.naviGraph.matchesShowWhen(when, ctx));
+        if (!availability.disabled) source.act(actionIdOf(node));
+        return true;
     }
 
     /** Clears selection when the user clicks the table background. */
@@ -2858,6 +3001,17 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
             return;
         }
 
+        // A grid bound to its page's action bar (rowMenu): Enter runs the row's default action (the tree's
+        // defaultAction, as a double-click does; none marked, nothing), Delete runs the bar's Delete through the page's
+        // handler, the same confirmation as its button. Without a binding, the grid's own row actions.
+        if (this.rowMenu() !== null && (event.key === 'Enter' || event.key === 'Delete')) {
+            if (this.selectedRowIds().size > 0) {
+                const ran = event.key === 'Enter' ? this.runDefaultAction() : this.barAction('delete');
+                if (ran) event.preventDefault();
+            }
+            return;
+        }
+
         if (event.key === 'Enter') {
             const cfg = this.config();
             if (!cfg || focus === null) return;
@@ -2911,8 +3065,17 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         // lives INSIDE the first data cell, not a dedicated column.
         return this.visibleColumns().length
             + (cfg.draggable ? 1 : 0)
-            + (cfg.rowActions.length > 0 ? 1 : 0)
+            + (this.hasInlineRowActions(cfg) ? 1 : 0)
             + 1;
+    }
+
+    /**
+     * Whether the rows carry their actions inline, a column of icons: only on a grid whose page binds no row menu. A
+     * page that binds one (rowMenu) offers its actions from the action bar and the row menu, like every list page, and
+     * draws no inline column, on any device.
+     */
+    hasInlineRowActions(cfg: DataGridConfig): boolean {
+        return cfg.rowActions.length > 0 && this.rowMenu() === null;
     }
 
     /**
