@@ -5,6 +5,7 @@ import {
 import { ReactiveFormsModule, FormGroup, FormControl } from '@angular/forms';
 import { CoolmsEditorComponent } from '@coolms/editor-angular';
 import { FieldItem } from '@coolms/core-angular';
+import { trackControl } from './track-control';
 /**
  * Dynamic-form field that renders the @coolms/editor-angular bridge for
  * `type: richtext` field configs. Mounts a `<coolms-editor>` with the
@@ -89,9 +90,9 @@ export class RichTextFieldComponent {
      * coolms-editor's `[content]` model input receives a non-null string
      * even when the FormGroup hasn't seeded a value yet.
      */
-    readonly control = computed<FormControl<string> | null>(
+    readonly control = trackControl(computed<FormControl<string> | null>(
         () => (this.formGroup().get(this.item().alias) as FormControl<string> | null),
-    );
+    ));
 
     readonly contentValue = computed<string>(() => this.control()?.value ?? '');
 

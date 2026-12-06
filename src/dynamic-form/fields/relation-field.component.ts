@@ -14,6 +14,7 @@ import { FieldItem, DataSourceDefinition, DataSourceOption, DataSourceWidget } f
 import { SelectTreeComponent } from './select-tree.component';
 import { SelectSearchComponent } from './select-search.component';
 import { FieldWidgetHostComponent } from '../../ui/field-widgets/field-widget-host.component';
+import { trackControl } from './track-control';
 
 @Component({
     selector: 'app-relation-field',
@@ -161,7 +162,7 @@ export class RelationFieldComponent implements OnInit {
     private readonly dialog       = inject(Dialog);
     private readonly searchSignal = toSignal(this.searchControl.valueChanges, { initialValue: '' });
 
-    control = computed(() => this.formGroup().get(this.item().alias) as FormControl);
+    control = trackControl(computed(() => this.formGroup().get(this.item().alias) as FormControl));
 
     isMany = computed(() => this.item().relation?.cardinality === 'many');
 
