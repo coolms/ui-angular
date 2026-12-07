@@ -64,13 +64,48 @@ describe('cms-list-page: an action run once per selected row', () => {
     /** Lets the runner reach its next request. */
     const settle = (): Promise<void> => new Promise(r => setTimeout(r, 0));
 
+    /** The groups' Delete with a note the server fills: asked once, when the confirmation opens. */
+    function withServerNote(): void {
+        (page as unknown as { treeNodes: { set: (n: NaviGraphNode[]) => void } }).treeNodes.set([{
+            ...DELETE,
+            meta: { ...DELETE.meta, bulk: {
+                ...(DELETE.meta['bulk'] as Record<string, unknown>),
+                note: 'Gone after {days} days.', notes: 'All gone after {days} days.', noteFrom: 'GET /api/v1/auth/deletion-policy',
+            } },
+        }]);
+    }
+
+    it('a note the server fills: asked when the confirmation opens, said under the names', async () => {
+        withServerNote();
+        page.onAction('delete');
+        await settle();
+        const policy = http.expectOne('/api/v1/auth/deletion-policy');
+        expect(policy.request.method).toBe('GET');
+        policy.flush({ days: 30 });
+        await settle();
+
+        expect(asked[0].message).toBe('Backup, Content, Media.\nAll gone after 30 days.');
+        for (const row of ROWS) { http.expectOne(`/api/v1/auth/groups/${row.id}`).flush(null, { status: 204, statusText: 'No Content' }); await settle(); }
+    });
+
+    it('the server not answering for the note: the confirmation names the items and says the delete cannot be undone', async () => {
+        withServerNote();
+        page.onAction('delete');
+        await settle();
+        http.expectOne('/api/v1/auth/deletion-policy').flush('down', { status: 503, statusText: 'Service Unavailable' });
+        await settle();
+
+        expect(asked[0].message).toBe('Backup, Content, Media.\nThis action cannot be undone.');
+        for (const row of ROWS) { http.expectOne(`/api/v1/auth/groups/${row.id}`).flush(null, { status: 204, statusText: 'No Content' }); await settle(); }
+    });
+
     it('3 selected: one danger confirmation naming them, then Delete removes all 3', async () => {
         let toPage = 0;
         page.actionClick.subscribe(() => toPage++);
         page.onAction('delete');
         await settle();
 
-        expect(asked[0]).toEqual(jasmine.objectContaining({ title: 'Delete 3 groups?', message: 'Backup, Content, Media.', danger: true }));
+        expect(asked[0]).toEqual(jasmine.objectContaining({ title: 'Delete 3 groups?', message: 'Backup, Content, Media.\nThis action cannot be undone.', danger: true }));
         for (const row of ROWS) {
             const req = http.expectOne(`/api/v1/auth/groups/${row.id}`);
             expect(req.request.method).toBe('DELETE');

@@ -293,7 +293,18 @@ export class CmsListPageComponent implements RowMenuSource {
      */
     private async runBulk(spec: BulkSpec, grid: BoundGrid, node: NaviGraphNode): Promise<void> {
         const rows = [...grid.selectedRows()];
-        const words = confirmWords(spec, rows);
+        // What fills the note comes from the server when the confirmation opens (a deletion's waiting period); a
+        // failed answer leaves the note out rather than say it half.
+        let facts: Record<string, unknown> | null = null;
+        if (spec.noteFrom !== '') {
+            try {
+                const answer = await firstValueFrom(this.http.get<unknown>(spec.noteFrom));
+                facts = answer !== null && typeof answer === 'object' ? answer as Record<string, unknown> : null;
+            } catch {
+                facts = null;
+            }
+        }
+        const words = confirmWords(spec, rows, facts);
         const ok = await firstValueFrom(this.confirmSvc.open({
             title: words.title, message: words.message, confirmLabel: spec.verb, danger: true,
         }));
