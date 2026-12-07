@@ -190,7 +190,9 @@ const NEUTRAL_ENUM_VALUES  = new Set(['archived', 'cancelled', 'unknown']);
         // FIX 3: column-chooser sticky column.
         // overflow:visible overrides the general th rule so the dropdown panel is never clipped.
         // The chooser stays in view at the header's right end, outside what scrolls sideways (sticky).
-        '.col-chooser-th { width: 36px; min-width: 36px; padding: 2px 4px; position: sticky; right: 0; z-index: 2; background: var(--bs-table-bg, var(--cms-surface-muted)); overflow: visible; vertical-align: middle; text-align: center; }',
+        // No side padding: its button (34px) fits the 36px cell, so with the table's fixed width it never reaches past
+        // the scroll area's edge (a 2px overflow there draws a sideways scrollbar where scrollbars take room).
+        '.col-chooser-th { width: 36px; min-width: 36px; padding: 2px 0; position: sticky; right: 0; z-index: 2; background: var(--bs-table-bg, var(--cms-surface-muted)); overflow: visible; vertical-align: middle; text-align: center; }',
         '.col-chooser-td { width: 36px; min-width: 36px; padding: 0; }',
         // Default truncation for all data cells.
         // Applied only to .data-cell to avoid affecting action/chooser/sentinel <td>s.

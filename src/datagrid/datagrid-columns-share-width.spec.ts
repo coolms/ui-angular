@@ -128,6 +128,33 @@ describe('DataGridComponent: the columns share the grid\'s width', () => {
         expect(Math.abs(width('isSystem') / width('label') - (1 / 3) / 0.5)).toBeLessThan(0.03);
     });
 
+    it('the list scrolls no wider than it shows, after load and after a drag, with the chooser button at its themed size', () => {
+        // The admin theme draws the chooser's button 34px wide (cms-btn-sm); unthemed it is narrower and hides an overflow.
+        const style = document.createElement('style');
+        style.textContent = 'coolms-column-chooser button { width: 34px; min-width: 34px; height: 30px; padding: 0; }';
+        document.head.appendChild(style);
+        try {
+            host.remove();
+            draw();
+            // The cause, measured where it lies: the chooser's cell keeps its width in the table's fixed layout, so its
+            // button must fit inside it, or it reaches past the table's (and the scroll area's) right edge.
+            const fits = (): void => {
+                const cell = host.querySelector<HTMLElement>('th.col-chooser-th')!.getBoundingClientRect();
+                const button = host.querySelector<HTMLElement>('coolms-column-chooser button')!.getBoundingClientRect();
+                expect(button.width).withContext('the themed button').toBe(34);
+                expect(button.left).toBeGreaterThanOrEqual(cell.left - 0.5);
+                expect(button.right).withContext('the chooser button stays inside its cell').toBeLessThanOrEqual(cell.right + 0.5);
+            };
+            fits();
+            expect(scroller().scrollWidth).toBeLessThanOrEqual(scroller().clientWidth);
+            drag('name', 120);
+            fits();
+            expect(scroller().scrollWidth).toBeLessThanOrEqual(scroller().clientWidth);
+        } finally {
+            style.remove();
+        }
+    });
+
     it('the last column has no border to drag: its right edge is the grid\'s', () => {
         expect(th('isSystem').querySelector('.col-resize-handle')).toBeNull();
         expect(th('label').querySelector('.col-resize-handle')).not.toBeNull();
