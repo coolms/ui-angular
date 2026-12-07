@@ -2553,7 +2553,7 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
 
     /** The words a badge, choice or flag column can show, as declared (badgeLabels, enumOptions, flag label). */
     private declaredLabels(col: DataGridColumnDef): string[] {
-        const o = (col.options ?? {}) as Record<string, unknown>;
+        const o: Record<string, unknown> = col.options ?? {};
         const out: string[] = [];
         const labels = o['badgeLabels'];
         if (labels !== null && typeof labels === 'object') out.push(...Object.values(labels as Record<string, unknown>).map(String));
