@@ -66,6 +66,17 @@ describe('an action run once per selected row', () => {
         expect(filledNote('No fields here.', null)).toBe('No fields here.');
     });
 
+    it('noteFrom is only a path on this server\'s API: another site\'s address is never asked, and the note is left out', () => {
+        const from = (address: string): string => bulkSpecOf(node({
+            bulk: { resource: 'DELETE /api/v1/auth/users/{id}', noun: 'user', note: 'Deleted after {days} days.', noteFrom: address },
+        }))!.noteFrom;
+        expect(from('GET /api/v1/auth/deletion-policy')).toBe('/api/v1/auth/deletion-policy');
+        expect(from('GET https://elsewhere.example/x')).toBe('');
+        expect(from('GET //elsewhere.example/api/x')).toBe('');
+        expect(from('GET /not-the-api/x')).toBe('');
+        expect(from('POST /api/v1/x')).toBe('', 'only a read');
+    });
+
     it('an action that is not a delete, whose note cannot be filled, says nothing more', () => {
         const retry = bulkSpecOf(node({ bulk: { resource: 'POST /api/v1/tasks/{id}/retry', noun: 'task', note: 'Again in {minutes} minutes.', noteFrom: 'GET /api/v1/tasks/policy' } }, 'Retry'))!;
         expect(confirmWords(retry, [{ id: 't1' }, { id: 't2' }], null).message).toBe('t1, t2.');

@@ -99,6 +99,23 @@ describe('cms-list-page: an action run once per selected row', () => {
         for (const row of ROWS) { http.expectOne(`/api/v1/auth/groups/${row.id}`).flush(null, { status: 204, statusText: 'No Content' }); await settle(); }
     });
 
+    it('the server never answering for the note: after a short wait the confirmation opens, saying the delete cannot be undone', async () => {
+        withServerNote();
+        (page as unknown as { noteWaitMs: number }).noteWaitMs = 20;
+        page.onAction('delete');
+        await settle();
+        // The read is asked and never answered.
+        const policy = http.match('/api/v1/auth/deletion-policy');
+        expect(policy.length).toBe(1);
+        expect(asked.length).withContext('nothing opens while the answer is awaited').toBe(0);
+        await new Promise((r) => setTimeout(r, 60));
+        await settle();
+
+        expect(asked[0].message).toBe('Backup, Content, Media.\nThis action cannot be undone.');
+        expect(policy[0].cancelled).withContext('the read given up on is cancelled').toBeTrue();
+        for (const row of ROWS) { http.expectOne(`/api/v1/auth/groups/${row.id}`).flush(null, { status: 204, statusText: 'No Content' }); await settle(); }
+    });
+
     it('3 selected: one danger confirmation naming them, then Delete removes all 3', async () => {
         let toPage = 0;
         page.actionClick.subscribe(() => toPage++);

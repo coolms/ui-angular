@@ -66,7 +66,9 @@ export function bulkSpecOf(node: NaviGraphNode): BulkSpec | null {
     const noun = typeof b['noun'] === 'string' && b['noun'] !== '' ? b['noun'] : 'item';
     const declared = typeof b['note'] === 'string' ? b['note'].trim() : '';
     const declaredMany = typeof b['notes'] === 'string' ? b['notes'].trim() : '';
-    const noteFrom = typeof b['noteFrom'] === 'string' ? /^\s*GET\s+(\S+)\s*$/.exec(b['noteFrom'])?.[1] ?? '' : '';
+    // Only a path on this server's API: never another site's address, whatever the node says.
+    const fromPath = typeof b['noteFrom'] === 'string' ? /^\s*GET\s+(\S+)\s*$/.exec(b['noteFrom'])?.[1] ?? '' : '';
+    const noteFrom = /^\/api\/[^\s]*$/.test(fromPath) && !fromPath.includes('//') && !/:/.test(fromPath) ? fromPath : '';
     const fallback = route[1] === 'DELETE' ? CANNOT_BE_UNDONE : '';
     return {
         verb: node.title || 'Run',
