@@ -2483,8 +2483,9 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     }
 
     /**
-     * Each visible column's least width: a declared `minWidth`; for a date, datetime or time the whole of a long value
-     * in the cell's font (never cut); otherwise its header's words with the sort mark. 60px at the least.
+     * Each declared column's least width, hidden ones too (a column shown later from the chooser has its minimum): a
+     * declared `minWidth`; for a date, datetime or time the whole of a long value in the cell's font (never cut);
+     * otherwise its header's words with the sort mark. 60px at the least.
      */
     private measureMins(): void {
         const host = this.scrollContainerRef?.nativeElement;
@@ -2499,7 +2500,7 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         };
         const sample = '2026-12-30T23:59:59Z';
         const mins: Record<string, number> = {};
-        for (const col of this.visibleColumns()) {
+        for (const col of this.config()?.columns ?? this.visibleColumns()) {
             const declared = (col as { minWidth?: number | null }).minWidth;
             if (typeof declared === 'number' && declared > 0) { mins[col.field] = declared; continue; }
             const kind = col.type === 'date' || col.type === 'datetime' || col.type === 'time' ? col.type : null;
@@ -2515,9 +2516,11 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     }
 
     /**
-     * The first render measured into shares: the person's shares when kept; pixel widths from an older version (and
-     * the rendered width of a column they did not cover) turned into shares and kept in their place; otherwise the
-     * content-sized widths the browser drew. From then on the table is laid out fixed at the room's width.
+     * The first render measured into shares: the person's shares when they kept any (a visible column without one, shown
+     * since or new in the grid, takes their average in resolveWidths, so their proportions stay); with none kept, pixel
+     * widths from an older version (and the rendered width of a column they did not cover) turned into shares and kept
+     * in their place, otherwise the content-sized widths the browser drew. From then on the table is laid out fixed at
+     * the room's width.
      */
     private pinFractions(): void {
         const host = this.scrollContainerRef?.nativeElement;
@@ -2526,7 +2529,7 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         this.measureRoom();
         const fields = this.visibleColumnFields();
         const kept = this.columnFractions();
-        if (!fields.every(f => (kept[f] ?? 0) > 0)) {
+        if (!fields.some(f => (kept[f] ?? 0) > 0)) {
             const legacy = this.columnWidths();
             const base: Record<string, number> = {};
             for (const f of fields) {

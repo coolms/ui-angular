@@ -21,11 +21,12 @@ describe('DataGridComponent: the columns share the grid\'s width', () => {
             { field: 'name', label: 'Key', type: 'text', sortable: true, hideable: true },
             { field: 'memberCount', label: 'Members', type: 'number', sortable: true, hideable: true },
             { field: 'isSystem', label: 'System', type: 'boolean', hideable: true },
+            { field: 'createdAt', label: 'Created', type: 'datetime', sortable: true, hideable: true, defaultVisible: false },
         ],
     } as unknown as DataGridConfig;
     const ROWS = Array.from({ length: 8 }, (_, i) => ({
         id: `g${i}`, label: `A rather long group name number ${i} for the width`, name: `group_key_${i}_long_enough`,
-        memberCount: i, isSystem: i % 2 === 0,
+        memberCount: i, isSystem: i % 2 === 0, createdAt: '2026-12-30T23:59:59Z',
     }));
 
     beforeEach(() => {
@@ -94,6 +95,37 @@ describe('DataGridComponent: the columns share the grid\'s width', () => {
         expect(members).toBeGreaterThanOrEqual(60);
         expect(Math.abs(total() - before)).toBeLessThanOrEqual(1);
         expect(scroller().scrollWidth).toBeLessThanOrEqual(scroller().clientWidth);
+    });
+
+    it('a date column shown from the chooser after the first render has its minimum: a drag stops at the whole date, as if shown from the start', () => {
+        const fields = ['label', 'name', 'createdAt', 'memberCount', 'isSystem'];
+        fixture.componentInstance.onColumnsChange(fields);
+        fixture.detectChanges();
+        fixture.detectChanges();
+        drag('name', 5000);
+        const viaChooser = width('createdAt');
+
+        // The same columns visible from the first render: the minimum measured then is the one to match.
+        host.remove();
+        localStorage.clear();
+        TestBed.inject(UserPreferencesService).setColumns('identity:groups', fields);
+        draw();
+        drag('name', 5000);
+        const fromStart = width('createdAt');
+
+        expect(fromStart).toBeGreaterThan(100);
+        expect(Math.abs(viaChooser - fromStart)).toBeLessThanOrEqual(1);
+    });
+
+    it('kept shares that miss a visible column keep their proportions; the new column takes their average', () => {
+        host.remove();
+        localStorage.clear();
+        TestBed.inject(UserPreferencesService).setColumnFractions('identity:groups', { label: 0.5, name: 0.3, memberCount: 0.2 });
+        draw();
+
+        expect(Math.abs(width('label') / width('name') - 0.5 / 0.3)).toBeLessThan(0.03);
+        expect(Math.abs(width('name') / width('memberCount') - 0.3 / 0.2)).toBeLessThan(0.03);
+        expect(Math.abs(width('isSystem') / width('label') - (1 / 3) / 0.5)).toBeLessThan(0.03);
     });
 
     it('the last column has no border to drag: its right edge is the grid\'s', () => {
