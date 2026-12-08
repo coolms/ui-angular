@@ -28,6 +28,12 @@ describe('DataGridComponent: dates are never cut', () => {
         expect(component.cellTruncates(col('time'))).toBeFalse();
     });
 
+    it('a badge, a choice and a flag are drawn whole too: a word cut says nothing ("CHANGE…")', () => {
+        expect(component.cellTruncates(col('badge'))).toBeFalse();
+        expect(component.cellTruncates(col('enum'))).toBeFalse();
+        expect(component.cellTruncates(col('boolean'))).toBeFalse();
+    });
+
     it('the control: a text cell still truncates, and a date column that asks to truncate does', () => {
         expect(component.cellTruncates(col('text'))).toBeTrue();
         expect(component.cellTruncates(col('datetime', true))).toBeTrue();
