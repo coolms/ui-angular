@@ -84,6 +84,8 @@ export interface CapabilityRefusal {
     readonly of: number;
     /** The server's sentences for the refusals (each subject's `capabilityReasons[action]`), each once, in order. */
     readonly reasons?: readonly string[];
+    /** The server's sentence when every refusal shares one (a bulk action's answer); else the count is said. */
+    readonly reasonText?: string | null;
 }
 
 /** The server's sentence for a subject's answer to one action, or null when it sends none. */
@@ -94,6 +96,21 @@ function reasonIn(subject: { readonly capabilityReasons?: unknown }, action: str
     }
     const text = reasons[action];
     return typeof text === 'string' && '' !== text.trim() ? text.trim() : null;
+}
+
+/**
+ * The action a node answers by: its `capability`, else its bulk block's `action` when the context carries a state
+ * for that action (a bulk action the page asked the server about); undefined otherwise.
+ */
+function actionOfNode(meta: Readonly<Record<string, unknown>>, context: Readonly<Record<string, unknown>>): unknown {
+    if (typeof meta['capability'] === 'string' && meta['capability'] !== '') {
+        return meta['capability'];
+    }
+    const bulk = meta['bulk'];
+    const action = bulk !== null && typeof bulk === 'object' ? (bulk as Record<string, unknown>)['action'] : undefined;
+    const states = context[CAPABILITIES_CONTEXT_KEY];
+    return typeof action === 'string' && isPlainMap(states) && Object.prototype.hasOwnProperty.call(states, action)
+        ? action : undefined;
 }
 
 /**
@@ -157,12 +174,15 @@ export function refusalPhraseOf(
     meta: Readonly<Record<string, unknown>>,
     context: Readonly<Record<string, unknown>>,
 ): string {
-    const action = meta['capability'];
+    const action = actionOfNode(meta, context);
     const refusals = context[CAPABILITY_REFUSALS_CONTEXT_KEY];
     const refusal = typeof action === 'string' && isPlainMap(refusals)
         && Object.prototype.hasOwnProperty.call(refusals, action)
         ? refusals[action] as Partial<CapabilityRefusal>
         : undefined;
+    if (typeof refusal?.reasonText === 'string' && refusal.reasonText !== '') {
+        return refusal.reasonText;
+    }
     const refused = typeof refusal?.refused === 'number' ? refusal.refused : 0;
     const of = typeof refusal?.of === 'number' ? refusal.of : 0;
     const reasons = Array.isArray(refusal?.reasons) ? refusal.reasons.filter(r => typeof r === 'string' && '' !== r) : [];
@@ -186,7 +206,7 @@ export function capabilityStateOf(
     meta: Readonly<Record<string, unknown>>,
     context: Readonly<Record<string, unknown>>,
 ): CapabilityState | undefined {
-    const action = meta['capability'];
+    const action = actionOfNode(meta, context);
     if (typeof action !== 'string' || '' === action) {
         return undefined;
     }
