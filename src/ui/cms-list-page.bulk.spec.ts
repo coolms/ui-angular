@@ -1,3 +1,4 @@
+import { UNWORDED_REASON } from '../context-menu/unworded-reason';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -270,8 +271,7 @@ describe('cms-list-page: an action run once per selected row', () => {
 
             expect(asked.length).toBe(1);
             expect(asked[0].confirmLabel).toBe('Close');
-            expect(asked[0].message).toContain(`Not included: Backup, Media. ${SYSTEM}`);
-            expect(asked[0].message).toContain('Not included: Content. This item cannot be included.');
+            expect(asked[0].message).toBe(`Not included: Backup, Media. ${SYSTEM}\nNot included: Content. ${UNWORDED_REASON}`);
         });
 
         it('the server not answering: the action runs on every selected item, as before', async () => {

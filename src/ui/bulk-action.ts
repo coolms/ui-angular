@@ -127,6 +127,8 @@ export function confirmWords(
     const byReason = new Map<string, string[]>();
     for (const e of excluded) byReason.set(e.reasonText, [...(byReason.get(e.reasonText) ?? []), itemLabel(spec, e.row)]);
     const lines = notIncludedLines(byReason);
+    // Nothing runs: only why, with no names to act on and no note about what the action would do.
+    if (rows.length === 0) return { title: said.title, message: lines };
     return { title: said.title, message: said.message === '' ? lines : `${said.message}\n${lines}` };
 }
 
