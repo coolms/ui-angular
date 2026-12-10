@@ -105,11 +105,26 @@ describe('a selection of mixed answers', () => {
         expect(capabilityStateOf({ capability: del }, context)).toBe('denied');
     });
 
-    it('says how many refuse, for one item and for several', () => {
+    it('says how many refuse, for one item and for several, with no sentence from the server', () => {
         expect(refusalPhraseOf({ capability: del }, capabilityContext([item('denied')])))
-            .toBe('not allowed for the selected item');
+            .toBe('not allowed');
         expect(refusalPhraseOf({ capability: del }, capabilityContext([item('denied'), item('allowed'), item('denied')])))
             .toBe('not allowed for 2 of 3 selected items');
+    });
+
+    it('says the server\'s sentence: alone for one item, after the count for several that share it', () => {
+        const why = (state: 'allowed' | 'elevate' | 'denied', reason?: string) =>
+            ({ capabilities: { [del]: state }, capabilityReasons: reason === undefined ? {} : { [del]: reason } });
+        const system = 'A system folder cannot be deleted.';
+        const owner = 'Only the owner can delete it.';
+
+        expect(refusalPhraseOf({ capability: del }, capabilityContext([why('denied', system)]))).toBe(system);
+        expect(refusalPhraseOf({ capability: del }, capabilityContext([why('denied', system), why('allowed'), why('denied', system)])))
+            .toBe(`not allowed for 2 of 3 selected items: ${system}`);
+        expect(refusalPhraseOf({ capability: del }, capabilityContext([why('denied', system), why('denied', owner)])))
+            .toBe('not allowed for 2 of 2 selected items');
+        expect(capabilityRefusals([why('denied', system), why('denied', owner), why('allowed', 'ignored')])?.[del])
+            .toEqual({ refused: 2, of: 3, reasons: [system, owner] });
     });
 
     it('still says "not allowed" for a page that publishes the states without the count', () => {

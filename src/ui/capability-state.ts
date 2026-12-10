@@ -82,6 +82,18 @@ export function leastCapabilities(
 export interface CapabilityRefusal {
     readonly refused: number;
     readonly of: number;
+    /** The server's sentences for the refusals (each subject's `capabilityReasons[action]`), each once, in order. */
+    readonly reasons?: readonly string[];
+}
+
+/** The server's sentence for a subject's answer to one action, or null when it sends none. */
+function reasonIn(subject: { readonly capabilityReasons?: unknown }, action: string): string | null {
+    const reasons = subject.capabilityReasons;
+    if (!isPlainMap(reasons) || !Object.prototype.hasOwnProperty.call(reasons, action)) {
+        return null;
+    }
+    const text = reasons[action];
+    return typeof text === 'string' && '' !== text.trim() ? text.trim() : null;
 }
 
 /**
@@ -96,7 +108,7 @@ export const CAPABILITY_REFUSALS_CONTEXT_KEY = '_capabilityRefusals';
  * counted in `of` but never in `refused`: it does not vote.
  */
 export function capabilityRefusals(
-    subjects: ReadonlyArray<{ readonly capabilities?: unknown }>,
+    subjects: ReadonlyArray<{ readonly capabilities?: unknown; readonly capabilityReasons?: unknown }>,
 ): Record<string, CapabilityRefusal> | undefined {
     const answers = subjects.map(answerOf).filter((a): a is Record<string, unknown> => null !== a);
     if (0 === answers.length) {
@@ -112,7 +124,11 @@ export function capabilityRefusals(
     for (const action of actions) {
         const refused = answers.filter(answer => 'denied' === stateIn(answer, action)).length;
         if (refused > 0) {
-            refusals[action] = { refused, of: subjects.length };
+            const reasons = [...new Set(subjects
+                .filter(subject => { const a = answerOf(subject); return null !== a && 'denied' === stateIn(a, action); })
+                .map(subject => reasonIn(subject, action))
+                .filter((text): text is string => null !== text))];
+            refusals[action] = reasons.length > 0 ? { refused, of: subjects.length, reasons } : { refused, of: subjects.length };
         }
     }
 
@@ -124,7 +140,7 @@ export function capabilityRefusals(
  * of each action ({@link leastCapabilities}) and how many subjects refuse it ({@link capabilityRefusals}).
  */
 export function capabilityContext(
-    subjects: ReadonlyArray<{ readonly capabilities?: unknown }>,
+    subjects: ReadonlyArray<{ readonly capabilities?: unknown; readonly capabilityReasons?: unknown }>,
 ): Record<string, unknown> {
     return {
         [CAPABILITIES_CONTEXT_KEY]:        leastCapabilities(subjects),
@@ -133,8 +149,9 @@ export function capabilityContext(
 }
 
 /**
- * Why a node naming a `capability` is disabled, in words: how many of the selection refuse it. A context
- * without the count (a page that publishes only the states) still answers "not allowed".
+ * Why a node naming a `capability` is disabled, in words: the server's sentence when it sent one (for one item, the
+ * sentence alone; for several, how many refuse, then the sentence when they all share it). Without a sentence it says
+ * how many of several refuse, or only "not allowed": never words of its own about one item.
  */
 export function refusalPhraseOf(
     meta: Readonly<Record<string, unknown>>,
@@ -148,15 +165,17 @@ export function refusalPhraseOf(
         : undefined;
     const refused = typeof refusal?.refused === 'number' ? refusal.refused : 0;
     const of = typeof refusal?.of === 'number' ? refusal.of : 0;
+    const reasons = Array.isArray(refusal?.reasons) ? refusal.reasons.filter(r => typeof r === 'string' && '' !== r) : [];
 
     if (refused <= 0 || of <= 0) {
         return 'not allowed';
     }
     if (1 === of) {
-        return 'not allowed for the selected item';
+        return reasons[0] ?? 'not allowed';
     }
+    const count = `not allowed for ${refused} of ${of} selected items`;
 
-    return `not allowed for ${refused} of ${of} selected items`;
+    return 1 === reasons.length ? `${count}: ${reasons[0]}` : count;
 }
 
 /**
