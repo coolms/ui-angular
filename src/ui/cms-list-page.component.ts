@@ -14,7 +14,8 @@ import { PAGE_CLOSURE } from './state/page-closure';
 import { actionIdOf, type BoundGrid, type RowMenuSource } from './row-menu-source';
 import { bulkSpecOf, confirmWords, itemUrl, summaryWords, UNSENDABLE, type BulkSpec, type NotDone } from './bulk-action';
 import { ConfirmDialogService } from './confirm-dialog.service';
-import { capabilityStateOf } from './capability-state';
+import { CAPABILITIES_CONTEXT_KEY, CAPABILITY_REFUSALS_CONTEXT_KEY, capabilityStateOf } from './capability-state';
+import { bulkState, capabilityUrls, rowsOf, splitByAnswers, type CapabilityRow } from './bulk-capabilities';
 import { ToastService } from './toast.service';
 import { HttpClient } from '@angular/common/http';
 import { ElevationService, ErrorHandlerService, isElevationRefusal, naviAccessOf } from '@coolms/core-angular';
@@ -216,8 +217,62 @@ export class CmsListPageComponent implements RowMenuSource {
     /** The bar's context: the page's, with the bound grid's selection count (`_selectionCount`) when it has one. */
     protected readonly barContext = computed<Record<string, unknown>>(() => {
         const count = this.gridSelection();
-        return count === null ? this.toolbarContext() : { ...this.toolbarContext(), _selectionCount: count };
+        const base = count === null ? this.toolbarContext() : { ...this.toolbarContext(), _selectionCount: count };
+        return this.withBulkAnswers(base, count ?? 0);
     });
+
+    /** What the server said of the selected items, per bulk action that names one (empty until it answers). */
+    private readonly bulkAnswers = signal<ReadonlyMap<string, readonly CapabilityRow[]>>(new Map());
+
+    /**
+     * The context with each answered bulk action's state for the selection: denied only when every selected item is
+     * refused, with the server's sentence when they share one.
+     */
+    private withBulkAnswers(context: Record<string, unknown>, selected: number): Record<string, unknown> {
+        const answers = this.bulkAnswers();
+        if (answers.size === 0) return context;
+        const states: Record<string, unknown> = { ...(context[CAPABILITIES_CONTEXT_KEY] as Record<string, unknown> | undefined ?? {}) };
+        const refusals: Record<string, unknown> = { ...(context[CAPABILITY_REFUSALS_CONTEXT_KEY] as Record<string, unknown> | undefined ?? {}) };
+        for (const [action, rows] of answers) {
+            const said = bulkState(selected, rows);
+            if (said === undefined) continue;
+            states[action] = said.state;
+            if (said.state === 'denied') refusals[action] = { refused: selected, of: selected, reasonText: said.reasonText };
+        }
+        return { ...context, [CAPABILITIES_CONTEXT_KEY]: states, [CAPABILITY_REFUSALS_CONTEXT_KEY]: refusals };
+    }
+
+    /** The selection the last ask was for; a newer selection makes an older answer stale. */
+    private askedFor = 0;
+    private askTimer: ReturnType<typeof setTimeout> | null = null;
+
+    /** Asks the server about the selected items for each bulk action of the bar that names one, a moment after a change. */
+    private askAboutSelection(): void {
+        if (this.askTimer !== null) clearTimeout(this.askTimer);
+        const ask = ++this.askedFor;
+        this.askTimer = setTimeout(() => { void this.askNow(ask); }, 250);
+    }
+
+    private async askNow(ask: number): Promise<void> {
+        const rows = this.grid?.selectedRows() ?? [];
+        const actions = [...new Set(this.treeNodes().map(n => bulkSpecOf(n)?.action ?? '').filter(a => a !== ''))];
+        if (rows.length === 0 || actions.length === 0) { this.bulkAnswers.set(new Map()); return; }
+        const answers = new Map<string, readonly CapabilityRow[]>();
+        for (const action of actions) answers.set(action, await this.answersFor(action, rows));
+        if (ask === this.askedFor && !this.gone) this.bulkAnswers.set(answers);
+    }
+
+    /** The server's answer for one action and these items; none when it cannot be had in time (the action then runs as always). */
+    private async answersFor(action: string, rows: readonly Readonly<Record<string, unknown>>[]): Promise<CapabilityRow[]> {
+        const ids = rows.map(r => String(r['id'] ?? '')).filter(id => id !== '');
+        try {
+            const pages = await Promise.all(capabilityUrls(action, ids).map(url =>
+                firstValueFrom(this.http.get<unknown>(url).pipe(timeout(this.noteWaitMs)))));
+            return pages.flatMap(p => rowsOf(p, action));
+        } catch {
+            return [];
+        }
+    }
 
     /** RowMenuSource: the bar's context now. */
     context(): Record<string, unknown> {
@@ -227,6 +282,7 @@ export class CmsListPageComponent implements RowMenuSource {
     /** RowMenuSource: the bound grid's selection count, for the actions that take one row only. */
     selectionChanged(count: number): void {
         this.gridSelection.set(count);
+        this.askAboutSelection();
     }
 
     /** RowMenuSource: an action chosen in the row menu goes where the bar's buttons go. */
@@ -307,7 +363,21 @@ export class CmsListPageComponent implements RowMenuSource {
                 facts = null;
             }
         }
-        const words = confirmWords(spec, rows, facts);
+        // The items the server refuses are set apart, never unselected: the action runs on the rest, and the
+        // confirmation names what will not be done and why. None left: it says so and nothing is sent.
+        let runs = rows;
+        let excluded: { row: Readonly<Record<string, unknown>>; reasonText: string }[] = [];
+        if (spec.action !== '') {
+            const split = splitByAnswers(rows, r => String(r['id'] ?? ''), await this.answersFor(spec.action, rows));
+            runs = split.runs;
+            excluded = split.excluded;
+            if (runs.length === 0) {
+                const words = confirmWords(spec, [], facts, excluded);
+                await firstValueFrom(this.confirmSvc.open({ title: spec.verb, message: words.message, confirmLabel: 'Close', cancelLabel: '' }));
+                return;
+            }
+        }
+        const words = confirmWords(spec, runs, facts, excluded);
         const ok = await firstValueFrom(this.confirmSvc.open({
             title: words.title, message: words.message, confirmLabel: spec.verb, danger: true,
         }));
@@ -325,10 +395,10 @@ export class CmsListPageComponent implements RowMenuSource {
         }
         let done = 0;
         const notDone: NotDone[] = [];
-        for (let i = 0; i < rows.length; i++) {
+        for (let i = 0; i < runs.length; i++) {
             // Left mid-run: nothing more is sent, and no summary opens on the next page.
             if (this.gone) return;
-            const row = rows[i];
+            const row = runs[i];
             const url = itemUrl(spec.path, row);
             if (url === null) { notDone.push({ row, reason: UNSENDABLE }); continue; }
             try {
@@ -339,7 +409,7 @@ export class CmsListPageComponent implements RowMenuSource {
                     if (await elevated()) { i--; continue; }
                     // Declined: this item and the rest are not done, for the same reason; none of them is sent.
                     const reason = this.errors.humanize(err);
-                    for (const rest of rows.slice(i)) notDone.push({ row: rest, reason });
+                    for (const rest of runs.slice(i)) notDone.push({ row: rest, reason });
                     break;
                 }
                 notDone.push({ row, reason: this.errors.humanize(err) });
