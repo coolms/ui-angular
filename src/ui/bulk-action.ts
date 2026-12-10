@@ -4,7 +4,8 @@ import type { NaviGraphNode } from '@coolms/core-angular';
  * An action the kit runs once per selected row (decided 2026-12-03): its tree node declares, in its `bulk` block, the
  * route to call per row and how to name the items (`bulk: { resource: 'DELETE /api/v1/auth/groups/{id}', noun, nouns,
  * labelField }`). The route lives in `bulk`, never in the node's own `resource`, which says who sees the button.
- * One confirmation names the count and up to ten items; each item is then sent on its own and the server checks each;
+ * One confirmation names the count and up to five items, with what is true after it (`note`, `notes`, `noteFrom`);
+ * each item is then sent on its own and the server checks each;
  * a summary says what was done and what was not, with the declared reason per item.
  */
 export interface BulkSpec {
@@ -16,10 +17,39 @@ export interface BulkSpec {
     readonly noun: string;
     readonly nouns: string;
     readonly labelField: string;
+    /**
+     * What is true after the action, said under the names: the node's declared `note` for one item and `notes` for
+     * several (`note` for both when only it is given), each `{field}` filled from what `noteFrom` answers; without a
+     * declared note, or with one the answer cannot fill, a DELETE says it cannot be undone, as the kit's confirmation
+     * always has, and any other method says nothing more.
+     */
+    readonly note: string;
+    readonly notes: string;
+    /**
+     * A GET route on the server whose answer fills the note's `{field}`s (a user's deletion: the days of the configured
+     * waiting period), asked when the confirmation opens; '' when the note has none to fill.
+     */
+    readonly noteFrom: string;
+}
+
+/** A declared note with its `{field}`s filled from the server's answer; '' when one of them has no value there. */
+export function filledNote(template: string, facts: Readonly<Record<string, unknown>> | null): string {
+    if (!/\{[A-Za-z_][A-Za-z0-9_]*\}/.test(template)) return template;
+    if (facts === null) return '';
+    let missing = false;
+    const filled = template.replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (_, field: string) => {
+        const value = facts[field];
+        if (value === null || value === undefined || value === '') { missing = true; return ''; }
+        return String(value);
+    });
+    return missing ? '' : filled;
 }
 
 /** How many items a confirmation names before "and N more". */
-export const NAMED_ITEMS = 10;
+export const NAMED_ITEMS = 5;
+
+/** The kit's words under a delete whose node declares no note of its own (the confirmation's long-standing line). */
+export const CANNOT_BE_UNDONE = 'This action cannot be undone.';
 
 /** The words for an item the kit could not even send (its row lacks a field its route names). */
 export const UNSENDABLE = 'This item cannot be done from here.';
@@ -34,6 +64,12 @@ export function bulkSpecOf(node: NaviGraphNode): BulkSpec | null {
     const route = /^\s*([A-Z]+)\s+(\S+)\s*$/.exec(resource);
     if (route === null) return null;
     const noun = typeof b['noun'] === 'string' && b['noun'] !== '' ? b['noun'] : 'item';
+    const declared = typeof b['note'] === 'string' ? b['note'].trim() : '';
+    const declaredMany = typeof b['notes'] === 'string' ? b['notes'].trim() : '';
+    // Only a path on this server's API: never another site's address, whatever the node says.
+    const fromPath = typeof b['noteFrom'] === 'string' ? /^\s*GET\s+(\S+)\s*$/.exec(b['noteFrom'])?.[1] ?? '' : '';
+    const noteFrom = /^\/api\/[^\s]*$/.test(fromPath) && !fromPath.includes('//') && !/:/.test(fromPath) ? fromPath : '';
+    const fallback = route[1] === 'DELETE' ? CANNOT_BE_UNDONE : '';
     return {
         verb: node.title || 'Run',
         method: route[1],
@@ -41,6 +77,9 @@ export function bulkSpecOf(node: NaviGraphNode): BulkSpec | null {
         noun,
         nouns: typeof b['nouns'] === 'string' && b['nouns'] !== '' ? b['nouns'] : `${noun}s`,
         labelField: typeof b['labelField'] === 'string' && b['labelField'] !== '' ? b['labelField'] : 'id',
+        note: declared !== '' ? declared : fallback,
+        notes: declaredMany !== '' ? declaredMany : declared !== '' ? declared : fallback,
+        noteFrom,
     };
 }
 
@@ -61,13 +100,27 @@ export function itemLabel(spec: BulkSpec, row: Readonly<Record<string, unknown>>
     return label === null || label === undefined || label === '' ? '(unnamed)' : String(label);
 }
 
-/** The confirmation: "Delete 3 groups?" naming up to ten of them, then "and N more" ("Delete "Backup"?" for one). */
-export function confirmWords(spec: BulkSpec, rows: readonly Readonly<Record<string, unknown>>[]): { title: string; message: string } {
+/**
+ * The confirmation: "Delete 3 groups?" naming up to five of them, then "and N more" ("Delete "Backup"?" for one); the
+ * spec's note (one) or notes (several) under the names, filled from `facts` (the answer of its `noteFrom`; null when
+ * there was none or it failed). A note the answer cannot fill is not said, not even half: the action then has no note
+ * of its own, and a DELETE says it cannot be undone, as any delete without one does (a deletion with no waiting period
+ * is answered with no days, and is final at once).
+ */
+export function confirmWords(
+    spec: BulkSpec, rows: readonly Readonly<Record<string, unknown>>[], facts: Readonly<Record<string, unknown>> | null = null,
+): { title: string; message: string } {
     const names = rows.map(r => itemLabel(spec, r));
-    if (rows.length === 1) return { title: `${spec.verb} "${names[0]}"?`, message: '' };
+    const noteOf = (template: string): string => {
+        const filled = filledNote(template, facts);
+        return filled !== '' ? filled : spec.method === 'DELETE' ? CANNOT_BE_UNDONE : '';
+    };
+    if (rows.length === 1) return { title: `${spec.verb} "${names[0]}"?`, message: noteOf(spec.note) };
     const shown = names.slice(0, NAMED_ITEMS).join(', ');
     const more = rows.length > NAMED_ITEMS ? ` and ${rows.length - NAMED_ITEMS} more` : '';
-    return { title: `${spec.verb} ${rows.length} ${spec.nouns}?`, message: `${shown}${more}.` };
+    const listed = `${shown}${more}.`;
+    const note = noteOf(spec.notes);
+    return { title: `${spec.verb} ${rows.length} ${spec.nouns}?`, message: note === '' ? listed : `${listed}\n${note}` };
 }
 
 /** One item that was not done, and the reason the person reads (a declared problem's detail, or the general words). */

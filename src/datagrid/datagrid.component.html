@@ -50,8 +50,8 @@
     min-width keeps a narrow table filling the pane. -->
     <table class="table table-hover table-sm mb-0"
       [style.table-layout]="tableLayout()"
-      [style.width]="widthsPinned() ? 'max-content' : null"
-      [style.min-width]="widthsPinned() ? '100%' : null">
+      [style.width.px]="tableWidth()"
+      [style.visibility]="holdFirstFrame() ? 'hidden' : null">
       <thead class="table-light" style="position:sticky; top:0; z-index:1">
         <!-- Header row -->
         <tr>
@@ -62,7 +62,7 @@
  header. The row also carries a leading drag cell
           and a trailing chooser cell, so counting positions
           mis-aligns fields to the wrong `th`. -->
-          @for (col of visibleColumns(); track col) {
+          @for (col of visibleColumns(); track col; let lastCol = $last) {
             <th
               [attr.data-field]="col.field"
               [style.width.px]="columnWidth(col.field)"
@@ -83,11 +83,21 @@
                   </span>
                 }
               </div>
-              <!-- Resize handle — stopPropagation prevents accidental sort trigger -->
-              @if (col.hideable) {
+              <!-- The border with the next column: drag trades width with it, double-click fits this one to its
+              content. None after the last column: its right edge is the grid's. stopPropagation: no sort. -->
+              @if (!lastCol) {
                 <div class="col-resize-handle"
                   style="z-index:1"
+                  tabindex="0"
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-valuenow]="borderShare(col.field)"
+                  [attr.aria-label]="'Width of ' + col.label"
                   (mousedown)="onResizeStart($event, col.field)"
+                  (dblclick)="onResizeFit($event, col.field)"
+                  (keydown)="onResizeKey($event, col.field)"
                 (click)="$event.stopPropagation()"></div>
               }
             </th>

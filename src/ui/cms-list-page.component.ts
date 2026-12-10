@@ -18,7 +18,7 @@ import { capabilityStateOf } from './capability-state';
 import { ToastService } from './toast.service';
 import { HttpClient } from '@angular/common/http';
 import { ElevationService, ErrorHandlerService, isElevationRefusal, naviAccessOf } from '@coolms/core-angular';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import type { NaviGraphNode } from '@coolms/core-angular';
 
 /**
@@ -291,9 +291,23 @@ export class CmsListPageComponent implements RowMenuSource {
      * the done ones leave the grid as it reloads, the ones not done stay selected, and a summary gives each one's
      * reason in the server's declared words or the general phrase, never its raw text.
      */
+    /** How long the confirmation waits for the answer that fills its note before it opens without one. */
+    protected noteWaitMs = 4000;
+
     private async runBulk(spec: BulkSpec, grid: BoundGrid, node: NaviGraphNode): Promise<void> {
         const rows = [...grid.selectedRows()];
-        const words = confirmWords(spec, rows);
+        // What fills the note comes from the server when the confirmation opens (a deletion's waiting period); a
+        // failed answer, or none within noteWaitMs, leaves the note out rather than say it half.
+        let facts: Record<string, unknown> | null = null;
+        if (spec.noteFrom !== '') {
+            try {
+                const answer = await firstValueFrom(this.http.get<unknown>(spec.noteFrom).pipe(timeout(this.noteWaitMs)));
+                facts = answer !== null && typeof answer === 'object' ? answer as Record<string, unknown> : null;
+            } catch {
+                facts = null;
+            }
+        }
+        const words = confirmWords(spec, rows, facts);
         const ok = await firstValueFrom(this.confirmSvc.open({
             title: words.title, message: words.message, confirmLabel: spec.verb, danger: true,
         }));
