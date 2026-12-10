@@ -173,4 +173,41 @@ describe('ContextMenuComponent -- the focus of a menu opened from a button', () 
         await settle();
         expect(menu()).withContext('the button has left the window: closed').toBeNull();
     });
+
+    it('a reason every refused item shares is said once at the top, the items only dimmed; reasons that differ go under their own item', async () => {
+        const READ_ONLY = 'This mailbox is shared with you to read only.';
+        svc.openFrom(opener(), [
+            { id: 'rename', label: 'Rename', disabled: true, refusal: READ_ONLY },
+            { id: 'move', label: 'Move to', disabled: true, refusal: READ_ONLY },
+            { id: 'open', label: 'Open' },
+        ], () => undefined, { focus: 'first' });
+        await settle();
+        let note = el().querySelector('.ctx-reason');
+        expect(note?.textContent?.trim()).withContext('said once, at the top').toBe(READ_ONLY);
+        expect(el().querySelectorAll('.ctx-reason-line').length).withContext('not again under each item').toBe(0);
+        expect(note!.compareDocumentPosition(el().querySelector('.ctx-item')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        svc.close();
+        await settle();
+
+        svc.openFrom(opener(), [
+            { id: 'rename', label: 'Rename', disabled: true, refusal: READ_ONLY },
+            { id: 'empty', label: 'Empty', disabled: true, refusal: 'Another action is running in this folder.' },
+        ], () => undefined, { focus: 'first' });
+        await settle();
+        note = el().querySelector('.ctx-reason');
+        expect(note).withContext('reasons differ: no shared note').toBeNull();
+        const lines = Array.from(el().querySelectorAll('.ctx-item')).map(b => [b.querySelector('.ctx-label')?.textContent?.trim(), b.querySelector('.ctx-reason-line')?.textContent?.trim()]);
+        expect(lines).toEqual([['Rename', READ_ONLY], ['Empty', 'Another action is running in this folder.']]);
+        expect(getComputedStyle(el().querySelector('.ctx-label')!).whiteSpace).withContext('the label keeps one line').toBe('nowrap');
+        svc.close();
+        await settle();
+
+        svc.openFrom(opener(), [
+            { id: 'open', label: 'Open' },
+            { id: 'rename', label: 'Rename', disabled: true, refusal: READ_ONLY },
+        ], () => undefined, { focus: 'first' });
+        await settle();
+        expect(el().querySelector('.ctx-reason')).withContext('a lone reason: no shared note').toBeNull();
+        expect(el().querySelector('.ctx-reason-line')?.textContent?.trim()).withContext('under its own item').toBe(READ_ONLY);
+    });
 });
