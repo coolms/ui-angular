@@ -155,6 +155,61 @@ describe('DataGridComponent: the columns share the grid\'s width', () => {
         }
     });
 
+    it('is never wider than its area by a part of a pixel: a scaled display gives the area a width that is not whole', async () => {
+        for (const width of ['1440.3px', '1440.5px', '1440.7px', '1439.6px']) {
+            host.style.width = width;
+            for (let i = 0; i < 3; i++) {
+                fixture.detectChanges();
+                await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+            }
+            const table = host.querySelector<HTMLElement>('table')!.getBoundingClientRect().width;
+            const inner = scroller().querySelector<HTMLElement>('.datagrid-spacer')!.getBoundingClientRect().width;
+            // Both unrounded: scrollWidth and clientWidth are rounded, and equal where the browser draws a scrollbar.
+            expect(table).withContext(width).toBeLessThanOrEqual(inner);
+            expect(table).withContext(width + ': and fills it').toBeGreaterThan(inner - 1);
+        }
+    });
+
+    it('a cell that comes or goes after the first render (the actions column, on a device that turns to touch) takes its room from the columns', async () => {
+        fixture.destroy();
+        host.remove();
+        fixture = TestBed.createComponent(DataGridComponent);
+        host = fixture.nativeElement as HTMLElement;
+        host.style.cssText = 'display: flex; flex-direction: column; width: 1440px; height: 600px';
+        document.body.appendChild(host);
+        const action = { id: 'edit', label: 'Edit', icon: 'pencil' };
+        fixture.componentRef.setInput('externalConfig', { ...CONFIG, rowActions: [action], showActionColumn: false } as unknown as DataGridConfig);
+        fixture.componentRef.setInput('externalData', { items: ROWS, totalItems: ROWS.length, page: 1, limit: 50, totalPages: 1 } as DataGridData);
+        const settled = async (): Promise<void> => {
+            for (let i = 0; i < 3; i++) {
+                fixture.detectChanges();
+                await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+            }
+        };
+        // The device is the spec's to say, not the test browser's: a headless one may have no hover itself.
+        const device = document.createElement('style');
+        const turnTo = (display: 'none' | 'table-cell'): void => {
+            device.textContent = `table.table .action-col-hidden.action-col-hidden.action-col-hidden { display: ${display} !important; }`;
+        };
+        turnTo('none');
+        document.head.appendChild(device);
+        await settled();
+        const actions = host.querySelector<HTMLElement>('thead tr:first-child th.action-col-hidden')!;
+        expect(actions.getBoundingClientRect().width).withContext('hidden for a mouse').toBe(0);
+        const before = total();
+
+        turnTo('table-cell');
+        await settled();
+        expect(actions.getBoundingClientRect().width).withContext('shown for touch').toBeGreaterThan(100);
+        expect(scroller().scrollWidth).withContext('touch: no sideways scroll').toBeLessThanOrEqual(scroller().clientWidth);
+
+        turnTo('none');
+        await settled();
+        expect(total()).withContext('back to a mouse: the columns have their room again').toBe(before);
+        expect(scroller().scrollWidth).toBeLessThanOrEqual(scroller().clientWidth);
+        device.remove();
+    });
+
     it('the last column has no border to drag: its right edge is the grid\'s', () => {
         expect(th('isSystem').querySelector('.col-resize-handle')).toBeNull();
         expect(th('label').querySelector('.col-resize-handle')).not.toBeNull();
