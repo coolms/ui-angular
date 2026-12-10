@@ -135,6 +135,26 @@ describe('CodeEditorComponent -- a save names the version it opened', () => {
         expect(editor.notice()).toBe('changed');
     });
 
+    it('the change event of its own save, arriving before the save\'s answer, is not said', () => {
+        opened('h1');
+        editor.save();
+        const put = http.expectOne({ method: 'PUT', url: CONTENT });
+        changes.next({ kind: 'changed', version: 'h2' });
+        expect(editor.notice()).withContext('held while the save is in flight').toBeNull();
+        put.flush({ contentHash: 'h2' });
+        expect(editor.notice()).withContext('judged against the version the save answered').toBeNull();
+    });
+
+    it('a change elsewhere while its save is in flight is said once the answer is in', () => {
+        opened('h1');
+        editor.save();
+        const put = http.expectOne({ method: 'PUT', url: CONTENT });
+        changes.next({ kind: 'changed', version: 'h9' });
+        expect(editor.notice()).toBeNull();
+        put.flush({ contentHash: 'h2' });
+        expect(editor.notice()).toBe('changed');
+    });
+
     it('a read that names no version is shown, never saved over: Save offers the copy', async () => {
         opened(null);
         expect(editor.notice()).toBe('unversioned');
