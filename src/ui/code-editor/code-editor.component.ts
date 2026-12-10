@@ -45,7 +45,7 @@ import { ToastService } from '../toast.service';
 import { ConfirmDialogService } from '../confirm-dialog.service';
 import { UnsavedChangesService } from '../unsaved-changes.service';
 import { VfsNodeDto } from '../../vfs/vfs.types';
-import { VFS_NODE_WATCH } from '../../vfs/vfs-node-watch';
+import { VFS_NODE_WATCH, type VfsNodeChange } from '../../vfs/vfs-node-watch';
 
 /**
  * Why a name cannot name the copy, or null when it can: a file's own name, so no folder in it, and not "." or "..",
@@ -273,6 +273,11 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
 
     readonly dirty      = signal(false);
     readonly saving     = signal(false);
+    /**
+     * The latest change the file watch reported while a save of this editor was in flight: held, because the event for
+     * that very save can arrive before its answer, and judged against the version the answer names.
+     */
+    private heldChange: VfsNodeChange | null = null;
     readonly loading    = signal(true);
     readonly statusText = computed(() =>
         this.loading() ? 'Loading…' : `${this.node.mimeType ?? 'text/plain'}`
@@ -302,12 +307,11 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
         // apart by the version each one answered.
         const watch = inject(VFS_NODE_WATCH, { optional: true });
         watch?.(this.data.node).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(change => {
-            if (this.target().path !== this.data.node.path) return; // already saving to a copy
-            if (change.kind === 'deleted') {
-                this.notice.set('deleted');
-            } else if (change.version == null || change.version !== this.target().version) {
-                this.notice.set('changed');
+            if (this.saving()) {
+                this.heldChange = change;
+                return;
             }
+            this.judgeChange(change);
         });
         // The admin theme can flip while this dialog is open, so the editor
         // reconfigures instead of staying on whatever it was built with. The
@@ -392,6 +396,23 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
         });
     }
 
+    /** A change the file watch reported: the editor's own save (the version it answered) is no change. */
+    private judgeChange(change: VfsNodeChange): void {
+        if (this.target().path !== this.data.node.path) return; // already saving to a copy
+        if (change.kind === 'deleted') {
+            this.notice.set('deleted');
+        } else if (change.version == null || change.version !== this.target().version) {
+            this.notice.set('changed');
+        }
+    }
+
+    /** The save's answer is in: the change held while it was in flight is judged now, against the version it named. */
+    private releaseHeldChange(): void {
+        const held = this.heldChange;
+        this.heldChange = null;
+        if (held !== null) this.judgeChange(held);
+    }
+
     save(): void {
         if (!this.editorView || this.saving()) return;
         this.saving.set(true);
@@ -423,10 +444,12 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
                 this.target.update(t => ({ ...t, version: res?.contentHash ?? null }));
                 this.dirty.set(false);
                 this.saving.set(false);
+                this.releaseHeldChange();
                 this.toast.success('Saved', this.target().path.split('/').pop() ?? this.node.name);
             },
             error: (err: unknown) => {
                 this.saving.set(false);
+                this.releaseHeldChange();
                 const status = err instanceof HttpErrorResponse ? err.status : 0;
                 if (status === 412 || status === 404) {
                     this.notice.set(status === 412 ? 'changed' : 'deleted');
