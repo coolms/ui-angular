@@ -50,8 +50,8 @@
     min-width keeps a narrow table filling the pane. -->
     <table class="table table-hover table-sm mb-0"
       [style.table-layout]="tableLayout()"
-      [style.width]="widthsPinned() ? 'max-content' : null"
-      [style.min-width]="widthsPinned() ? '100%' : null">
+      [style.width.px]="tableWidth()"
+      [style.visibility]="holdFirstFrame() ? 'hidden' : null">
       <thead class="table-light" style="position:sticky; top:0; z-index:1">
         <!-- Header row -->
         <tr>
@@ -62,7 +62,7 @@
  header. The row also carries a leading drag cell
           and a trailing chooser cell, so counting positions
           mis-aligns fields to the wrong `th`. -->
-          @for (col of visibleColumns(); track col) {
+          @for (col of visibleColumns(); track col; let lastCol = $last) {
             <th
               [attr.data-field]="col.field"
               [style.width.px]="columnWidth(col.field)"
@@ -83,16 +83,26 @@
                   </span>
                 }
               </div>
-              <!-- Resize handle — stopPropagation prevents accidental sort trigger -->
-              @if (col.hideable) {
+              <!-- The border with the next column: drag trades width with it, double-click fits this one to its
+              content. None after the last column: its right edge is the grid's. stopPropagation: no sort. -->
+              @if (!lastCol) {
                 <div class="col-resize-handle"
                   style="z-index:1"
+                  tabindex="0"
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-valuenow]="borderShare(col.field)"
+                  [attr.aria-label]="'Width of ' + col.label"
                   (mousedown)="onResizeStart($event, col.field)"
+                  (dblclick)="onResizeFit($event, col.field)"
+                  (keydown)="onResizeKey($event, col.field)"
                 (click)="$event.stopPropagation()"></div>
               }
             </th>
           }
-          @if (cfg.rowActions.length > 0) {
+          @if (hasInlineRowActions(cfg)) {
             <th
               [class.action-col-hidden]="!showInlineActions()"
             style="width:120px"></th>
@@ -241,7 +251,7 @@
 }
 </th>
 }
-@if (cfg.rowActions.length > 0) {
+@if (hasInlineRowActions(cfg)) {
   <th
   [class.action-col-hidden]="!showInlineActions()"></th>
 }
@@ -366,10 +376,14 @@
                       (change)="onCellToggle(col, row, $event)" />
                     <span class="cms-toggle__slider"></span>
                   </label>
-                } @else {
+                } @else if (booleanIsState(col)) {
+                  <!-- An on/off state (options.state: Enabled, Active): green only for it, as success means. -->
                   <span [class]="row[col.field] ? 'badge bg-success' : 'badge bg-secondary'">
                     {{ row[col.field] ? 'Yes' : 'No' }}
                   </span>
+                } @else if (booleanFlagShows(col, row[col.field])) {
+                  <!-- A flag (System, Draft; Unverified on false): a badge naming it on its notable value, nothing else. -->
+                  <span [class]="booleanFlagClass(col)">{{ booleanFlagLabel(col) }}</span>
                 }
               }
               @case ('enum') {
@@ -461,7 +475,7 @@
       }
       <!-- Row actions — hidden on pointer devices when showActionColumn=false;
       always visible on touch devices via @media (hover: none) CSS -->
-      @if (cfg.rowActions.length > 0) {
+      @if (hasInlineRowActions(cfg)) {
         <td
           [class.action-col-hidden]="!showInlineActions()"
           style="vertical-align:middle">
@@ -489,7 +503,7 @@
             <span class="cms-skeleton-bar"></span>
           </td>
         }
-        @if (cfg.rowActions.length > 0) {
+        @if (hasInlineRowActions(cfg)) {
           <td></td>
         }
         <td class="col-chooser-td"></td>
