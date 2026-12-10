@@ -1005,6 +1005,9 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     /** The room the data columns have: the scroll area's width less the drag, actions and chooser cells. */
     private readonly room = signal(0);
 
+    /** The drag, actions and chooser cells' width, measured with the room, so the two always belong together. */
+    private readonly otherCells = signal(0);
+
     /** Each visible column's least width: its header's words, a date's whole text (measured on the first render). */
     private readonly minWidths = signal<Record<string, number>>({});
 
@@ -1014,7 +1017,10 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         return resolveWidths(this.visibleColumnFields(), this.columnFractions(), this.minWidths(), this.room());
     });
 
-    /** Watches the scroll area: a window or a pane of another width keeps the columns' proportions. */
+    /**
+     * Watches the scroll area (a window or a pane of another width keeps the columns' proportions) and the cells that are
+     * not data columns: the actions cell comes and goes with the device (hover), and the area keeps its size then.
+     */
     private roomObserver?: ResizeObserver;
 
     /** Visible column definitions in display order. */
@@ -1565,7 +1571,7 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     /** The table's width once the columns share the room: theirs plus the drag, actions and chooser cells. */
     tableWidth(): number | null {
         const resolved = this.resolvedWidths();
-        return resolved === null ? null : resolved.total + this.otherCellsWidth();
+        return resolved === null ? null : resolved.total + this.otherCells();
     }
 
     // -- Sort -------------------------------------------------------------------
@@ -2472,16 +2478,30 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         const host = this.scrollContainerRef?.nativeElement;
         if (!host) return 0;
         let w = 0;
-        host.querySelectorAll<HTMLElement>('thead tr:first-child > th:not([data-field])')
-            .forEach(th => { w += th.getBoundingClientRect().width; });
-        return Math.round(w);
+        this.otherHeaderCells(host).forEach(th => { w += th.getBoundingClientRect().width; });
+        return Math.ceil(w);
+    }
+
+    private otherHeaderCells(host: HTMLElement): NodeListOf<HTMLElement> {
+        return host.querySelectorAll<HTMLElement>('thead tr:first-child > th:not([data-field])');
+    }
+
+    /**
+     * The scroll area's inner width, unrounded, read from the spacer that fills it. `clientWidth` is rounded: with the
+     * display scaled (125 %) 1435.7 reads as 1436, and a table that wide draws a sideways scrollbar for a third of a pixel.
+     */
+    private innerWidthOf(host: HTMLElement): number {
+        const spacer = host.querySelector<HTMLElement>(':scope > .datagrid-spacer')?.getBoundingClientRect().width ?? 0;
+        return spacer > 0 ? spacer : host.clientWidth - 1;
     }
 
     /** The room the data columns share: the scroll area's inner width less the other cells. */
     private measureRoom(): void {
         const host = this.scrollContainerRef?.nativeElement;
         if (!host) return;
-        this.room.set(Math.max(0, host.clientWidth - this.otherCellsWidth()));
+        const others = this.otherCellsWidth();
+        this.otherCells.set(others);
+        this.room.set(Math.max(0, Math.floor(this.innerWidthOf(host)) - others));
     }
 
     /**
@@ -2551,9 +2571,12 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         this.widthsPinned.set(true);
         if (!this.roomObserver && typeof ResizeObserver !== 'undefined') {
             this.roomObserver = new ResizeObserver(() => this.measureRoom());
-            this.roomObserver.observe(host);
             this.destroyRef.onDestroy(() => this.roomObserver?.disconnect());
         }
+        // The header is drawn anew with another config: its cells of now are watched, not the first ones.
+        this.roomObserver?.disconnect();
+        this.roomObserver?.observe(host);
+        this.otherHeaderCells(host).forEach(th => this.roomObserver?.observe(th));
     }
 
     /** The words a badge, choice or flag column can show, as declared (badgeLabels, enumOptions, flag label). */
