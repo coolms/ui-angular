@@ -8,6 +8,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { FieldItem, DataSourceDefinition, DataSourceOption } from '@coolms/core-angular';
 import { MultiOptionRow, MultiOptionSelectComponent } from '../../ui/multi-option-select/multi-option-select.component';
+import { trackControl } from './track-control';
 
 @Component({
     selector: 'app-select-field',
@@ -181,7 +182,7 @@ export class SelectFieldComponent implements OnInit {
     private readonly searchSignal = toSignal(this.searchControl.valueChanges, { initialValue: '' });
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    control = computed(() => this.formGroup().get(this.item().alias) as any);
+    control = trackControl(computed(() => this.formGroup().get(this.item().alias) as any));
 
     isInvalid = computed(() => {
         const c = this.control();

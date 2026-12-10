@@ -9,6 +9,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { OverlayModule, ConnectedPosition } from '@angular/cdk/overlay';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { FieldItem, DataSourceDefinition, DataSourceOption } from '@coolms/core-angular';
+import { trackControl } from './track-control';
 /**
  * Combobox-style picker for relation/select fields with widget: select-search.
  * Trigger button opens a dropdown panel rendered via CDK Overlay, so the panel
@@ -124,7 +125,7 @@ export class SelectSearchComponent implements OnInit {
         return this.triggerRef?.nativeElement.offsetWidth ?? 0;
     }
 
-    control = computed(() => this.formGroup().get(this.item().alias) as FormControl);
+    control = trackControl(computed(() => this.formGroup().get(this.item().alias) as FormControl));
 
     isMany = computed(() => this.item().relation?.cardinality === 'many');
 

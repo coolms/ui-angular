@@ -7,6 +7,7 @@ import { ReactiveFormsModule, FormGroup, FormControl } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FieldItem } from '@coolms/core-angular';
+import { trackControl } from './track-control';
 /** A libphonenumber region row from GET /api/v1/phone/countries, + a localized name. */
 interface PhoneCountry {
     readonly iso:     string;
@@ -89,7 +90,7 @@ export class IntlPhoneFieldComponent implements OnInit {
     readonly selectedIso    = signal('');
     readonly nationalNumber = signal('');
 
-    readonly control = computed(() => this.formGroup().get(this.item().alias) as FormControl | null);
+    readonly control = trackControl(computed(() => this.formGroup().get(this.item().alias) as FormControl | null));
 
     readonly e164 = computed(() => this.compose(this.selectedIso(), this.nationalNumber()));
 

@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { FieldItem } from '@coolms/core-angular';
 import { TokenInputComponent, TokenDef } from '../../ui/token-input/token-input.component';
+import { trackControl } from './track-control';
 
 @Component({
     selector: 'app-token-pattern-field',
@@ -36,7 +37,7 @@ export class TokenPatternFieldComponent {
     item      = input.required<FieldItem>();
     formGroup = input.required<FormGroup>();
 
-    control = computed(() => this.formGroup().get(this.item().alias) as FormControl);
+    control = trackControl(computed(() => this.formGroup().get(this.item().alias) as FormControl));
 
     isInvalid = computed(() => {
         const c = this.control();
