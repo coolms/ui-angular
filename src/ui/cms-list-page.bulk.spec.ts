@@ -7,6 +7,7 @@ import { CmsListPageComponent } from './cms-list-page.component';
 import { ConfirmDialogService, type ConfirmDialogData } from './confirm-dialog.service';
 import { ToastService } from './toast.service';
 import type { BoundGrid } from './row-menu-source';
+import { capabilityStateOf, refusalPhraseOf } from './capability-state';
 
 /**
  * A bulk Delete on the Groups page (decided 2026-12-03): with 3 rows selected, one danger confirmation naming them,
@@ -234,5 +235,69 @@ describe('cms-list-page: an action run once per selected row', () => {
         await settle();
         expect(offers).toBe(2);
         expect(toPage).toEqual(['edit']);
+    });
+
+    describe('with the server asked about each selected item first (bulk.action)', () => {
+        const SYSTEM = 'A system group cannot be deleted.';
+        const CAPS = `/api/v1/capabilities?actions=identity.group.delete&subjects=g1,g2,g3`;
+        const answer = (states: Record<string, [string, string | null, string | null]>) => ({ results: Object.entries(states).map(
+            ([subject, [state, reason, reasonText]]) => ({ subject, action: 'identity.group.delete', state, reason, reasonText })) });
+
+        beforeEach(() => {
+            (page as unknown as { treeNodes: { set: (n: NaviGraphNode[]) => void } }).treeNodes.set([{
+                ...DELETE,
+                meta: { ...DELETE.meta, bulk: { ...(DELETE.meta['bulk'] as Record<string, unknown>), action: 'identity.group.delete' } },
+            }]);
+        });
+
+        it('one refused: the confirmation counts and names the two that run, and says why the third is not included', async () => {
+            page.onAction('delete');
+            await settle();
+            http.expectOne(CAPS).flush(answer({ g1: ['denied', 'system-group', SYSTEM], g2: ['allowed', null, null], g3: ['allowed', null, null] }));
+            await settle();
+
+            expect(asked[0].title).toBe('Delete 2 groups?');
+            expect(asked[0].message).toBe(`Content, Media.\nThis action cannot be undone.\nNot included: Backup. ${SYSTEM}`);
+            for (const id of ['g2', 'g3']) { http.expectOne(`/api/v1/auth/groups/${id}`).flush(null, { status: 204, statusText: 'No Content' }); await settle(); }
+            http.expectNone('/api/v1/auth/groups/g1');
+        });
+
+        it('every one refused: it says why and sends nothing', async () => {
+            page.onAction('delete');
+            await settle();
+            http.expectOne(CAPS).flush(answer({ g1: ['denied', 'system-group', SYSTEM], g2: ['denied', 'not-allowed', null], g3: ['denied', 'system-group', SYSTEM] }));
+            await settle();
+
+            expect(asked.length).toBe(1);
+            expect(asked[0].confirmLabel).toBe('Close');
+            expect(asked[0].message).toContain(`Not included: Backup, Media. ${SYSTEM}`);
+            expect(asked[0].message).toContain('Not included: Content. This item cannot be included.');
+        });
+
+        it('the server not answering: the action runs on every selected item, as before', async () => {
+            page.onAction('delete');
+            await settle();
+            http.expectOne(CAPS).flush('down', { status: 503, statusText: 'Service Unavailable' });
+            await settle();
+
+            expect(asked[0].title).toBe('Delete 3 groups?');
+            for (const row of ROWS) { http.expectOne(`/api/v1/auth/groups/${row.id}`).flush(null, { status: 204, statusText: 'No Content' }); await settle(); }
+        });
+
+        it('the bar: disabled with the server\'s reason only when every selected item is refused', async () => {
+            page.selectionChanged(3);
+            await new Promise(r => setTimeout(r, 300));
+            http.expectOne(CAPS).flush(answer({ g1: ['denied', 'system-group', SYSTEM], g2: ['denied', 'system-group', SYSTEM], g3: ['denied', 'system-group', SYSTEM] }));
+            await settle();
+            const node = (page as unknown as { treeNodes: () => NaviGraphNode[] }).treeNodes()[0];
+            expect(capabilityStateOf(node.meta, page.context())).toBe('denied');
+            expect(refusalPhraseOf(node.meta, page.context())).toBe(SYSTEM);
+
+            page.selectionChanged(3);
+            await new Promise(r => setTimeout(r, 300));
+            http.expectOne(CAPS).flush(answer({ g1: ['denied', 'system-group', SYSTEM], g2: ['allowed', null, null], g3: ['allowed', null, null] }));
+            await settle();
+            expect(capabilityStateOf(node.meta, page.context())).toBe('allowed');
+        });
     });
 });
