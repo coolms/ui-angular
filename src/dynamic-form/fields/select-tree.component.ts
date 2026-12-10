@@ -7,6 +7,7 @@ import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { FieldItem, DataSourceDefinition, DataSourceOption } from '@coolms/core-angular';
+import { trackControl } from './track-control';
 interface TreeOption {
     value:    unknown;
     label:    string;
@@ -147,7 +148,7 @@ export class SelectTreeComponent implements OnInit {
     // Computed signals
     // -------------------------------------------------------------------------
 
-    control = computed(() => this.formGroup().get(this.item().alias) as FormControl);
+    control = trackControl(computed(() => this.formGroup().get(this.item().alias) as FormControl));
 
     isInvalid = computed(() => {
         const c = this.control();

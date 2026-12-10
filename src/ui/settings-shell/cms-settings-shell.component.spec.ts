@@ -88,13 +88,15 @@ describe('CmsSettingsShellComponent and CmsSettingsPaneComponent', () => {
         expect(fixture.componentInstance.picked).toEqual(['call.originate']);
     });
 
-    it('Save and Discard stay off until the pane is dirty, and the key is shown', () => {
+    it('Save and Discard stay off until the pane is dirty, and the key is never drawn', () => {
         const fixture = render();
         const el = fixture.nativeElement as HTMLElement;
         const button = (label: string) => Array.from(el.querySelectorAll('cms-settings-pane button'))
             .find(b => (b.textContent ?? '').trim() === label) as HTMLButtonElement;
 
-        expect(el.querySelector('cms-settings-pane code')?.textContent).toBe('web.page_cache');
+        expect(el.querySelector('cms-settings-pane code')).toBeNull();
+        expect(el.querySelector('cms-settings-pane')?.textContent).not.toContain('web.page_cache');
+        expect(el.querySelector('cms-settings-pane')?.getAttribute('data-setting-key')).toBe('web.page_cache');
         expect(button('Save').disabled).toBeTrue();
         expect(button('Discard').disabled).toBeTrue();
 
