@@ -3,6 +3,7 @@ import {
     Component,
     ElementRef,
     ViewChild,
+    computed,
     effect,
     inject,
     signal,
@@ -41,6 +42,11 @@ import { KeyboardScopeService } from '../ui/keyboard-scope/keyboard-scope.servic
                  [style.top.px]="ctx.y"
                  (click)="$event.stopPropagation()"
                  (keydown)="onKeydown($event)">
+
+                <!-- One reason shared by every refused item: said once, here; the items are only dimmed. -->
+                @if (sharedRefusal(); as said) {
+                    <div class="ctx-reason" role="note">{{ said }}</div>
+                }
 
                 @for (item of ctx.items; track item.id) {
                     @if (item.divider) {
@@ -83,11 +89,17 @@ import { KeyboardScopeService } from '../ui/keyboard-scope/keyboard-scope.servic
                         @if (item.icon) {
                             <i class="bi ctx-icon" [class]="'bi-' + item.icon"></i>
                         }
-                        {{ item.label }}
+                        <span class="ctx-text">
+                            <span class="ctx-label">{{ item.label }}</span>
+                            <!-- Reasons that differ: each under its own item, the label kept on one line. -->
+                            @if (!item.locked && item.refusal && sharedRefusal() === null) {
+                                <span class="ctx-reason-line">{{ item.refusal }}</span>
+                            }
+                        </span>
                         @if (item.locked) {
                             <i class="bi bi-lock-fill ctx-lock" aria-hidden="true"></i>
                             <span class="ctx-sr"> ({{ item.lockReason || 'needs an elevated session' }})</span>
-                        } @else if (item.refusal) {
+                        } @else if (item.refusal && sharedRefusal() !== null) {
                             <span class="ctx-sr"> ({{ item.refusal }})</span>
                         }
                         @if (item.children) {
@@ -143,7 +155,29 @@ import { KeyboardScopeService } from '../ui/keyboard-scope/keyboard-scope.servic
             white-space: nowrap;
         }
         .ctx-item:hover { background: var(--cms-border-light, #f0f2f5); }
-        .ctx-item:disabled { opacity: .45; cursor: default; }
+        .ctx-item:disabled { cursor: default; }
+        /* A refused item is dimmed, its reason (on its second line) kept legible. */
+        .ctx-item:disabled > .ctx-icon, .ctx-item:disabled .ctx-label, .ctx-item:disabled > .ctx-caret { opacity: .45; }
+        .ctx-text { display: flex; flex-direction: column; min-width: 0; }
+        .ctx-label { white-space: nowrap; }
+        .ctx-reason-line {
+            white-space: normal;
+            max-width: 280px;
+            font-size: .75rem;
+            line-height: 1.35;
+            color: var(--cms-text-muted, #4b5563);
+        }
+        /* One reason for every refused item: once, at the top of the menu. */
+        .ctx-reason {
+            max-width: 296px;
+            padding: 6px 16px 8px;
+            margin-bottom: 4px;
+            border-bottom: 1px solid var(--cms-border, #e5e7eb);
+            white-space: normal;
+            font-size: .75rem;
+            line-height: 1.35;
+            color: var(--cms-text-muted, #4b5563);
+        }
         .ctx-item--danger { color: var(--cms-danger, #b91c1c); }
         .ctx-item--danger:hover { background: var(--cms-danger-light); }
         .ctx-icon {
@@ -196,6 +230,13 @@ export class ContextMenuComponent {
 
     /** The item whose submenu is open, if one is. */
     protected readonly openSub = signal<string | null>(null);
+
+    /**
+     * The one reason every refused item of the menu shares, said once at its top; null when none is refused, when one
+     * refused item gives no reason, or when the reasons differ (each is then said under its own item). A locked item
+     * (allowed once elevated) is not refused.
+     */
+    protected readonly sharedRefusal = computed<string | null>(() => sharedRefusalOf(this.svc.menu()?.items ?? []));
 
     /** A press: an item with children opens its submenu (focus on its first enabled entry); any other acts and closes. */
     protected choose(item: ContextMenuItem, top: boolean): void {
@@ -373,4 +414,13 @@ export class ContextMenuComponent {
         event.preventDefault();
         items[next].focus();
     }
+}
+
+/** The reason every refused item (disabled, not locked, not a divider) gives, when two or more give the same one; a lone reason stays under its item. */
+export function sharedRefusalOf(items: readonly ContextMenuItem[]): string | null {
+    const refused = items.filter(i => !i.divider && i.disabled === true && i.locked !== true);
+    if (refused.length < 2) return null;
+    const first = refused[0].refusal;
+    if (first === undefined || first.trim() === '') return null;
+    return refused.every(i => i.refusal === first) ? first : null;
 }

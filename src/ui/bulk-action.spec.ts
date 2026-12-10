@@ -15,7 +15,7 @@ describe('an action run once per selected row', () => {
     it('reads its route and its nouns from the tree node; a node without them is the page\'s', () => {
         expect(GROUPS).toEqual({
             verb: 'Delete', method: 'DELETE', path: '/api/v1/auth/groups/{id}', noun: 'group', nouns: 'groups', labelField: 'label',
-            note: CANNOT_BE_UNDONE, notes: CANNOT_BE_UNDONE, noteFrom: '',
+            note: CANNOT_BE_UNDONE, notes: CANNOT_BE_UNDONE, noteFrom: '', action: '',
         });
         expect(bulkSpecOf(node({ action: 'delete' }))).toBeNull();
         expect(bulkSpecOf(node({ action: 'delete', bulk: { noun: 'x', resource: 'not a route' } }))).toBeNull();
@@ -92,5 +92,26 @@ describe('an action run once per selected row', () => {
         const words = summaryWords(GROUPS, 2, [{ row: { id: 'g1', label: 'Backup' }, reason: 'A system group cannot be deleted.' }]);
         expect(words.title).toBe('Delete: 2 of 3 groups done');
         expect(words.message).toBe('Not done:\nBackup: A system group cannot be deleted.');
+    });
+});
+
+describe('a bulk action that names its capability action', () => {
+    const OWN = 'You cannot delete your own account here; use your account page.';
+    const USERS = bulkSpecOf(node({
+        action: 'delete',
+        bulk: { resource: 'DELETE /api/v1/auth/users/{id}', noun: 'user', nouns: 'users', labelField: 'displayName', action: 'identity.user.delete' },
+    }))!;
+
+    it('reads the declared action, and ignores one that is not an action name', () => {
+        expect(USERS.action).toBe('identity.user.delete');
+        expect(bulkSpecOf(node({ action: 'delete', bulk: { resource: 'DELETE /x/{id}', action: 'DELETE /x' } }))!.action).toBe('');
+    });
+
+    it('counts and names only what will run; the excluded items have their own line with the server\'s reason', () => {
+        const runs = [{ id: 'a', displayName: 'Ann' }, { id: 'b', displayName: 'Bo' }];
+        const words = confirmWords(USERS, runs, null, [{ row: { id: 'me', displayName: 'Ada Admin' }, reasonText: OWN }]);
+
+        expect(words.title).toBe('Delete 2 users?');
+        expect(words.message).toBe(`Ann, Bo.\n${CANNOT_BE_UNDONE}\nNot included: Ada Admin. ${OWN}`);
     });
 });
