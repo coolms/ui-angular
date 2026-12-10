@@ -4,7 +4,8 @@ import { CmsSectionHeaderComponent } from '../cms-section-header.component';
 
 /**
  * One pane of a settings screen: a header (title, owning module, help), the body in a left-aligned readable column,
- * and a footer with the setting's key on the left and Discard and Save on the right.
+ * and a footer with Discard and Save on the right. The setting's key is never drawn (an internal name is not the
+ * reader's); it is kept on the element as `data-setting-key`, where a test or a support look can read it.
  *
  * Each pane saves on its own. Save and Discard stay disabled until the pane is dirty: with nothing changed there is
  * nothing to save or throw away, and a live Save on a clean pane invites a write that changes nothing. Whatever else
@@ -17,7 +18,7 @@ import { CmsSectionHeaderComponent } from '../cms-section-header.component';
     selector: 'cms-settings-pane',
     // The title input is drawn as the component's heading; a title attribute left on the host would be a tooltip
     // over everything the component draws.
-    host: { '[attr.title]': 'null' },
+    host: { '[attr.title]': 'null', '[attr.data-setting-key]': 'settingKey() || null' },
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [CmsSectionHeaderComponent],
@@ -37,9 +38,6 @@ import { CmsSectionHeaderComponent } from '../cms-section-header.component';
 
         <div class="cms-settings-pane__foot">
             <div class="cms-settings-pane__meta">
-                @if (settingKey()) {
-                    <code>{{ settingKey() }}</code>
-                }
                 @if (meta()) {
                     <span>{{ meta() }}</span>
                 }
@@ -77,7 +75,6 @@ import { CmsSectionHeaderComponent } from '../cms-section-header.component';
             display: flex; align-items: center; gap: 10px; min-width: 0;
             font-size: .75rem; color: var(--cms-text-muted);
         }
-        .cms-settings-pane__meta code { word-break: break-all; color: var(--cms-text-muted); }
         .cms-settings-pane__buttons { display: flex; align-items: center; gap: 8px; margin-left: auto; }
     `],
 })
@@ -87,9 +84,9 @@ export class CmsSettingsPaneComponent {
     /** The module the setting belongs to. */
     readonly owner = input<string>('');
     readonly help = input<string>('');
-    /** The setting's key, muted in the footer (e.g. `call.originate`). */
+    /** The setting's key (e.g. `call.originate`): on the element as `data-setting-key`, never drawn. */
     readonly settingKey = input<string>('');
-    /** A muted note beside the key (where the values are stored). */
+    /** A muted note in the footer (where the values are stored). */
     readonly meta = input<string>('');
     readonly dirty = input<boolean>(false);
     readonly saving = input<boolean>(false);
