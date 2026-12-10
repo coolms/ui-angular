@@ -46,6 +46,17 @@ import { ConfirmDialogService } from '../confirm-dialog.service';
 import { UnsavedChangesService } from '../unsaved-changes.service';
 import { VfsNodeDto } from '../../vfs/vfs.types';
 import { VFS_NODE_WATCH, type VfsNodeChange } from '../../vfs/vfs-node-watch';
+
+/**
+ * Why a name cannot name the copy, or null when it can: a file's own name, so no folder in it, and not "." or "..",
+ * which name the folder itself or the one above it.
+ */
+export function copyNameRefusal(name: string): string | null {
+    const trimmed = name.trim();
+    if (trimmed.includes('/')) return 'A name, without a folder';
+    if (trimmed === '.' || trimmed === '..') return 'A file name, not "." or ".."';
+    return null;
+}
 import { NativeDialogService } from '../dialog/native-dialog.service';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 
@@ -469,7 +480,7 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
             confirmLabel: 'Save as a copy',
             cancelLabel:  'Keep editing',
             required:     true,
-            validator:    v => (v.includes('/') ? 'A name, without a folder' : null),
+            validator:    copyNameRefusal,
         });
         if (chosen === null) return;
         const binaryUrl = this.store.selectSnapshot(AppConfigState.manifest)?.vfs?.binaryWriteUrl;

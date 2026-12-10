@@ -1,5 +1,7 @@
 import type { NaviGraphNode } from '@coolms/core-angular';
 
+import { notIncludedLines, type Excluded } from './bulk-capabilities';
+
 /**
  * An action the kit runs once per selected row (decided 2026-12-03): its tree node declares, in its `bulk` block, the
  * route to call per row and how to name the items (`bulk: { resource: 'DELETE /api/v1/auth/groups/{id}', noun, nouns,
@@ -30,6 +32,12 @@ export interface BulkSpec {
      * waiting period), asked when the confirmation opens; '' when the note has none to fill.
      */
     readonly noteFrom: string;
+    /**
+     * The declared action the server answers for each item (`bulk.action`, e.g. identity.user.delete), asked before the
+     * confirmation opens so it names what will not be done and why; '' when the node declares none (the confirmation
+     * is then as it always was).
+     */
+    readonly action: string;
 }
 
 /** A declared note with its `{field}`s filled from the server's answer; '' when one of them has no value there. */
@@ -70,6 +78,7 @@ export function bulkSpecOf(node: NaviGraphNode): BulkSpec | null {
     const fromPath = typeof b['noteFrom'] === 'string' ? /^\s*GET\s+(\S+)\s*$/.exec(b['noteFrom'])?.[1] ?? '' : '';
     const noteFrom = /^\/api\/[^\s]*$/.test(fromPath) && !fromPath.includes('//') && !/:/.test(fromPath) ? fromPath : '';
     const fallback = route[1] === 'DELETE' ? CANNOT_BE_UNDONE : '';
+    const action = typeof b['action'] === 'string' && /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(b['action']) ? b['action'] : '';
     return {
         verb: node.title || 'Run',
         method: route[1],
@@ -80,6 +89,7 @@ export function bulkSpecOf(node: NaviGraphNode): BulkSpec | null {
         note: declared !== '' ? declared : fallback,
         notes: declaredMany !== '' ? declaredMany : declared !== '' ? declared : fallback,
         noteFrom,
+        action,
     };
 }
 
@@ -109,6 +119,21 @@ export function itemLabel(spec: BulkSpec, row: Readonly<Record<string, unknown>>
  */
 export function confirmWords(
     spec: BulkSpec, rows: readonly Readonly<Record<string, unknown>>[], facts: Readonly<Record<string, unknown>> | null = null,
+    excluded: readonly Excluded<Readonly<Record<string, unknown>>>[] = [],
+): { title: string; message: string } {
+    const said = confirmWordsOf(spec, rows, facts);
+    if (excluded.length === 0) return said;
+    // The items the action will not run on, on their own line per reason (the server's sentence).
+    const byReason = new Map<string, string[]>();
+    for (const e of excluded) byReason.set(e.reasonText, [...(byReason.get(e.reasonText) ?? []), itemLabel(spec, e.row)]);
+    const lines = notIncludedLines(byReason);
+    // Nothing runs: only why, with no names to act on and no note about what the action would do.
+    if (rows.length === 0) return { title: said.title, message: lines };
+    return { title: said.title, message: said.message === '' ? lines : `${said.message}\n${lines}` };
+}
+
+function confirmWordsOf(
+    spec: BulkSpec, rows: readonly Readonly<Record<string, unknown>>[], facts: Readonly<Record<string, unknown>> | null,
 ): { title: string; message: string } {
     const names = rows.map(r => itemLabel(spec, r));
     const noteOf = (template: string): string => {

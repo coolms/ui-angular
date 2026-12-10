@@ -2,6 +2,7 @@ import { Component, input, computed, ChangeDetectionStrategy, ViewEncapsulation 
 import { ReactiveFormsModule, FormGroup } from '@angular/forms';
 
 import { FieldItem } from '@coolms/core-angular';
+import { trackControl } from './track-control';
 @Component({
     selector: 'app-text-field',
     standalone: true,
@@ -32,7 +33,7 @@ import { FieldItem } from '@coolms/core-angular';
                     [type]="item().type"
                     [formControl]="control()"
                     [placeholder]="item().placeholder ?? ''"
-                    [attr.autocomplete]="item().type === 'password' ? 'new-password' : 'off'"
+                    [attr.autocomplete]="item().autocomplete || (item().type === 'password' ? 'new-password' : 'off')"
                 />
             }
 
@@ -49,7 +50,7 @@ export class TextFieldComponent {
     item      = input.required<FieldItem>();
     formGroup = input.required<FormGroup>();
 
-    control      = computed(() => this.formGroup().get(this.item().alias) as any);
+    control      = trackControl(computed(() => this.formGroup().get(this.item().alias) as any));
     isInvalid    = computed(() => { const c = this.control(); return c && c.invalid && c.touched; });
     errorMessage = computed(() => {
         const errors = this.control()?.errors;

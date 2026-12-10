@@ -2,6 +2,7 @@ import { Component, input, computed, ChangeDetectionStrategy } from '@angular/co
 import { ReactiveFormsModule, FormGroup } from '@angular/forms';
 
 import { FieldItem } from '@coolms/core-angular';
+import { trackControl } from './track-control';
 @Component({
     selector: 'app-date-field',
     standalone: true,
@@ -32,6 +33,6 @@ import { FieldItem } from '@coolms/core-angular';
 export class DateFieldComponent {
     item      = input.required<FieldItem>();
     formGroup = input.required<FormGroup>();
-    control   = computed(() => this.formGroup().get(this.item().alias) as any);
+    control   = trackControl(computed(() => this.formGroup().get(this.item().alias) as any));
     isInvalid = computed(() => { const c = this.control(); return c && c.invalid && c.touched; });
 }
