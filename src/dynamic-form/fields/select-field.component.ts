@@ -38,7 +38,7 @@ import { MultiOptionRow, MultiOptionSelectComponent } from '../../ui/multi-optio
                     <app-multi-option-select
                         [values]="selectedValues()"
                         [options]="multiRows()"
-                        [placeholder]="item().placeholder ?? '— Any —'"
+                        [placeholder]="item().placeholder ?? 'Any'"
                         [entityLabel]="item().label"
                         (valuesChange)="onMultiValues($event)" />
 
@@ -52,7 +52,7 @@ import { MultiOptionRow, MultiOptionSelectComponent } from '../../ui/multi-optio
                                 [class.is-invalid]="isInvalid()"
                                 [style.color]="selectedLabel() ? '' : '#6c757d'"
                                 (click)="toggleDropdown()">
-                            {{ selectedLabel() || (item().placeholder ?? '— Select —') }}
+                            {{ selectedLabel() || (item().placeholder ?? 'Select') }}
                         </button>
 
                         <!-- Dropdown panel -->
@@ -78,7 +78,7 @@ import { MultiOptionRow, MultiOptionSelectComponent } from '../../ui/multi-optio
                                         <button type="button"
                                                 class="dropdown-item py-2 px-3 text-muted small"
                                                 (click)="selectOption(null)">
-                                            — Select —
+                                            Select
                                         </button>
                                     }
                                     @if (filteredOptions().length === 0) {
@@ -145,7 +145,7 @@ import { MultiOptionRow, MultiOptionSelectComponent } from '../../ui/multi-optio
                              one, so the guard it used to carry could only ever
                              be true. A multi-select has no placeholder row --
                              selecting nothing is how you say "none" there. -->
-                        <option [ngValue]="null">{{ item().placeholder ?? '— Select —' }}</option>
+                        <option [ngValue]="null">{{ item().placeholder ?? 'Select' }}</option>
                         @for (opt of filteredOptions(); track opt.value) {
                             <option [value]="opt.value">{{ opt.label }}</option>
                         }

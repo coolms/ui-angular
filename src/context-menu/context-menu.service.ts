@@ -1,7 +1,12 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { FloatingMenus } from '@coolms/core-angular';
-import { NaviGraphService, NaviGraphNode } from '@coolms/core-angular';
-import { capabilityStateOf, refusalPhraseOf } from '../ui/capability-state';
+import { NaviGraphService, NaviGraphNode, naviAccessOf } from '@coolms/core-angular';
+import { lockReasonOf } from '../ui/selection-cardinality';
+import { capabilityStateOf } from '../ui/capability-state';
+import { nodeAvailability } from '../ui/node-availability';
+import { UNWORDED_REASON } from './unworded-reason';
+
+export { UNWORDED_REASON };
 export interface ContextMenuItem {
     id:        string;
     label?:    string;
@@ -11,6 +16,8 @@ export interface ContextMenuItem {
     divider?:  boolean;
     /** Allowed once the session is elevated: drawn with a lock; what choosing it does is the caller's. */
     locked?:   boolean;
+    /** Why it is locked: the server's sentence served with the node (`accessReason`), else the kit's words. */
+    lockReason?: string;
     /** Why a denied item is disabled, in words ("not allowed for 2 of 5 selected items"): its title, and said. */
     refusal?:  string;
     /** One choice of a single choice: drawn with a check on the current one, and said (menuitemradio, aria-checked). */
@@ -21,12 +28,6 @@ export interface ContextMenuItem {
 
 /** The item a menu button's menu focuses on opening; `checked` is the current choice, else the first. */
 export type ContextMenuFocus = 'first' | 'last' | 'checked';
-
-/** What an item disabled by its node says when the node gives no sentence for it (a server older than the field). */
-export const UNWORDED_REASON = 'Not available right now';
-
-const conditionOf = (value: unknown): Record<string, unknown> | null =>
-    value !== null && typeof value === 'object' ? value as Record<string, unknown> : null;
 
 @Injectable({ providedIn: 'root' })
 export class ContextMenuService {
@@ -179,18 +180,19 @@ export class ContextMenuService {
             const children = (n.children ?? []).length === 0 ? null : this.buildItems(this.shown(n.children, record), record, true);
             if (children !== null && children.filter(c => !c.divider).length === 0) continue;
             const capability = capabilityStateOf(n.meta, record);
-            const unavailable = conditionOf(n.meta['disabledWhen']);
-            const off = unavailable !== null && this.naviGraph.matchesShowWhen(unavailable, record);
-            const sentence = n.meta['disabledReasonText'];
-            const why = off ? (typeof sentence === 'string' && sentence.trim() !== '' ? sentence : UNWORDED_REASON) : null;
+            // Disabled as the bar and the row keys read it (node-availability.ts): a denied capability, its disabling
+            // conditions (disabledBy, then the disabledWhen triple), busy, the single-row rule; each with its words.
+            const availability = nodeAvailability(n.meta, record, when => this.naviGraph.matchesShowWhen(when, record));
             result.push({
                 id:       entries ? n.path : String(n.meta['action'] ?? n.path),
                 label:    n.title,
                 icon:     n.meta['icon'] ? String(n.meta['icon']) : undefined,
                 danger:   Boolean(n.meta['danger']),
-                disabled: Boolean(n.meta['disabled']) || 'denied' === capability || off,
-                ...('elevate' === capability ? { locked: true } : {}),
-                ...('denied' === capability ? { refusal: refusalPhraseOf(n.meta, record) } : why !== null ? { refusal: why } : {}),
+                disabled: availability.disabled,
+                // Locked as the bar draws it: the subjects' answer, or the node served as access: elevate.
+                ...('elevate' === capability || ('denied' !== capability && 'elevate' === naviAccessOf(n))
+                    ? { locked: true, lockReason: lockReasonOf(n as { accessReason?: unknown }) } : {}),
+                ...(availability.reason !== null ? { refusal: availability.reason } : {}),
                 ...(children === null ? {} : { children }),
             });
         }

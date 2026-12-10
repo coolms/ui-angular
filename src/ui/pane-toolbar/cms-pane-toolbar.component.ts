@@ -386,7 +386,7 @@ export class CmsPaneToolbarComponent {
     }
 
     protected tipOf(action: PaneToolbarAction): string {
-        return action.disabled === true && (action.reason ?? '') !== '' ? `${action.label} -- ${action.reason}` : action.label;
+        return action.disabled === true && (action.reason ?? '') !== '' ? `${action.label}: ${action.reason}` : action.label;
     }
 
     protected choose(action: PaneToolbarAction): void {

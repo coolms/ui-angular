@@ -5,6 +5,7 @@ import {
     type MultiOptionRow,
 } from '../../ui/multi-option-select/multi-option-select.component';
 import { DataGridFilterWidgetConfig } from './datagrid-filter-widget-registry';
+import { inSentence } from '../any-of';
 
 /**
  * Filter widget (`kind: 'option-source'`) that renders the grouped
@@ -53,7 +54,7 @@ export class OptionSourceFilterWidgetComponent {
     /** Trigger placeholder -- mirrors the type-driven multi-select branch's text. */
     readonly placeholder = computed<string>(() => {
         const label = this.config().label;
-        return label ? `— Any ${label} —` : '— Any —';
+        return label ? `Any ${inSentence(label)}` : 'Any';
     });
 
     /** Static option pool from `options.enumOptions`. Empty when API-backed. */

@@ -101,7 +101,7 @@ import { FieldWidgetHostComponent } from '../../ui/field-widgets/field-widget-ho
                                 [class.is-invalid]="isInvalid()"
                                 (change)="onSelectChange($event)"
                             >
-                                <option value="">{{ item().placeholder ?? '— Select —' }}</option>
+                                <option value="">{{ item().placeholder ?? 'Select' }}</option>
                                 @for (opt of filteredOptions(); track opt.value) {
                                     <option [value]="opt.value"
                                             [selected]="isSingleSelected(opt.value)"

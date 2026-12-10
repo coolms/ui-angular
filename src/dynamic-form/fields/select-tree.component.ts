@@ -48,7 +48,7 @@ interface TreeOption {
                             [class.is-invalid]="isInvalid()"
                             [class.text-muted]="!selectedLabel()"
                             (click)="toggleOpen()">
-                        {{ selectedLabel() || (item().placeholder ?? '— Select —') }}
+                        {{ selectedLabel() || (item().placeholder ?? 'Select') }}
                     </button>
 
                     <!-- Dropdown panel -->
@@ -73,7 +73,7 @@ interface TreeOption {
                                     <button type="button"
                                             class="dropdown-item py-2 px-3 text-muted small"
                                             (click)="select(null)">
-                                        — None —
+                                        None
                                     </button>
                                 }
                                 @for (node of visibleNodes(); track node.value) {

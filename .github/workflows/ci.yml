@@ -23,10 +23,41 @@ jobs:
   # The steps live in coolms/.github because every ng-packagr package in the set
   # has byte-identical scripts.
   ci:
-    uses: coolms/.github/.github/workflows/angular-library.yml@develop
+    uses: coolms/.github/.github/workflows/angular-library.yml@ae68f463e29ea49aa9d46513b6871aa42e3178db # develop 2026-12-03
     with:
       bundle: dist/fesm2022/coolms-ui-angular.mjs
 
   # README, a LICENSE matching the manifest, and CHANGELOG (coolms/.github's basic-files.yml), pinned to a commit.
   basic-files:
     uses: coolms/.github/.github/workflows/basic-files.yml@595d36957a135e7d753abe34ca1ce90a0a6f2215
+
+  # The words a person sees use no dash as a separator (2026-11-27): an em dash, "--" or a spaced hyphen in a
+  # template's text, a read attribute, a quoted string in a binding or a label-like input's default fails, unless the
+  # string is on the grandfather list (empty here), which may only shrink against develop's. The same check as
+  # theme-admin's.
+  ui-text:
+    name: UI text uses no dash as a separator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: |
+          git fetch --no-tags --depth=1 origin develop:refs/remotes/origin/develop
+          node --test scripts/check-ui-text.test.mjs
+          npm run lint:ui-text -- --base origin/develop
+
+  # No meta tone (2026-12-03): each colour has one meaning; a use of the old purple meta tokens fails. The same check
+  # as theme-admin's.
+  no-meta-tone:
+    name: No meta tone
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: |
+          node --test scripts/check-no-meta-tone.test.mjs
+          npm run lint:meta

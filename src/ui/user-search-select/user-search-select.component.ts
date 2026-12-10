@@ -45,7 +45,7 @@ export class UserSearchSelectComponent {
     value       = input<string>('');
     /** Human label for placeholder: 'user', 'group' */
     entityLabel = input<string>('user');
-    placeholder = input<string>('— Select —');
+    placeholder = input<string>('Select');
     /**
      * Optional always-on RQL filter clause forwarded to the engine -- e.g.
      * `'isSystem eq false'` to keep platform system users out of the picker.

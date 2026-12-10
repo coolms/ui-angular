@@ -75,6 +75,7 @@ export * from './ui/page-footer.service';
 export * from './ui/page-title.service';
 export * from './ui/page-toolbar.component';
 export * from './ui/capability-state';
+export * from './ui/disabled-by';
 export * from './ui/pane-splitter/cms-pane-splitter.component';
 export * from './ui/pane-toolbar/cms-pane-toolbar.component';
 export * from './ui/pane-toolbar/cms-pane-toolbar.types';

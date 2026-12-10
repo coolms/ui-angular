@@ -227,7 +227,7 @@ export class OrderedBuilderComponent {
     /** Hide the built-in Save button so a host drives save via {@link save}. */
     readonly embedded = input(false);
     readonly paletteLabel = input('Add element');
-    readonly emptyText = input('Nothing here yet — add one from the palette above (click or drag).');
+    readonly emptyText = input('Nothing here yet. Add one from the palette above: click it or drag it here.');
     readonly saveLabel = input('Save');
     readonly savedMessage = input('Saved');
     readonly saveFailedMessage = input('Save failed');
