@@ -43,14 +43,14 @@ describe('DataGridComponent: headers line up with their columns', () => {
         const root = render();
         const heads = Array.from(root.querySelectorAll('thead tr:first-child th[data-field]'));
         const row = root.querySelector('tbody tr[data-row-id]');
-        expect(heads.length).withContext('headers drawn').toBe(3);
-        expect(row).withContext('a row drawn').not.toBeNull();
+        expect(heads.length, 'headers drawn').toBe(3);
+        expect(row, 'a row drawn').not.toBeNull();
         for (const th of heads) {
             const column = Array.from(th.parentElement!.children).indexOf(th);
             const cell = row!.children[column];
             const head = th.querySelector('.cms-datagrid__head')!;
-            expect(Math.abs(contentLeft(head) - contentLeft(cell)))
-                .withContext((th as HTMLElement).dataset['field'] ?? '')
+            expect(Math.abs(contentLeft(head) - contentLeft(cell)), (th as HTMLElement).dataset['field'] ?? '')
+                
                 .toBeLessThan(1);
         }
         root.remove();

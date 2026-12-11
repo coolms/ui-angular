@@ -1,6 +1,8 @@
+import type { Mock } from 'vitest';
+import { vi } from 'vitest';
 import { Component } from '@angular/core';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { NgxsModule } from '@ngxs/store';
 import { AuthState } from '@coolms/core-angular';
 import { LazySelectComponent, LazySelectOption } from './lazy-select.component';
@@ -72,7 +74,8 @@ describe('LazySelectComponent', () => {
 
     // --- Server-search mode: RQL -------------------------------------
 
-    it('server mode + RQL style builds `filter=field cn "query"` parameter', fakeAsync(() => {
+    it('server mode + RQL style builds `filter=field cn "query"` parameter', async () => {
+        vi.useFakeTimers();
         fixture.componentRef.setInput('apiUrl', '/api/v1/calendar');
         fixture.componentRef.setInput('searchStyle', 'rql');
         fixture.componentRef.setInput('searchField', 'title');
@@ -88,21 +91,22 @@ describe('LazySelectComponent', () => {
 
         // Type a query -> debounce -> one request with the RQL filter
         component.searchControl.setValue('ops');
-        tick(299);
+        await vi.advanceTimersByTimeAsync(299);
         // Not yet -- debounce window still open
         httpMock.expectNone(r => r.url === '/api/v1/calendar' && r.params.has('filter'));
-        tick(1);
+        await vi.advanceTimersByTimeAsync(1);
 
         const req = httpMock.expectOne(r =>
             r.url === '/api/v1/calendar' &&
             r.params.get('filter') === 'title cn "ops"',
         );
         req.flush({ member: [{ id: 'cal-1', title: 'Ops' }], totalItems: 1 });
-    }));
+    });
 
     // --- Server-search mode: q style ---------------------------------
 
-    it('server mode + q style builds `q=<query>` parameter', fakeAsync(() => {
+    it('server mode + q style builds `q=<query>` parameter', async () => {
+        vi.useFakeTimers();
         fixture.componentRef.setInput('apiUrl', '/api/v1/calendar');
         fixture.componentRef.setInput('searchStyle', 'q');
         fixture.detectChanges();
@@ -110,17 +114,18 @@ describe('LazySelectComponent', () => {
         httpMock.expectOne(r => r.url === '/api/v1/calendar').flush({ member: [], totalItems: 0 });
 
         component.searchControl.setValue('engineering');
-        tick(300);
+        await vi.advanceTimersByTimeAsync(300);
 
         const req = httpMock.expectOne(r =>
             r.url === '/api/v1/calendar' && r.params.get('q') === 'engineering',
         );
         req.flush({ member: [], totalItems: 0 });
-    }));
+    });
 
     // --- ensureSelectedInList ----------------------------------------
 
-    it('fetches the selected row individually when it is not in the first page', fakeAsync(() => {
+    it('fetches the selected row individually when it is not in the first page', async () => {
+        vi.useFakeTimers();
         fixture.componentRef.setInput('apiUrl', '/api/v1/calendar');
         fixture.componentRef.setInput('value', 'missing-id');
         fixture.detectChanges();
@@ -133,7 +138,7 @@ describe('LazySelectComponent', () => {
         detail.flush({ id: 'missing-id', title: 'Missing One' });
 
         expect(component.selectedOption()?.label).toBe('Missing One');
-    }));
+    });
 
     // --- valueChange semantics ---------------------------------------
 
@@ -152,16 +157,17 @@ describe('LazySelectComponent', () => {
         const emitted: string[] = [];
         component.valueChange.subscribe(v => emitted.push(v));
 
-        const event = { stopPropagation: jasmine.createSpy('stopPropagation') } as unknown as Event;
+        const event = { stopPropagation: vi.fn() } as unknown as Event;
         component.clear(event);
 
         expect(emitted).toEqual(['']);
-        expect((event.stopPropagation as jasmine.Spy).calls.count()).toBe(1);
+        expect((event.stopPropagation as Mock).mock.calls.length).toBe(1);
     });
 
     // --- Label fallback chain ----------------------------------------
 
-    it('rowToOption follows the labelKeys fallback chain', fakeAsync(() => {
+    it('rowToOption follows the labelKeys fallback chain', async () => {
+        vi.useFakeTimers();
         fixture.componentRef.setInput('apiUrl', '/api/v1/identity/users');
         fixture.componentRef.setInput('labelKeys', ['name', 'fullName', 'email', 'identifier']);
         fixture.detectChanges();
@@ -186,7 +192,7 @@ describe('LazySelectComponent', () => {
             'a.sample',
             'u5',
         ]);
-    }));
+    });
 });
 
 /** A dialog's body as it clips: a short box near the window's bottom edge, overflow hidden. */
@@ -218,14 +224,14 @@ describe('LazySelectComponent: where its dropdown floats', () => {
         await f.whenStable();
         f.detectChanges();
         const drop = document.querySelector<HTMLElement>('.lzs-dropdown');
-        expect(drop).withContext('the dropdown is drawn').not.toBeNull();
-        expect(host.querySelector('.clip')!.contains(drop)).withContext('not inside the clipping box').toBeFalse();
-        expect(drop!.closest('.cdk-overlay-container')).withContext('in the overlay layer').not.toBeNull();
+        expect(drop, 'the dropdown is drawn').not.toBeNull();
+        expect(host.querySelector('.clip')!.contains(drop), 'not inside the clipping box').toBe(false);
+        expect(drop!.closest('.cdk-overlay-container'), 'in the overlay layer').not.toBeNull();
         const r = drop!.getBoundingClientRect();
         const t = trigger.getBoundingClientRect();
-        expect(r.bottom).withContext('above the trigger: there is no room below it').toBeLessThanOrEqual(t.top + 1);
-        expect(r.top).withContext('whole in the window').toBeGreaterThanOrEqual(0);
-        expect(Math.round(r.width)).withContext('as wide as the trigger').toBe(Math.max(Math.round(t.width), 220));
+        expect(r.bottom, 'above the trigger: there is no room below it').toBeLessThanOrEqual(t.top + 1);
+        expect(r.top, 'whole in the window').toBeGreaterThanOrEqual(0);
+        expect(Math.round(r.width), 'as wide as the trigger').toBe(Math.max(Math.round(t.width), 220));
         host.remove();
     });
 
@@ -237,13 +243,13 @@ describe('LazySelectComponent: where its dropdown floats', () => {
         const trigger = host.querySelector<HTMLElement>('.lzs-trigger')!;
         trigger.click();
         f.detectChanges();
-        expect(document.querySelector('.lzs-dropdown')).withContext('open').not.toBeNull();
+        expect(document.querySelector('.lzs-dropdown'), 'open').not.toBeNull();
         document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
         f.detectChanges();
-        expect(document.querySelector('.lzs-dropdown')).withContext('Esc closed it').toBeNull();
+        expect(document.querySelector('.lzs-dropdown'), 'Esc closed it').toBeNull();
         trigger.click();
         f.detectChanges();
-        expect(document.querySelector('.lzs-dropdown')).withContext('the trigger opens it again').not.toBeNull();
+        expect(document.querySelector('.lzs-dropdown'), 'the trigger opens it again').not.toBeNull();
         host.remove();
     });
 });

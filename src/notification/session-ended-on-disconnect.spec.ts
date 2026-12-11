@@ -28,9 +28,9 @@ describe('SessionEndedOnDisconnect', () => {
     it('signs out and goes to the sign-in page on the declared code', () => {
         const ended = TestBed.inject(SessionEndedOnDisconnect).handle(4501, 4501);
 
-        expect(ended).toBeTrue();
+        expect(ended).toBe(true);
         expect(dispatched.length).toBe(1);
-        expect(dispatched[0] instanceof Logout).toBeTrue();
+        expect(dispatched[0] instanceof Logout).toBe(true);
         expect(navigated).toEqual([['/login']]);
     });
 
@@ -38,15 +38,15 @@ describe('SessionEndedOnDisconnect', () => {
         const handler = TestBed.inject(SessionEndedOnDisconnect);
 
         // A generic force disconnect, a normal close, a transport drop.
-        expect(handler.handle(3503, 4501)).toBeFalse();
-        expect(handler.handle(3000, 4501)).toBeFalse();
-        expect(handler.handle(undefined, 4501)).toBeFalse();
+        expect(handler.handle(3503, 4501)).toBe(false);
+        expect(handler.handle(3000, 4501)).toBe(false);
+        expect(handler.handle(undefined, 4501)).toBe(false);
         expect(dispatched).toEqual([]);
         expect(navigated).toEqual([]);
     });
 
     it('ends nothing when the server declared no code', () => {
-        expect(TestBed.inject(SessionEndedOnDisconnect).handle(4501, undefined)).toBeFalse();
+        expect(TestBed.inject(SessionEndedOnDisconnect).handle(4501, undefined)).toBe(false);
         expect(dispatched).toEqual([]);
     });
 });

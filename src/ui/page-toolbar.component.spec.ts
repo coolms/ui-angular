@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -52,7 +53,7 @@ describe('PageToolbarComponent state conditions', () => {
         });
         // The tree loads through the real service, so the component's manifest
         // lookup and subscription are exercised; only the HTTP hop is replaced.
-        spyOn(TestBed.inject(NaviGraphService), 'loadTree').and.returnValue(of(nodes));
+        vi.spyOn(TestBed.inject(NaviGraphService), 'loadTree').mockReturnValue(of(nodes));
 
         const fixture = TestBed.createComponent(PageToolbarComponent);
         let emitted: ToolbarAction[] = [];
@@ -76,7 +77,7 @@ describe('PageToolbarComponent state conditions', () => {
             ],
         });
         const title = { ...node('/title', { action: 'title', label: 'Mail' }), meta: { action: 'title', label: 'Mail' } } as NaviGraphNode;
-        const load = spyOn(TestBed.inject(NaviGraphService), 'loadTree').and.returnValue(of([title, node('/compose', { action: 'compose', label: 'Compose' })]));
+        const load = vi.spyOn(TestBed.inject(NaviGraphService), 'loadTree').mockReturnValue(of([title, node('/compose', { action: 'compose', label: 'Compose' })]));
         const fixture = TestBed.createComponent(PageToolbarComponent);
         let said: string | null | undefined;
         let actions: ToolbarAction[] = [];
@@ -87,7 +88,7 @@ describe('PageToolbarComponent state conditions', () => {
         expect(said).toBe('Mail');
         expect(actions.map(a => a.id)).toEqual(['compose']);
 
-        load.and.returnValue(of([node('/compose', { action: 'compose', label: 'Compose' })]));
+        load.mockReturnValue(of([node('/compose', { action: 'compose', label: 'Compose' })]));
         fixture.componentRef.setInput('treeSlug', 'navi.toolbar.other');
         fixture.detectChanges();
         expect(said).toBeNull();
@@ -292,7 +293,7 @@ function barFor(
             },
         ],
     });
-    spyOn(TestBed.inject(NaviGraphService), 'loadTree').and.returnValue(of(nodes));
+    vi.spyOn(TestBed.inject(NaviGraphService), 'loadTree').mockReturnValue(of(nodes));
 
     const fixture = TestBed.createComponent(PageToolbarComponent);
     fixture.componentRef.setInput('treeSlug', 'navi.toolbar.test');
@@ -340,7 +341,7 @@ describe('PageToolbarComponent bar rendering', () => {
         const nodes = [barNode('/rename', { action: 'rename', label: 'Rename' })];
 
         expect(barFor(nodes).labels).toEqual(['Rename']);
-        expect(barFor(nodes, {}, true).labels).withContext('iconsOnly no longer hides a row action\'s label').toEqual(['Rename']);
+        expect(barFor(nodes, {}, true).labels, 'iconsOnly no longer hides a row action\'s label').toEqual(['Rename']);
     });
 
     it('shows a node\'s title where it declares no short label', () => {
@@ -375,7 +376,7 @@ describe('PageToolbarComponent capability state', () => {
                 },
             ],
         });
-        spyOn(TestBed.inject(NaviGraphService), 'loadTree').and.returnValue(of([
+        vi.spyOn(TestBed.inject(NaviGraphService), 'loadTree').mockReturnValue(of([
             // A label, so the bar draws one and the screen-reader phrase's place after it is measurable.
             barNode('/chmod', { action: 'VfsChmod', icon: 'shield-lock', label: 'Permissions', capability: 'vfs.node.chmod' }),
         ]));
@@ -411,7 +412,7 @@ describe('PageToolbarComponent capability state', () => {
         expect(action.disabled).toBe(true);
         expect(action.locked).toBeUndefined();
         const button = host.querySelector('.toolbar-btn') as HTMLButtonElement;
-        expect(button.disabled).withContext('focusable: the reason reaches the keyboard').toBe(false);
+        expect(button.disabled, 'focusable: the reason reaches the keyboard').toBe(false);
         expect(button.getAttribute('aria-disabled')).toBe('true');
     });
 
@@ -439,10 +440,10 @@ describe('PageToolbarComponent capability state', () => {
         const label = button.querySelector('.toolbar-btn__label')!;
         const lock = button.querySelector('.toolbar-btn__lock')!;
         expect(lock).not.toBeNull();
-        expect(label.compareDocumentPosition(lock) & Node.DOCUMENT_POSITION_FOLLOWING).withContext('the lock after the label').toBeTruthy();
+        expect(label.compareDocumentPosition(lock) & Node.DOCUMENT_POSITION_FOLLOWING, 'the lock after the label').toBeTruthy();
         expect(lock.getAttribute('aria-hidden')).toBe('true');
         const icon = button.querySelector('[data-part="icon"]')!;
-        expect(parseFloat(getComputedStyle(lock).fontSize)).withContext('the lock smaller than the icon')
+        expect(parseFloat(getComputedStyle(lock).fontSize), 'the lock smaller than the icon')
             .toBeLessThan(parseFloat(getComputedStyle(icon).fontSize));
         // The name is the label alone; the reason is the description, never said twice.
         expect(button.getAttribute('aria-label')).toBeNull();
@@ -465,13 +466,13 @@ describe('PageToolbarComponent capability state', () => {
         const badge = button.querySelector('.toolbar-btn__icon .toolbar-btn__badge') as HTMLElement;
         const lock = button.querySelector('.toolbar-btn__lock') as HTMLElement;
         expect(badge).not.toBeNull();
-        expect(getComputedStyle(badge).display).withContext('no badge while the label shows').toBe('none');
+        expect(getComputedStyle(badge).display, 'no badge while the label shows').toBe('none');
         expect(getComputedStyle(lock).display).not.toBe('none');
 
         button.setAttribute('data-bare', '');
-        expect(getComputedStyle(badge).display).withContext('the badge on the icon').toBe('block');
-        expect(getComputedStyle(lock).display).withContext('no lock after a hidden label').toBe('none');
-        expect(spokenText(button)).withContext('the name is still the label').toBe('Permissions');
+        expect(getComputedStyle(badge).display, 'the badge on the icon').toBe('block');
+        expect(getComputedStyle(lock).display, 'no lock after a hidden label').toBe('none');
+        expect(spokenText(button), 'the name is still the label').toBe('Permissions');
         expect(description(button)).toBe('needs an elevated session');
     });
 
@@ -530,7 +531,7 @@ describe('PageToolbarComponent: a menu button (New)', () => {
                 { provide: Store, useValue: { selectSnapshot: () => ({ navi: { graphBySlug: '/api/v1/navi/graph/{slug}' } }) } },
             ],
         });
-        spyOn(TestBed.inject(NaviGraphService), 'loadTree').and.returnValue(of(nodes));
+        vi.spyOn(TestBed.inject(NaviGraphService), 'loadTree').mockReturnValue(of(nodes));
         const fixture = TestBed.createComponent(PageToolbarComponent);
         const emitted: string[] = [];
         fixture.componentInstance.actionClick.subscribe(id => emitted.push(id));
@@ -565,31 +566,31 @@ describe('PageToolbarComponent: a menu button (New)', () => {
     it('in a read-only folder the button and its entries stay, disabled, with the server\'s reason', () => {
         const { fixture, menus } = setUp([newMenu([kind('docx', 'Document')])], { _canWrite: false });
         const actions = fixture.componentInstance.resolvedLeft();
-        expect(actions[0]).toEqual(jasmine.objectContaining({ disabled: true, refusal: 'You do not have permission to do this here.' }));
-        expect(actions[0].entries?.[0]).toEqual(jasmine.objectContaining({ disabled: true, refusal: 'You do not have permission to do this here.' }));
+        expect(actions[0]).toEqual(expect.objectContaining({ disabled: true, refusal: 'You do not have permission to do this here.' }));
+        expect(actions[0].entries?.[0]).toEqual(expect.objectContaining({ disabled: true, refusal: 'You do not have permission to do this here.' }));
         expect(menus.menu()).toBeNull();
     });
 
     it('an action off with a reason stays focusable: aria-disabled, the reason its tooltip and description; pressed, nothing', () => {
         const { fixture, emitted, menus } = setUp([newMenu([kind('docx', 'Document')])], { _canWrite: false });
         const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.toolbar-btn')!;
-        expect(button.disabled).withContext('not disabled: the keyboard reaches it').toBeFalse();
+        expect(button.disabled, 'not disabled: the keyboard reaches it').toBe(false);
         expect(button.getAttribute('aria-disabled')).toBe('true');
         expect(button.title).toContain('You do not have permission to do this here.');
         const described = document.getElementById(button.getAttribute('aria-describedby')!)
             ?? (fixture.nativeElement as HTMLElement).querySelector(`#${button.getAttribute('aria-describedby')}`);
         expect(described?.textContent).toContain('You do not have permission to do this here.');
         button.focus();
-        expect(document.activeElement === button || (fixture.nativeElement as HTMLElement).contains(document.activeElement)).toBeTrue();
+        expect(document.activeElement === button || (fixture.nativeElement as HTMLElement).contains(document.activeElement)).toBe(true);
         button.click();
         expect(emitted).toEqual([]);
-        expect(menus.menu()).withContext('its menu does not open either').toBeNull();
+        expect(menus.menu(), 'its menu does not open either').toBeNull();
     });
 
     it('with no entry shown the menu button is absent, never an empty menu', () => {
         const hiddenKind = kind('docx', 'Document', { showWhen: { field: '_hasKinds', op: 'eq', value: true } });
         const { fixture } = setUp([newMenu([hiddenKind]), inBar('/upload', { action: 'upload', label: 'Upload' })], { _canWrite: true });
-        expect(fixture.componentInstance.resolvedLeft().find(a => a.id === 'new')?.hidden).toBeTrue();
+        expect(fixture.componentInstance.resolvedLeft().find(a => a.id === 'new')?.hidden).toBe(true);
         expect(Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.toolbar-btn')).length).toBe(1);
     });
 });
@@ -615,7 +616,7 @@ describe('PageToolbarComponent giving way', () => {
                 { provide: Store, useValue: { selectSnapshot: () => ({ navi: { graphBySlug: '/api/v1/navi/graph/{slug}' } }) } },
             ],
         });
-        spyOn(TestBed.inject(NaviGraphService), 'loadTree').and.returnValue(of(nodes));
+        vi.spyOn(TestBed.inject(NaviGraphService), 'loadTree').mockReturnValue(of(nodes));
         const fixture = TestBed.createComponent(PageToolbarComponent);
         fixture.componentRef.setInput('treeSlug', 'navi.toolbar.test');
         const host = fixture.nativeElement as HTMLElement;
@@ -641,8 +642,8 @@ describe('PageToolbarComponent giving way', () => {
 
     it("every label while they fit; then the labels one by one, the last declared first; then the primary's; then two into More", async () => {
         const { host, width } = await bar();
-        expect(['upload', 'new-folder', 'rename', 'delete'].every((id) => labelOf(host, id))).withContext('all labels at 1200').toBeTrue();
-        expect(drawn(host.querySelector('[data-action="more"]'))).toBeFalse();
+        expect(['upload', 'new-folder', 'rename', 'delete'].every((id) => labelOf(host, id)), 'all labels at 1200').toBe(true);
+        expect(drawn(host.querySelector('[data-action="more"]'))).toBe(false);
         const seen: string[] = [];
         for (let w = 1200; w > 60; w -= 8) {
             await width(w);
@@ -651,8 +652,8 @@ describe('PageToolbarComponent giving way', () => {
             if (seen[seen.length - 1] !== state) seen.push(state);
             const more = drawn(host.querySelector('[data-action="more"]'));
             const inMore = state.split('').filter((c) => c === 'm' || c === '-').length;
-            expect(inMore === 0 || inMore >= 2).withContext('never one alone in More, at ' + w + ': ' + state).toBeTrue();
-            expect(more).withContext('More drawn only with two or more, at ' + w).toBe(inMore >= 2);
+            expect(inMore === 0 || inMore >= 2, 'never one alone in More, at ' + w + ': ' + state).toBe(true);
+            expect(more, 'More drawn only with two or more, at ' + w).toBe(inMore >= 2);
         }
         expect(seen.slice(0, 5)).toEqual(['LLLP', 'LLiP', 'LiiP', 'iiiP', 'iiip']);
         expect(seen).toContain('immp');

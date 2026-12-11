@@ -1,4 +1,5 @@
-import { TestBed, fakeAsync, tick, type ComponentFixture } from '@angular/core/testing';
+import { vi } from 'vitest';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { ToastOutletComponent } from './toast-outlet.component';
 import { ToastService } from './toast.service';
 
@@ -39,7 +40,7 @@ describe('ToastOutletComponent -- what was done and what arrived, drawn alike', 
     });
 
     it('an arrival: its kind\'s icon, its count, and two actions, the first the primary one', () => {
-        const reply = jasmine.createSpy('reply');
+        const reply = vi.fn();
         toasts.show({
             type: 'info', kind: 'message', groupKey: 'chat:7', title: 'Anna', message: 'Are you there?', count: 3,
             actions: [{ label: 'Reply', run: reply }, { label: 'Mute', run: () => undefined }, { label: 'Third', run: () => undefined }],
@@ -49,7 +50,7 @@ describe('ToastOutletComponent -- what was done and what arrived, drawn alike', 
         expect(el.querySelector('.bi-chat-dots-fill')).not.toBeNull();
         expect(el.querySelector('[data-test="toast-count"]')?.textContent?.trim()).toBe('3');
         const buttons = Array.from(el.querySelectorAll<HTMLButtonElement>('[data-test="toast-action"]'));
-        expect(buttons.map(b => b.textContent?.trim())).withContext('a third action is not drawn').toEqual(['Reply', 'Mute']);
+        expect(buttons.map(b => b.textContent?.trim()), 'a third action is not drawn').toEqual(['Reply', 'Mute']);
         expect(buttons[0].classList).toContain('cms-btn-primary');
         expect(buttons[1].classList).not.toContain('cms-btn-primary');
 
@@ -59,7 +60,7 @@ describe('ToastOutletComponent -- what was done and what arrived, drawn alike', 
     });
 
     it('the single action callers already pass is still drawn, and runs once', () => {
-        const elevate = jasmine.createSpy('elevate');
+        const elevate = vi.fn();
         toasts.show({ type: 'warning', title: 'Not allowed', message: 'Elevate to do this', action: { label: 'Elevate', run: elevate } });
         const button = host().querySelector<HTMLButtonElement>('[data-test="toast-action"]') as HTMLButtonElement;
 
@@ -70,7 +71,7 @@ describe('ToastOutletComponent -- what was done and what arrived, drawn alike', 
     });
 
     it('clicking the body opens what the toast announces, and dismisses it', () => {
-        const open = jasmine.createSpy('open');
+        const open = vi.fn();
         toasts.show({ type: 'info', kind: 'mail', title: 'New mail', message: 'Invoice 42', open });
 
         (host().querySelector('[data-test="toast-mail"]') as HTMLElement).click();
@@ -93,7 +94,7 @@ describe('ToastOutletComponent -- what was done and what arrived, drawn alike', 
     });
 
     it('a toast with something to open opens by keyboard: its title and message are a button of their own', () => {
-        const open = jasmine.createSpy('open');
+        const open = vi.fn();
         toasts.show({ type: 'info', kind: 'message', title: 'Anna', message: 'Are you there?', open });
         toasts.success('Saved');
         const button = host().querySelector('[data-test="toast-message"] [data-test="toast-open"]') as HTMLButtonElement;
@@ -101,8 +102,8 @@ describe('ToastOutletComponent -- what was done and what arrived, drawn alike', 
         expect(button.tagName).toBe('BUTTON');
         expect(button.textContent).toContain('Anna');
         expect(button.textContent).toContain('Are you there?');
-        expect(host().querySelector('[data-test="toast-success"] [data-test="toast-open"]'))
-            .withContext('nothing to open: no button').toBeNull();
+        expect(host().querySelector('[data-test="toast-success"] [data-test="toast-open"]'), 'nothing to open: no button')
+            .toBeNull();
         button.focus();
         button.click();
         expect(open).toHaveBeenCalledTimes(1);
@@ -115,7 +116,8 @@ describe('ToastOutletComponent -- what was done and what arrived, drawn alike', 
         expect(host().querySelector('[data-test="toast-count"]')?.textContent?.trim()).toBe('2');
     });
 
-    it('focus in a toast stops its clock; moving between its own buttons does not start it again', fakeAsync(() => {
+    it('focus in a toast stops its clock; moving between its own buttons does not start it again', async () => {
+        vi.useFakeTimers();
         toasts.show({
             type: 'info', kind: 'visitor', message: 'A visitor is waiting',
             actions: [{ label: 'Accept', run: () => undefined }, { label: 'Later', run: () => undefined }],
@@ -124,39 +126,41 @@ describe('ToastOutletComponent -- what was done and what arrived, drawn alike', 
         const [, later] = Array.from(el.querySelectorAll<HTMLButtonElement>('[data-test="toast-action"]'));
 
         el.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-        tick(60000);
+        await vi.advanceTimersByTimeAsync(60000);
         expect(toasts.toasts().length).toBe(1);
         el.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: later }));
-        tick(60000);
-        expect(toasts.toasts().length).withContext('focus is still inside the toast').toBe(1);
+        await vi.advanceTimersByTimeAsync(60000);
+        expect(toasts.toasts().length, 'focus is still inside the toast').toBe(1);
         el.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
-        tick(5000);
+        await vi.advanceTimersByTimeAsync(5000);
         expect(toasts.toasts().length).toBe(0);
-    }));
+    });
 
-    it('hovered and focused: the clock waits until both have left', fakeAsync(() => {
+    it('hovered and focused: the clock waits until both have left', async () => {
+        vi.useFakeTimers();
         toasts.show({ type: 'info', kind: 'task', message: 'A task for you' });
         const el = host().querySelector('[data-test="toast-task"]') as HTMLElement;
 
         el.dispatchEvent(new MouseEvent('mouseenter'));
         el.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
         el.dispatchEvent(new MouseEvent('mouseleave'));
-        tick(60000);
-        expect(toasts.toasts().length).withContext('still focused').toBe(1);
+        await vi.advanceTimersByTimeAsync(60000);
+        expect(toasts.toasts().length, 'still focused').toBe(1);
         el.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
-        tick(5000);
+        await vi.advanceTimersByTimeAsync(5000);
         expect(toasts.toasts().length).toBe(0);
-    }));
+    });
 
-    it('hovering a toast stops its clock; leaving starts it again', fakeAsync(() => {
+    it('hovering a toast stops its clock; leaving starts it again', async () => {
+        vi.useFakeTimers();
         toasts.show({ type: 'info', kind: 'bell', message: 'Hovered' });
         const el = host().querySelector('[data-test="toast-bell"]') as HTMLElement;
 
         el.dispatchEvent(new MouseEvent('mouseenter'));
-        tick(60000);
+        await vi.advanceTimersByTimeAsync(60000);
         expect(toasts.toasts().length).toBe(1);
         el.dispatchEvent(new MouseEvent('mouseleave'));
-        tick(5000);
+        await vi.advanceTimersByTimeAsync(5000);
         expect(toasts.toasts().length).toBe(0);
-    }));
+    });
 });

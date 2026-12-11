@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Store } from '@ngxs/store';
 import { Centrifuge, type Subscription } from 'centrifuge';
@@ -47,12 +48,12 @@ describe('CentrifugoClientService after the server ends a subscription', () => {
         dropHeldToken(sub);
         expect(held(sub)).toBe('');
         // With no token held, the SDK must ask getToken before it subscribes.
-        expect((sub as unknown as { _canSubscribeWithoutGettingToken(): boolean })._canSubscribeWithoutGettingToken()).toBeFalse();
+        expect((sub as unknown as { _canSubscribeWithoutGettingToken(): boolean })._canSubscribeWithoutGettingToken()).toBe(false);
     });
 
     it('a server unsubscribe drops the held token and subscribes again once, fresh', async () => {
         const sub = service.getOrCreateSubscription('email.user.u1');
-        const again = spyOn(sub, 'subscribe');
+        const again = vi.spyOn(sub, 'subscribe');
         hold(sub, 'held');
         emit(sub, 'unsubscribed', { channel: sub.channel, code: 2000, reason: 'server unsubscribe' });
         await flush();
@@ -67,7 +68,7 @@ describe('CentrifugoClientService after the server ends a subscription', () => {
 
     it('an unsubscribe the client asked for, or a refused token, stays final', async () => {
         const sub = service.getOrCreateSubscription('calendar.items.c1');
-        const again = spyOn(sub, 'subscribe');
+        const again = vi.spyOn(sub, 'subscribe');
         hold(sub, 'held');
         emit(sub, 'unsubscribed', { channel: sub.channel, code: 0, reason: 'unsubscribe called' });
         emit(sub, 'unsubscribed', { channel: sub.channel, code: 103, reason: 'unauthorized' });
@@ -90,7 +91,7 @@ describe('CentrifugoClientService after the server ends a subscription', () => {
     it('when the server ends the connection, every held token is dropped; a plain transport drop keeps them', () => {
         const a = service.getOrCreateSubscription('email.user.u1');
         const b = service.getOrCreateSubscription('document.generation.g1');
-        const forget = spyOn(client, 'setToken').and.callThrough();
+        const forget = vi.spyOn(client, 'setToken');
         hold(a, 'held');
         hold(b, 'held');
         (service as unknown as { followConnection(c: Centrifuge): void }).followConnection(client);

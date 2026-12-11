@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { Dialog, DialogModule } from '@angular/cdk/dialog';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -40,7 +41,7 @@ describe('provideDialogsCloseOnNavigation', () => {
         const { dialog, router } = setUp(true);
         await router.navigateByUrl('/one');
         const ref = dialog.open(SomeDialogComponent);
-        const closed = jasmine.createSpy('closed');
+        const closed = vi.fn();
         ref.closed.subscribe(closed);
 
         // An action in the dialog that navigates: the dialog does not stay over the next page.

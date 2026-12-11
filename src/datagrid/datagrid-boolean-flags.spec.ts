@@ -26,9 +26,9 @@ describe('DataGridComponent: a boolean column is a flag unless it is a state', (
 
     it('a plain flag shows a grey badge named by its column on true, and nothing on false', () => {
         const system = col('System');
-        expect(component.booleanIsState(system)).toBeFalse();
-        expect(component.booleanFlagShows(system, true)).toBeTrue();
-        expect(component.booleanFlagShows(system, false)).toBeFalse();
+        expect(component.booleanIsState(system)).toBe(false);
+        expect(component.booleanFlagShows(system, true)).toBe(true);
+        expect(component.booleanFlagShows(system, false)).toBe(false);
         expect(component.booleanFlagLabel(system)).toBe('System');
         expect(component.booleanFlagClass(system)).toBe('cms-badge cms-badge--muted');
         expect(component.booleanFlagLabel(col('  '))).toBe('Yes');
@@ -36,12 +36,12 @@ describe('DataGridComponent: a boolean column is a flag unless it is a state', (
 
     it('a flag on false (Unverified) shows its own label in the warning tint on false only', () => {
         const verified = col('Verified', { flag: { when: false, label: 'Unverified', tone: 'warning' } });
-        expect(component.booleanFlagShows(verified, false)).toBeTrue();
-        expect(component.booleanFlagShows(verified, true)).toBeFalse();
+        expect(component.booleanFlagShows(verified, false)).toBe(true);
+        expect(component.booleanFlagShows(verified, true)).toBe(false);
         // A value the server does not know is no claim: neither flag shows on it.
-        expect(component.booleanFlagShows(verified, null)).withContext('null').toBeFalse();
-        expect(component.booleanFlagShows(verified, undefined)).withContext('missing').toBeFalse();
-        expect(component.booleanFlagShows(col('System', { flag: {} }), null)).withContext('a flag on true, null').toBeFalse();
+        expect(component.booleanFlagShows(verified, null), 'null').toBe(false);
+        expect(component.booleanFlagShows(verified, undefined), 'missing').toBe(false);
+        expect(component.booleanFlagShows(col('System', { flag: {} }), null), 'a flag on true, null').toBe(false);
         expect(component.booleanFlagLabel(verified)).toBe('Unverified');
         expect(component.booleanFlagClass(verified)).toBe('cms-badge cms-badge--warning');
     });
@@ -51,7 +51,7 @@ describe('DataGridComponent: a boolean column is a flag unless it is a state', (
     });
 
     it('the control: a column that declares options.state is a state, and only `true` counts', () => {
-        expect(component.booleanIsState(col('Enabled', { state: true }))).toBeTrue();
-        expect(component.booleanIsState(col('Enabled', { state: 'yes' }))).toBeFalse();
+        expect(component.booleanIsState(col('Enabled', { state: true }))).toBe(true);
+        expect(component.booleanIsState(col('Enabled', { state: 'yes' }))).toBe(false);
     });
 });

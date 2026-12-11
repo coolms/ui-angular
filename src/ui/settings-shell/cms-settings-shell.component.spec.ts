@@ -60,7 +60,7 @@ describe('CmsSettingsShellComponent and CmsSettingsPaneComponent', () => {
             filter.value = query;
             filter.dispatchEvent(new Event('input'));
             fixture.detectChanges();
-            expect(entries(el)).withContext(query).toEqual([...expected]);
+            expect(entries(el), query).toEqual([...expected]);
         }
     });
 
@@ -68,12 +68,12 @@ describe('CmsSettingsShellComponent and CmsSettingsPaneComponent', () => {
         const el = render().nativeElement as HTMLElement;
         const head = el.querySelector<HTMLElement>('.host-head');
         const list = el.querySelector<HTMLElement>('.cms-settings-shell__list');
-        expect(head?.parentElement).withContext('in the list\'s column').toBe(list);
-        expect(head!.closest('nav')).withContext('not inside the sections\' navigation landmark').toBeNull();
-        expect(el.querySelector('nav')?.getAttribute('aria-label')).withContext('the landmark keeps its name').toBe('Sections');
+        expect(head?.parentElement, 'in the list\'s column').toBe(list);
+        expect(head!.closest('nav'), 'not inside the sections\' navigation landmark').toBeNull();
+        expect(el.querySelector('nav')?.getAttribute('aria-label'), 'the landmark keeps its name').toBe('Sections');
         const first = el.querySelector('.cms-settings-shell__item')!;
-        expect(head!.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).withContext('above the sections').toBeTruthy();
-        expect(el.querySelector('.cms-settings-shell__pane .host-head')).withContext('not in the pane').toBeNull();
+        expect(head!.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING, 'above the sections').toBeTruthy();
+        expect(el.querySelector('.cms-settings-shell__pane .host-head'), 'not in the pane').toBeNull();
     });
 
     it('picking another entry is told to the host; picking the open one is not', () => {
@@ -97,15 +97,15 @@ describe('CmsSettingsShellComponent and CmsSettingsPaneComponent', () => {
         expect(el.querySelector('cms-settings-pane code')).toBeNull();
         expect(el.querySelector('cms-settings-pane')?.textContent).not.toContain('web.page_cache');
         expect(el.querySelector('cms-settings-pane')?.getAttribute('data-setting-key')).toBe('web.page_cache');
-        expect(button('Save').disabled).toBeTrue();
-        expect(button('Discard').disabled).toBeTrue();
+        expect(button('Save').disabled).toBe(true);
+        expect(button('Discard').disabled).toBe(true);
 
         fixture.componentInstance.dirty.set(true);
         fixture.detectChanges();
         button('Save').click();
         button('Discard').click();
 
-        expect(button('Save').disabled).toBeFalse();
+        expect(button('Save').disabled).toBe(false);
         expect(fixture.componentInstance.saved).toBe(1);
         expect(fixture.componentInstance.discarded).toBe(1);
     });

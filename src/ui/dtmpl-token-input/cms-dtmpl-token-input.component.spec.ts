@@ -1,5 +1,6 @@
+import { vi } from 'vitest';
 import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
-import { TestBed, tick, fakeAsync } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { CmsDtmplTokenInputComponent } from './cms-dtmpl-token-input.component';
@@ -73,41 +74,44 @@ describe('CmsDtmplTokenInputComponent', () => {
         expect(input.value).toBe('');
     });
 
-    it('opens the overlay when the user types `{`', fakeAsync(() => {
+    it('opens the overlay when the user types `{`', async () => {
+        vi.useFakeTimers();
         const { fixture, input } = mount();
 
         typeInto(input, '{');
-        tick();
+        await vi.advanceTimersByTimeAsync(0);
         fixture.detectChanges();
 
         const panel = document.querySelector('.cms-token-input__panel');
         expect(panel).toBeTruthy();
         const options = document.querySelectorAll('.cms-token-input__option');
         expect(options.length).toBe(4);
-    }));
+    });
 
-    it('filters tokens as the user types after `{`', fakeAsync(() => {
+    it('filters tokens as the user types after `{`', async () => {
+        vi.useFakeTimers();
         const { fixture, input } = mount();
 
         typeInto(input, '{con');
-        tick();
+        await vi.advanceTimersByTimeAsync(0);
         fixture.detectChanges();
 
         const options = Array.from(document.querySelectorAll('.cms-token-input__option'))
             .map((el) => el.textContent?.trim());
         expect(options).toEqual(['{const:templateSlug}', '{const:batchId}']);
-    }));
+    });
 
-    it('inserts the full token and closes the overlay on click', fakeAsync(() => {
+    it('inserts the full token and closes the overlay on click', async () => {
+        vi.useFakeTimers();
         const { host, fixture, input } = mount();
 
         typeInto(input, 'prefix-{co');
-        tick();
+        await vi.advanceTimersByTimeAsync(0);
         fixture.detectChanges();
 
         // `NgModel` pushes values to the DOM asynchronously (via a resolved
         // promise), so the `writeValue('')` queued when the component was
-        // mounted lands on the `tick()` above -- AFTER our synthetic input
+        // mounted lands on the `await vi.advanceTimersByTimeAsync(0)` above -- AFTER our synthetic input
         // event -- and wipes the element. The component's own `value()` signal
         // is correct ('prefix-{co'); only the DOM element is stale.
         //
@@ -123,41 +127,43 @@ describe('CmsDtmplTokenInputComponent', () => {
             .find((el) => el.textContent?.trim() === '{const:templateSlug}');
         expect(target).toBeTruthy();
         target!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        tick();
+        await vi.advanceTimersByTimeAsync(0);
         fixture.detectChanges();
 
         expect(host.text).toBe('prefix-{const:templateSlug}');
         expect(document.querySelector('.cms-token-input__panel')).toBeNull();
-    }));
+    });
 
-    it('closes the overlay on Escape without inserting', fakeAsync(() => {
+    it('closes the overlay on Escape without inserting', async () => {
+        vi.useFakeTimers();
         const { host, fixture, input } = mount();
 
         typeInto(input, 'a{con');
-        tick();
+        await vi.advanceTimersByTimeAsync(0);
         fixture.detectChanges();
         expect(document.querySelector('.cms-token-input__panel')).toBeTruthy();
 
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        tick();
+        await vi.advanceTimersByTimeAsync(0);
         fixture.detectChanges();
 
         expect(document.querySelector('.cms-token-input__panel')).toBeNull();
         expect(host.text).toBe('a{con');
-    }));
+    });
 
-    it('closes the overlay on Tab', fakeAsync(() => {
+    it('closes the overlay on Tab', async () => {
+        vi.useFakeTimers();
         const { fixture, input } = mount();
 
         typeInto(input, '{con');
-        tick();
+        await vi.advanceTimersByTimeAsync(0);
         fixture.detectChanges();
         expect(document.querySelector('.cms-token-input__panel')).toBeTruthy();
 
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
-        tick();
+        await vi.advanceTimersByTimeAsync(0);
         fixture.detectChanges();
 
         expect(document.querySelector('.cms-token-input__panel')).toBeNull();
-    }));
+    });
 });

@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgxsModule } from '@ngxs/store';
@@ -71,9 +72,9 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
         const record = (items: ContextMenuItem[] | null, onAction: (id: string) => void): void => {
             if (items !== null) opened.push({ items, onAction });
         };
-        spyOn(menu, 'open').and.callFake((_e: MouseEvent, items: ContextMenuItem[], onAction: (id: string) => void) => record(items, onAction));
-        spyOn(menu, 'openFromNodes').and.callThrough();
-        spyOn(menu.menu, 'set').and.callFake((m: { items: ContextMenuItem[]; onAction: (id: string) => void } | null) =>
+        vi.spyOn(menu, 'open').mockImplementation((_e: MouseEvent, items: ContextMenuItem[], onAction: (id: string) => void) => record(items, onAction));
+        vi.spyOn(menu, 'openFromNodes');
+        vi.spyOn(menu.menu, 'set').mockImplementation((m: { items: ContextMenuItem[]; onAction: (id: string) => void } | null) =>
             record(m === null ? null : m.items, m === null ? () => undefined : m.onAction));
     });
 
@@ -106,12 +107,12 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
     it('a page that binds its row menu gets no inline actions column, on any device; unbound, the column is drawn', () => {
         const cells = (): number => (fixture.nativeElement as HTMLElement).querySelectorAll('coolms-datagrid-row-actions').length;
         const cfg = grid.config()!;
-        expect(grid.hasInlineRowActions(cfg)).withContext('unbound: the grid\'s own row actions, inline').toBeTrue();
-        expect(cells()).withContext('one inline cell per row').toBe(2);
+        expect(grid.hasInlineRowActions(cfg), 'unbound: the grid\'s own row actions, inline').toBe(true);
+        expect(cells(), 'one inline cell per row').toBe(2);
         bound();
         fixture.detectChanges();
-        expect(grid.hasInlineRowActions(cfg)).withContext('bound: the action bar and the row menu carry them').toBeFalse();
-        expect(cells()).withContext('not drawn at all (not only hidden by CSS)').toBe(0);
+        expect(grid.hasInlineRowActions(cfg), 'bound: the action bar and the row menu carry them').toBe(false);
+        expect(cells(), 'not drawn at all (not only hidden by CSS)').toBe(0);
         expect(grid.colCount(cfg)).toBe(grid.visibleColumns().length + 1);
     });
 
@@ -125,7 +126,7 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
 
         expect(opened.length).toBe(1);
         expect(shown(opened[0].items)).toEqual(['edit', 'members', '|', 'delete']);
-        expect(opened[0].items.find(i => i.id === 'delete')?.danger).toBeTrue();
+        expect(opened[0].items.find(i => i.id === 'delete')?.danger).toBe(true);
     });
 
     it('a right-click inside a multi-selection keeps it, and the chosen action goes to the page once, for all of it', () => {
@@ -154,7 +155,7 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
         grid.selectedRowIds.set(new Set(['a']));
         grid.focusedRowId.set('a');
         marked.rendered();
-        expect(press('Enter').defaultPrevented).toBeTrue();
+        expect(press('Enter').defaultPrevented).toBe(true);
         expect(marked.acted).toEqual(['edit']);
 
         const unmarked = bound(false);
@@ -173,7 +174,7 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
         page.rendered();
         let own = 0;
         const sub = grid.rowActionTriggered.subscribe(() => own++);
-        expect(press('Delete').defaultPrevented).toBeTrue();
+        expect(press('Delete').defaultPrevented).toBe(true);
         sub.unsubscribe();
 
         expect(page.acted).toEqual(['delete']);
@@ -188,14 +189,14 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
         TestBed.tick();
         page.rendered();
 
-        expect(press('Enter').defaultPrevented).withContext('the key is still the bar\'s').toBeTrue();
+        expect(press('Enter').defaultPrevented, 'the key is still the bar\'s').toBe(true);
         expect(page.acted).toEqual([]);
 
         grid.selectedRowIds.set(new Set(['a']));
         TestBed.tick();
         page.rendered();
         press('Enter');
-        expect(page.acted).withContext('the control: one row selected, it runs').toEqual(['edit']);
+        expect(page.acted, 'the control: one row selected, it runs').toEqual(['edit']);
     });
 
     it('the Delete key never runs a Delete the bar shows off: by its disabledBy, static disabled, or busy', () => {
@@ -211,7 +212,7 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
             TestBed.tick();
             page.rendered();
             press('Delete');
-            expect(page.acted).withContext(JSON.stringify(off)).toEqual([]);
+            expect(page.acted, JSON.stringify(off)).toEqual([]);
         }
     });
 
@@ -237,8 +238,8 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
 
         fixture.componentRef.setInput('rowMenu', null);
         TestBed.tick();
-        expect(held).withContext('unbound: no grid for a run').toBeNull();
-        expect(counts[counts.length - 1]).withContext('and nothing selected').toBe(0);
+        expect(held, 'unbound: no grid for a run').toBeNull();
+        expect(counts[counts.length - 1], 'and nothing selected').toBe(0);
     });
 
     it('the row menu and the action bar show the same set of selection actions', () => {
@@ -279,8 +280,8 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
             // What the selection brings to the bar: drawn with this selection, not with nothing selected.
             const brought = new Set([...barIds(page.context())].filter(id => !nothing.has(id)));
 
-            expect([...menu].sort()).withContext(`${ids.length} selected: the menu's set is the bar's`).toEqual([...brought].sort());
-            expect(brought.size).withContext('the control: the selection brings actions at all').toBeGreaterThan(0);
+            expect([...menu].sort(), `${ids.length} selected: the menu's set is the bar's`).toEqual([...brought].sort());
+            expect(brought.size, 'the control: the selection brings actions at all').toBeGreaterThan(0);
         }
     });
 
@@ -298,9 +299,9 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
 
         const edit = opened[0].items.find(i => i.id === 'edit');
         const del = opened[0].items.find(i => i.id === 'delete');
-        expect(edit?.disabled).toBeTrue();
+        expect(edit?.disabled).toBe(true);
         expect(edit?.refusal).toBe('Select one group');
-        expect(del?.disabled).toBeFalse();
+        expect(del?.disabled).toBe(false);
     });
 
     it("an elevation-locked action is in the bar's set and the menu's alike, drawn locked, never hidden", () => {
@@ -314,8 +315,8 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
 
         const del = opened[0].items.find(i => i.id === 'delete');
         expect(del).toBeDefined();
-        expect(del?.locked).toBeTrue();
-        expect(del?.lockReason).withContext("the server's sentence beside the lock").toBe('Available after you elevate');
+        expect(del?.locked).toBe(true);
+        expect(del?.lockReason, "the server's sentence beside the lock").toBe('Available after you elevate');
         // The bar's selection-brought set: the same two actions, the locked one included.
         expect(shown(opened[0].items).filter(id => id !== '|')).toEqual(['edit', 'delete']);
     });

@@ -91,7 +91,7 @@ describe('CmsPaneSplitterComponent', () => {
         await render();
         expect(PANE_SPLITTER_KEY_STEP).toBe(16);
         const right = press('ArrowRight');
-        expect(right.defaultPrevented).toBeTrue();
+        expect(right.defaultPrevented).toBe(true);
         expect(pane().offsetWidth).toBe(246);
         expect(splitter().getAttribute('aria-valuenow')).toBe('246');
         press('ArrowLeft');
@@ -124,11 +124,11 @@ describe('CmsPaneSplitterComponent', () => {
     it('goes to the minimum on Home and the maximum on End, without scrolling the page', async () => {
         await render();
         const home = press('Home');
-        expect(home.defaultPrevented).toBeTrue();
+        expect(home.defaultPrevented).toBe(true);
         expect(pane().offsetWidth).toBe(200);
         expect(splitter().getAttribute('aria-valuenow')).toBe('200');
         const end = press('End');
-        expect(end.defaultPrevented).toBeTrue();
+        expect(end.defaultPrevented).toBe(true);
         expect(pane().offsetWidth).toBe(380);
         expect(splitter().getAttribute('aria-valuenow')).toBe('380');
     });
@@ -147,7 +147,7 @@ describe('CmsPaneSplitterComponent', () => {
     it('ignores other keys: no move, no emit, the default not prevented', async () => {
         await render();
         const tab = press('Tab');
-        expect(tab.defaultPrevented).toBeFalse();
+        expect(tab.defaultPrevented).toBe(false);
         expect(pane().offsetWidth).toBe(230);
         expect(host.emitted).toEqual([]);
     });
@@ -157,7 +157,7 @@ describe('CmsPaneSplitterComponent', () => {
         await render();
         expect(pane().offsetWidth).toBe(300);
         const enter = press('Enter');
-        expect(enter.defaultPrevented).toBeTrue();
+        expect(enter.defaultPrevented).toBe(true);
         expect(pane().style.width).toBe('');
         expect(pane().offsetWidth).toBe(230);
         expect(localStorage.getItem(KEY)).toBeNull();
@@ -186,7 +186,7 @@ describe('CmsPaneSplitterComponent', () => {
         await render();
         const down = new PointerEvent('pointerdown', { clientX: 500, bubbles: true, cancelable: true });
         splitter().dispatchEvent(down);
-        expect(down.defaultPrevented).toBeTrue();
+        expect(down.defaultPrevented).toBe(true);
         expect(getComputedStyle(splitter()).touchAction).toBe('none');
         expect(document.body.style.userSelect).toBe('none');
         window.dispatchEvent(new PointerEvent('pointermove', { clientX: 540 }));

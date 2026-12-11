@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Store } from '@ngxs/store';
 import { Observable, Subject, of, throwError } from 'rxjs';
@@ -258,7 +259,7 @@ describe('clockInForce()', () => {
 
     it('takes the installation\'s locked clock before the person\'s own', () => {
         expect(clockInForce(at({ value: '12h', own: '24h', locked: true }), '24h')).toBe('12h');
-        expect(clockInForce(at({ value: '24h', locked: true }), '12h')).withContext('locked to the declared one').toBe('24h');
+        expect(clockInForce(at({ value: '24h', locked: true }), '12h'), 'locked to the declared one').toBe('24h');
     });
 
     it('then the person\'s own, before the installation\'s default and the browser\'s', () => {
@@ -272,7 +273,7 @@ describe('clockInForce()', () => {
     });
 
     it('an untouched installation default counts: the browser does not override it', () => {
-        expect(clockInForce(at({}), '12h')).withContext('24h declared and untouched, a 12h browser').toBe('24h');
+        expect(clockInForce(at({}), '12h'), '24h declared and untouched, a 12h browser').toBe('24h');
         expect(clockInForce(at({ value: '12h', default: '12h' }), '24h')).toBe('12h');
     });
 
@@ -329,7 +330,7 @@ describe('UserCalendarPreferencesService: the clock and the language', () => {
         const answer = new Subject<unknown>();
         const service = make({ region: { timeFormat: other } }, () => answer);
         service.ensureLoaded().subscribe();
-        expect(service.timeFormat()).withContext('not answered yet').toBe(other);
+        expect(service.timeFormat(), 'not answered yet').toBe(other);
         answer.next(declared({ value: browser, default: other }));
         expect(service.timeFormat()).toBe(browser);
 
@@ -347,7 +348,7 @@ describe('UserCalendarPreferencesService: the clock and the language', () => {
         service.update({ timeFormat: other });
         expect(service.timeFormat()).toBe(other);
         answers[0].next(declared({}));
-        expect(service.timeFormat()).withContext('the earlier read is dropped').toBe(other);
+        expect(service.timeFormat(), 'the earlier read is dropped').toBe(other);
         answers[1].next(declared({ value: other, own: other }));
         expect(service.timeFormat()).toBe(other);
     });
@@ -367,6 +368,6 @@ describe('UserCalendarPreferencesService: the clock and the language', () => {
         service.ensureLoaded().subscribe();
         expect(service.language()).toBe('uk');
         service.update({ weekStart: 'sunday' });
-        expect(service.language()).withContext('a save of another key keeps it').toBe('uk');
+        expect(service.language(), 'a save of another key keeps it').toBe('uk');
     });
 });

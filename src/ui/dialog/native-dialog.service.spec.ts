@@ -69,7 +69,7 @@ describe('NativeDialogService', () => {
         typeName('  Invoice  ');
         buttonLabelled('Create').click();
 
-        await expectAsync(pending).toBeResolvedTo('Invoice');
+        await expect(pending).resolves.toEqual('Invoice');
     });
 
     it('inputWithSelect() resolves the value AND the chosen option', async () => {
@@ -89,7 +89,7 @@ describe('NativeDialogService', () => {
         typeName('Invoice');
         buttonLabelled('Create').click();
 
-        await expectAsync(pending).toBeResolvedTo({ value: 'Invoice', choice: 'spreadsheet' });
+        await expect(pending).resolves.toEqual({ value: 'Invoice', choice: 'spreadsheet' });
     });
 
     it('inputWithSelect() resolves null when cancelled', async () => {
@@ -103,6 +103,6 @@ describe('NativeDialogService', () => {
         typeName('Invoice');
         buttonLabelled('Cancel').click();
 
-        await expectAsync(pending).toBeResolvedTo(null);
+        await expect(pending).resolves.toEqual(null);
     });
 });

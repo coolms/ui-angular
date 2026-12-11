@@ -66,7 +66,7 @@ describe('CmsSectionHeadComponent', () => {
         const shown = [...row.querySelectorAll<HTMLElement>('[data-action]')].filter((b) => b.getClientRects().length > 0);
         expect(shown.map((b) => b.getAttribute('data-action-id') ?? b.getAttribute('data-action'))).toEqual(['add-mailbox', 'module-settings', 'import', 'compose']);
         expect(row.querySelector('[data-action="more"]')!.getAttribute('aria-label')).toBe('More actions');
-        expect(row.querySelector('[data-action="more"]')!.getClientRects().length).withContext('More not drawn while all fit').toBe(0);
+        expect(row.querySelector('[data-action="more"]')!.getClientRects().length, 'More not drawn while all fit').toBe(0);
     });
 
     it('each action emits its id; a disabled one stays, says its reason in its tooltip and emits nothing', () => {
@@ -84,13 +84,13 @@ describe('CmsSectionHeadComponent', () => {
         f.detectChanges();
         const bar = q('[role="toolbar"]')!;
         expect(bar).not.toBeNull();
-        expect(bar.getAttribute('aria-label')).withContext('named by the title').toBe('Email');
+        expect(bar.getAttribute('aria-label'), 'named by the title').toBe('Email');
         const shown = [...bar.querySelectorAll<HTMLElement>('button')].filter((b) => b.getClientRects().length > 0);
-        expect(shown.filter((b) => b.tabIndex === 0).length).withContext('one Tab stop').toBe(1);
+        expect(shown.filter((b) => b.tabIndex === 0).length, 'one Tab stop').toBe(1);
         shown[0].focus();
         shown[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
         expect(document.activeElement).toBe(shown[1]);
-        expect(shown[1].tabIndex).withContext('the Tab stop follows the focus').toBe(0);
+        expect(shown[1].tabIndex, 'the Tab stop follows the focus').toBe(0);
         shown[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
         expect(document.activeElement).toBe(shown[shown.length - 1]);
         shown[shown.length - 1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
@@ -100,7 +100,7 @@ describe('CmsSectionHeadComponent', () => {
     it('takes the other actions as secondary, and still reads more for one release', () => {
         f.componentInstance.more.set([{ id: 'only-more', label: 'Only more' }]);
         f.detectChanges();
-        expect(q('[data-action-id="only-more"]')).withContext('more read when secondary is not given').not.toBeNull();
+        expect(q('[data-action-id="only-more"]'), 'more read when secondary is not given').not.toBeNull();
     });
 
     it('a disabled primary stays in place, says its reason, and emits nothing', () => {
@@ -159,10 +159,10 @@ describe('sectionActionsOf', () => {
             { id: 'compose', icon: 'pencil-square', label: 'Compose', primary: true },
             { id: 'remove', icon: 'trash', label: 'Remove', danger: true, overflow: 0 },
         ]);
-        expect(primary).toEqual(jasmine.objectContaining({ id: 'compose', label: 'Compose' }));
-        expect(more.find((a) => a.id === 'remove')).withContext('the server\'s priority carried').toEqual(jasmine.objectContaining({ overflow: 0, danger: true }));
+        expect(primary).toEqual(expect.objectContaining({ id: 'compose', label: 'Compose' }));
+        expect(more.find((a) => a.id === 'remove'), 'the server\'s priority carried').toEqual(expect.objectContaining({ overflow: 0, danger: true }));
         expect(more.map((a) => a.id)).toEqual(['add-mailbox', 'import', 'remove']);
-        expect(more[1]).toEqual(jasmine.objectContaining({ disabled: true, reason: 'An import is running.' }));
+        expect(more[1]).toEqual(expect.objectContaining({ disabled: true, reason: 'An import is running.' }));
         expect(more[0].reason).toBeUndefined();
     });
 

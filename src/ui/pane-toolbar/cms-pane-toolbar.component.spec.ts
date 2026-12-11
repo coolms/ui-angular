@@ -100,7 +100,7 @@ describe('CmsPaneToolbarComponent', () => {
     const overflowed = () => {
         const order = [...toolbar().layout().overflowed];
         const marked = actions().filter((b) => b.hasAttribute('data-overflowed')).map((b) => b.dataset['action']);
-        expect([...marked].sort()).withContext('data-overflowed').toEqual([...order].sort());
+        expect([...marked].sort(), 'data-overflowed').toEqual([...order].sort());
         return order;
     };
     const more = () => root().querySelector<HTMLButtonElement>('.cms-pane-toolbar .cms-pane-toolbar__more');
@@ -134,7 +134,7 @@ describe('CmsPaneToolbarComponent', () => {
 
     it('carries data-action on every action, data-pinned on those with no overflow number only, and data-overflowed on none while all fit', async () => {
         await settle();
-        expect(actions().every((b) => b.hasAttribute('data-action'))).toBeTrue();
+        expect(actions().every((b) => b.hasAttribute('data-action'))).toBe(true);
         expect(actions().filter((b) => b.hasAttribute('data-pinned')).map((b) => b.dataset['action']))
             .toEqual(['reply', 'forward', 'archive', 'delete']);
         expect(overflowed()).toEqual([]);
@@ -170,9 +170,9 @@ describe('CmsPaneToolbarComponent', () => {
         for (let k = 1; k <= HIDE_ORDER.length; k++) {
             const hidden = HIDE_ORDER.slice(0, k);
             await at(fitting(hidden));
-            expect(toolbar().layout().bare).withContext(`step ${k}`).toEqual(hidden);
-            expect(labelsShown()).withContext(`step ${k}`).toEqual(ORDER.filter((id) => !hidden.includes(id)));
-            expect(overflowed()).withContext(`step ${k}`).toEqual([]);
+            expect(toolbar().layout().bare, `step ${k}`).toEqual(hidden);
+            expect(labelsShown(), `step ${k}`).toEqual(ORDER.filter((id) => !hidden.includes(id)));
+            expect(overflowed(), `step ${k}`).toEqual([]);
         }
     });
 
@@ -216,8 +216,8 @@ describe('CmsPaneToolbarComponent', () => {
         for (let w = full + 1; w >= 0; w--) {
             const layout = paneToolbarLayout(w, acts, widths());
             if (layout.overflowed.length > 0) {
-                expect(layout.bare.length).withContext(`at ${w}`).toBe(acts.length);
-                expect(layout.labelsHidden).withContext(`at ${w}`).toBeTrue();
+                expect(layout.bare.length, `at ${w}`).toBe(acts.length);
+                expect(layout.labelsHidden, `at ${w}`).toBe(true);
                 checked++;
             }
         }
@@ -239,7 +239,7 @@ describe('CmsPaneToolbarComponent', () => {
         for (let w = 0; w < full + 1; w++) {
             const narrow = key(w);
             const wide = key(w + 1);
-            expect(narrow.slice(0, wide.length)).withContext(`${w} -> ${w + 1}`).toEqual(wide);
+            expect(narrow.slice(0, wide.length), `${w} -> ${w + 1}`).toEqual(wide);
         }
         // And in the page: narrowing through every step, then widening through them back.
         const steps = [...HIDE_ORDER.map((_, k) => fitting(HIDE_ORDER.slice(0, k + 1))),
@@ -253,7 +253,7 @@ describe('CmsPaneToolbarComponent', () => {
         expect(JSON.parse(seen[seen.length - 1]).overflowed).toEqual(['star', 'move', 'mark-unread']);
         for (let i = steps.length - 1; i >= 0; i--) {
             await at(steps[i]);
-            expect(JSON.stringify(toolbar().layout())).withContext(`back at ${steps[i]}`).toBe(seen[i]);
+            expect(JSON.stringify(toolbar().layout()), `back at ${steps[i]}`).toBe(seen[i]);
         }
         await at(fitting(['star', 'move']));
         expect(labelsShown()).toEqual(['reply', 'forward', 'archive', 'delete', 'mark-unread']);
@@ -286,19 +286,19 @@ describe('CmsPaneToolbarComponent', () => {
 
     it('sends the actions with no overflow number behind More actions only where the row cannot hold them, from the end back', async () => {
         await atNarrowest();
-        expect(overflowed()).withContext('the row holds the rest').toEqual(['star', 'move', 'mark-unread']);
+        expect(overflowed(), 'the row holds the rest').toEqual(['star', 'move', 'mark-unread']);
         for (const id of ['reply', 'forward', 'archive', 'delete']) {
-            expect(button(id).hasAttribute('data-overflowed')).withContext(id).toBeFalse();
-            expect(button(id).hidden).withContext(id).toBeFalse();
+            expect(button(id).hasAttribute('data-overflowed'), id).toBe(false);
+            expect(button(id).hidden, id).toBe(false);
         }
         await at(f.componentInstance.width() - 1);
-        expect(overflowed()).withContext('one pixel less: the last in the row goes').toEqual(['star', 'move', 'mark-unread', 'delete']);
-        expect(button('archive').hidden).toBeFalse();
+        expect(overflowed(), 'one pixel less: the last in the row goes').toEqual(['star', 'move', 'mark-unread', 'delete']);
+        expect(button('archive').hidden).toBe(false);
         const edge = row().getBoundingClientRect().right;
-        expect(more()!.getBoundingClientRect().right).withContext('More actions is inside the row').toBeLessThanOrEqual(edge + 0.5);
+        expect(more()!.getBoundingClientRect().right, 'More actions is inside the row').toBeLessThanOrEqual(edge + 0.5);
         more()!.click();
         await settle();
-        expect(menuItems().map((i) => i.textContent!.trim())).withContext('numbered first, then the rest in the row\'s order')
+        expect(menuItems().map((i) => i.textContent!.trim()), 'numbered first, then the rest in the row\'s order')
             .toEqual(['Star', 'Move', 'Mark unread', 'Delete']);
     });
 
@@ -372,8 +372,8 @@ describe('CmsPaneToolbarComponent', () => {
         more()!.click();
         await settle();
         expect(menuItems().map((i) => i.textContent!.trim())).toEqual(['Star', 'Move', 'Mark unread']);
-        expect(menuItems().every((i) => i.querySelector('.bi') !== null)).toBeTrue();
-        expect(menuItems().some((i) => i.classList.contains('ctx-item--danger'))).toBeFalse();
+        expect(menuItems().every((i) => i.querySelector('.bi') !== null)).toBe(true);
+        expect(menuItems().some((i) => i.classList.contains('ctx-item--danger'))).toBe(false);
     });
 
     it('draws a destructive action as danger in the menu too, were it ever behind More actions', async () => {
@@ -442,7 +442,7 @@ describe('CmsPaneToolbarComponent', () => {
         button('star').click();
         expect(f.componentInstance.chosen).toEqual(['reply']);
         expect(button('forward').getAttribute('aria-disabled')).toBe('true');
-        expect(button('forward').disabled).toBeFalse();
+        expect(button('forward').disabled).toBe(false);
         const reason = document.getElementById(button('forward').getAttribute('aria-describedby')!);
         expect(reason?.textContent).toBe('Not for drafts');
         expect(button('star').getAttribute('aria-busy')).toBe('true');
@@ -525,7 +525,7 @@ describe('CmsPaneToolbarComponent', () => {
         expect(toolbar().layout().overflowed).toEqual([]);
         expect(root().querySelectorAll('[data-overflowed]').length).toBe(0);
         expect(more()).toBeNull();
-        expect(button('x').hidden).toBeFalse();
+        expect(button('x').hidden).toBe(false);
         // One pixel less: x alone would save nothing, so the last of the rest goes with it.
         await at(bare - 1);
         expect(overflowed()).toEqual(['x', 'c']);
@@ -542,10 +542,10 @@ describe('CmsPaneToolbarComponent', () => {
         const icons = actionsWidth(all, w, false, new Set(['show-original']));
         for (const width of [1400, Math.ceil(labelled), Math.ceil(labelled) - 1, Math.ceil(icons), 40]) {
             await at(width);
-            expect(button('show-original').hidden).withContext(`hidden at ${width}`).toBeTrue();
-            expect(button('show-original').hasAttribute('data-overflowed')).withContext(`marked at ${width}`).toBeTrue();
-            expect(more()).withContext(`More actions at ${width}`).not.toBeNull();
-            expect(overflowed()[0]).withContext(`first behind at ${width}`).toBe('show-original');
+            expect(button('show-original').hidden, `hidden at ${width}`).toBe(true);
+            expect(button('show-original').hasAttribute('data-overflowed'), `marked at ${width}`).toBe(true);
+            expect(more(), `More actions at ${width}`).not.toBeNull();
+            expect(overflowed()[0], `first behind at ${width}`).toBe('show-original');
         }
         await at(Math.ceil(labelled));
         expect(overflowed()).toEqual(['show-original']);
@@ -562,8 +562,8 @@ describe('CmsPaneToolbarComponent', () => {
             { id: 'reply', label: 'Reply', icon: 'reply', group: 'respond' },
             { id: 'show-original', label: 'Show original', icon: 'file-earmark-code', group: 'view', overflow: 0 }]);
         await at(1400);
-        expect(button('reply').hidden).toBeFalse();
-        expect(button('show-original').hidden).toBeTrue();
+        expect(button('reply').hidden).toBe(false);
+        expect(button('show-original').hidden).toBe(true);
         expect(more()).not.toBeNull();
         expect(actions().concat(more()!).filter((b) => b.getAttribute('tabindex') === '0').map((b) => b.dataset['action'])).toEqual(['reply']);
         more()!.click();
@@ -602,9 +602,9 @@ describe('CmsPaneToolbarComponent', () => {
         const coarse = matchMedia('(pointer: coarse)').matches;
         const drawn = actions()[0].getBoundingClientRect().height;
         if (coarse) {
-            expect(drawn).withContext('a coarse pointer: a touch target').toBeGreaterThanOrEqual(43.5);
+            expect(drawn, 'a coarse pointer: a touch target').toBeGreaterThanOrEqual(43.5);
         } else {
-            expect(drawn).withContext('a fine pointer at 700px: the desktop size').toBeLessThan(43.5);
+            expect(drawn, 'a fine pointer at 700px: the desktop size').toBeLessThan(43.5);
         }
         // The other case, from the rules the browser holds: the touch size is declared under a coarse pointer, and
         // under no width.
@@ -615,14 +615,14 @@ describe('CmsPaneToolbarComponent', () => {
             for (const r of Array.from(rules)) if (r instanceof CSSMediaRule && r.cssText.includes('cms-pane-toolbar__action')) media.push(r);
         }
         const touching = media.filter((r) => r.cssText.includes('touch-target-min'));
-        expect(touching.length).withContext('a touch rule for the row is loaded').toBeGreaterThan(0);
-        expect(touching.map((r) => r.conditionText)).withContext('each under a coarse pointer, none under a width').toEqual(touching.map(() => '(pointer: coarse)'));
+        expect(touching.length, 'a touch rule for the row is loaded').toBeGreaterThan(0);
+        expect(touching.map((r) => r.conditionText), 'each under a coarse pointer, none under a width').toEqual(touching.map(() => '(pointer: coarse)'));
     });
 
     it('puts data-action on the drawn controls only, never on the measuring copies', async () => {
         await atNarrowest();
         const all = Array.from(root().querySelectorAll('[data-action]'));
-        expect(all.every((el) => el.closest('.cms-pane-toolbar') !== null)).toBeTrue();
+        expect(all.every((el) => el.closest('.cms-pane-toolbar') !== null)).toBe(true);
         expect(root().querySelectorAll('[data-action="reply"]').length).toBe(1);
         expect(root().querySelectorAll('[data-measure-action="reply"]').length).toBe(2);
     });

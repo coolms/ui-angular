@@ -74,7 +74,7 @@ describe('an action run once per selected row', () => {
         expect(from('GET https://elsewhere.example/x')).toBe('');
         expect(from('GET //elsewhere.example/api/x')).toBe('');
         expect(from('GET /not-the-api/x')).toBe('');
-        expect(from('POST /api/v1/x')).toBe('', 'only a read');
+        expect(from('POST /api/v1/x'), 'only a read').toBe('');
     });
 
     it('an action that is not a delete, whose note cannot be filled, says nothing more', () => {

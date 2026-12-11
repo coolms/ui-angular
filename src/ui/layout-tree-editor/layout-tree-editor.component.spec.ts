@@ -59,7 +59,7 @@ describe('LayoutTreeEditorComponent', () => {
 
         cmp.addField(node, 'text_1');
 
-        expect(emitted.length).withContext('one emission').toBe(before + 1);
+        expect(emitted.length, 'one emission').toBe(before + 1);
         expect(shape(lastEmittedChildren()))
             .toEqual(['name', 'label', 'type', 'isRequired', 'text_1', '[group]', '[group]']);
     });
@@ -98,7 +98,7 @@ describe('LayoutTreeEditorComponent', () => {
         cmp.addField(node, '   ');
 
         expect(cmp.children(node)).toEqual(['name']);
-        expect(emitted.length).withContext('nothing emitted').toBe(before);
+        expect(emitted.length, 'nothing emitted').toBe(before);
     });
 
     // -- the picker resets ------------------------------------------------------
@@ -107,15 +107,15 @@ describe('LayoutTreeEditorComponent', () => {
         const { fixture, lastEmittedChildren } = build([tab(['name'])], ['text_1']);
 
         const select = fixture.nativeElement.querySelector('select.lte__fieldpick') as HTMLSelectElement;
-        expect(select).withContext('the picker renders').not.toBeNull();
+        expect(select, 'the picker renders').not.toBeNull();
         expect(select.value).toBe('');
 
         select.value = 'text_1';
         select.dispatchEvent(new Event('change'));
         fixture.detectChanges();
 
-        expect(lastEmittedChildren()).withContext('the pick was placed').toEqual(['name', 'text_1']);
-        expect(select.value).withContext('the DOM select itself, after the pick').toBe('');
+        expect(lastEmittedChildren(), 'the pick was placed').toEqual(['name', 'text_1']);
+        expect(select.value, 'the DOM select itself, after the pick').toBe('');
     });
 
     it('resets the select even when the host has not yet removed the picked alias from availableFields', () => {

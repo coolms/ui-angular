@@ -31,7 +31,7 @@ describe('DateTimeFormatService.row()', () => {
         const fmt = service();
         expect(fmt.row('2026-11-20T05:29:00Z', now)).toBe('08:29');
         timeFormat.set('12h');
-        expect(fmt.row('2026-11-20T05:29:00Z', now)).withContext('no leading zero on a 12-hour clock').toMatch(/^8:29\s?AM$/);
+        expect(fmt.row('2026-11-20T05:29:00Z', now), 'no leading zero on a 12-hour clock').toMatch(/^8:29\s?AM$/);
         expect(fmt.row('2026-11-20T00:05:00Z', now)).toMatch(/^3:05\s?AM$/);
     });
 

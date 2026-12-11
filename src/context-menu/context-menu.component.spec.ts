@@ -92,7 +92,7 @@ describe('ContextMenuComponent -- the focus of a menu opened from a button', () 
     it('moved into the window from its corner, opened at the first item: Down keeps the focus on the second', async () => {
         await open('corner', 'first');
         await until(() => svc.menu()!.y < opener().getBoundingClientRect().bottom);
-        expect(svc.menu()!.y).withContext('moved up').toBeLessThan(opener().getBoundingClientRect().bottom);
+        expect(svc.menu()!.y, 'moved up').toBeLessThan(opener().getBoundingClientRect().bottom);
         expect(focused()).toBe('One');
         await key('ArrowDown');
         expect(focused()).toBe('Two');
@@ -101,7 +101,7 @@ describe('ContextMenuComponent -- the focus of a menu opened from a button', () 
     it('moved into the window from its corner, opened at the last item: Up keeps the focus on the second', async () => {
         await open('corner', 'last');
         await until(() => svc.menu()!.y < opener().getBoundingClientRect().bottom);
-        expect(svc.menu()!.y).withContext('moved up').toBeLessThan(opener().getBoundingClientRect().bottom);
+        expect(svc.menu()!.y, 'moved up').toBeLessThan(opener().getBoundingClientRect().bottom);
         expect(focused()).toBe('Three');
         await key('ArrowUp');
         expect(focused()).toBe('Two');
@@ -136,17 +136,17 @@ describe('ContextMenuComponent -- the focus of a menu opened from a button', () 
         const menu = el().querySelector<HTMLElement>('.ctx-menu')!;
         const m = menu.getBoundingClientRect();
         const b = opener().getBoundingClientRect();
-        expect(m.bottom).withContext('above the button').toBeLessThanOrEqual(b.top);
-        expect(Math.abs(m.right - b.right)).withContext('ending at the button\'s end').toBeLessThanOrEqual(1);
-        expect(m.top).withContext('whole in the window').toBeGreaterThanOrEqual(0);
+        expect(m.bottom, 'above the button').toBeLessThanOrEqual(b.top);
+        expect(Math.abs(m.right - b.right), 'ending at the button\'s end').toBeLessThanOrEqual(1);
+        expect(m.top, 'whole in the window').toBeGreaterThanOrEqual(0);
     });
 
     it('Esc closes the menu and gives the focus back to the button that opened it', async () => {
         await open('top', 'first');
         expect(focused()).toBe('One');
         await key('Escape');
-        expect(el().querySelector('.ctx-menu')).withContext('closed').toBeNull();
-        expect(document.activeElement).withContext('the focus back on its button').toBe(opener());
+        expect(el().querySelector('.ctx-menu'), 'closed').toBeNull();
+        expect(document.activeElement, 'the focus back on its button').toBe(opener());
     });
 
     it('never floats detached: opened from a button it follows the button on a scroll or a resize, and closes once the button has left the window', async () => {
@@ -154,24 +154,24 @@ describe('ContextMenuComponent -- the focus of a menu opened from a button', () 
         const menu = (): HTMLElement | null => el().querySelector<HTMLElement>('.ctx-menu');
         menu()!.dispatchEvent(new Event('scroll'));
         await settle();
-        expect(menu()).withContext('a scroll inside the menu keeps it').not.toBeNull();
+        expect(menu(), 'a scroll inside the menu keeps it').not.toBeNull();
 
         opener().style.top = '60px';
         document.dispatchEvent(new Event('scroll'));
         await settle();
         await settle();
-        expect(menu()).withContext('still open, following').not.toBeNull();
+        expect(menu(), 'still open, following').not.toBeNull();
         await steady();
-        expect(Math.round(menu()!.getBoundingClientRect().top)).withContext('under the moved button').toBe(Math.round(opener().getBoundingClientRect().bottom + 4));
+        expect(Math.round(menu()!.getBoundingClientRect().top), 'under the moved button').toBe(Math.round(opener().getBoundingClientRect().bottom + 4));
 
         window.dispatchEvent(new Event('resize'));
         await settle();
-        expect(menu()).withContext('a resize keeps it, placed again').not.toBeNull();
+        expect(menu(), 'a resize keeps it, placed again').not.toBeNull();
 
         opener().style.top = '-200px';
         document.dispatchEvent(new Event('scroll'));
         await settle();
-        expect(menu()).withContext('the button has left the window: closed').toBeNull();
+        expect(menu(), 'the button has left the window: closed').toBeNull();
     });
 
     it('a reason every refused item shares is said once at the top, the items only dimmed; reasons that differ go under their own item', async () => {
@@ -183,8 +183,8 @@ describe('ContextMenuComponent -- the focus of a menu opened from a button', () 
         ], () => undefined, { focus: 'first' });
         await settle();
         let note = el().querySelector('.ctx-reason');
-        expect(note?.textContent?.trim()).withContext('said once, at the top').toBe(READ_ONLY);
-        expect(el().querySelectorAll('.ctx-reason-line').length).withContext('not again under each item').toBe(0);
+        expect(note?.textContent?.trim(), 'said once, at the top').toBe(READ_ONLY);
+        expect(el().querySelectorAll('.ctx-reason-line').length, 'not again under each item').toBe(0);
         expect(note!.compareDocumentPosition(el().querySelector('.ctx-item')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         svc.close();
         await settle();
@@ -195,10 +195,10 @@ describe('ContextMenuComponent -- the focus of a menu opened from a button', () 
         ], () => undefined, { focus: 'first' });
         await settle();
         note = el().querySelector('.ctx-reason');
-        expect(note).withContext('reasons differ: no shared note').toBeNull();
+        expect(note, 'reasons differ: no shared note').toBeNull();
         const lines = Array.from(el().querySelectorAll('.ctx-item')).map(b => [b.querySelector('.ctx-label')?.textContent?.trim(), b.querySelector('.ctx-reason-line')?.textContent?.trim()]);
         expect(lines).toEqual([['Rename', READ_ONLY], ['Empty', 'Another action is running in this folder.']]);
-        expect(getComputedStyle(el().querySelector('.ctx-label')!).whiteSpace).withContext('the label keeps one line').toBe('nowrap');
+        expect(getComputedStyle(el().querySelector('.ctx-label')!).whiteSpace, 'the label keeps one line').toBe('nowrap');
         svc.close();
         await settle();
 
@@ -207,7 +207,7 @@ describe('ContextMenuComponent -- the focus of a menu opened from a button', () 
             { id: 'rename', label: 'Rename', disabled: true, refusal: READ_ONLY },
         ], () => undefined, { focus: 'first' });
         await settle();
-        expect(el().querySelector('.ctx-reason')).withContext('a lone reason: no shared note').toBeNull();
-        expect(el().querySelector('.ctx-reason-line')?.textContent?.trim()).withContext('under its own item').toBe(READ_ONLY);
+        expect(el().querySelector('.ctx-reason'), 'a lone reason: no shared note').toBeNull();
+        expect(el().querySelector('.ctx-reason-line')?.textContent?.trim(), 'under its own item').toBe(READ_ONLY);
     });
 });

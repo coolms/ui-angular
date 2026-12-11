@@ -144,7 +144,7 @@ describe('CmsFilesPickerComponent', () => {
         document.querySelector<HTMLElement>('.cdk-overlay-container [data-test="fp-clear"]')!.click();
         f.detectChanges();
         expect(q(f, '[data-test="fp-chip"]')).toBeNull();
-        expect(q<HTMLButtonElement>(f, '[data-test="fp-confirm"]')!.disabled).toBeTrue();
+        expect(q<HTMLButtonElement>(f, '[data-test="fp-confirm"]')!.disabled).toBe(true);
     });
 
     it('disables a file that would go over the budget with that reason, and never ticks it', () => {
@@ -181,17 +181,17 @@ describe('CmsFilesPickerComponent', () => {
     it('is over budget when the host has already spent more than the limit: confirm is disabled', () => {
         const f = create({ budget: { usedBytes: 1200, limitBytes: 1000 } });
         expect(q(f, '[data-test="fp-left"]')!.textContent).toContain('Over the message size limit');
-        expect(q<HTMLButtonElement>(f, '[data-test="fp-confirm"]')!.disabled).toBeTrue();
+        expect(q<HTMLButtonElement>(f, '[data-test="fp-confirm"]')!.disabled).toBe(true);
     });
 
     it('disables confirm with nothing chosen, and its label carries the count', () => {
         const f = create({ confirmLabel: (n) => (n === 0 ? 'Attach files' : 'Attach ' + n + ' files') });
         const confirm = q<HTMLButtonElement>(f, '[data-test="fp-confirm"]')!;
-        expect(confirm.disabled).toBeTrue();
+        expect(confirm.disabled).toBe(true);
         expect(confirm.textContent!.trim()).toBe('Attach files');
         rowNamed(f, 'a.txt').click();
         f.detectChanges();
-        expect(confirm.disabled).toBeFalse();
+        expect(confirm.disabled).toBe(false);
         expect(confirm.textContent!.trim()).toBe('Attach 1 files');
     });
 
@@ -366,7 +366,7 @@ describe('CmsFilesPickerComponent', () => {
         const event = new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true });
         cancel.dispatchEvent(event);
         f.detectChanges();
-        expect(event.defaultPrevented).toBeFalse();
+        expect(event.defaultPrevented).toBe(false);
         expect(q(f, '[data-test="fp-crumb"][aria-current]')!.textContent!.trim()).toBe('Docs');
         expect(cancelled).toBe(0);
 

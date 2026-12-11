@@ -82,7 +82,7 @@ describe('CmsPageHeaderComponent', () => {
         expect(title.querySelector('[data-test="meta"]')).not.toBeNull();
         const band = q('.page-header');
         const actions = q('.page-header__actions');
-        expect(band.lastElementChild).withContext('the actions close the band').toBe(actions);
+        expect(band.lastElementChild, 'the actions close the band').toBe(actions);
         expect(title.getBoundingClientRect().left - band.getBoundingClientRect().left).toBe(20);
         // On the title's line at any width, at the band's right edge.
         expect(getComputedStyle(band).flexWrap).toBe('nowrap');
@@ -98,7 +98,7 @@ describe('CmsPageHeaderComponent', () => {
         const primary = q<HTMLButtonElement>('[data-action="primary"]');
         expect(primary.classList).toContain('cms-btn-primary');
         expect(primary.textContent!.trim()).toBe('New chat');
-        expect(actions.querySelectorAll('.cms-btn-primary').length).withContext('one filled button').toBe(1);
+        expect(actions.querySelectorAll('.cms-btn-primary').length, 'one filled button').toBe(1);
     });
 
     it('each action emits its id; a disabled one stays, its reason its tooltip, and emits nothing', () => {
@@ -112,17 +112,17 @@ describe('CmsPageHeaderComponent', () => {
     });
 
     it('a way back is drawn before the title, never in the row of actions, named by its label, and says it was chosen', () => {
-        expect(el().querySelector('[data-part="back"]')).withContext('none without a label').toBeNull();
+        expect(el().querySelector('[data-part="back"]'), 'none without a label').toBeNull();
         f.componentInstance.backLabel.set('Back to chats');
         f.detectChanges();
         const back = q<HTMLButtonElement>('[data-part="back"]');
         expect(back.getAttribute('aria-label')).toBe('Back to chats');
         expect(back.title).toBe('Back to chats');
-        expect(q('.page-header__actions').contains(back)).withContext('not one of the actions').toBeFalse();
-        expect(back.compareDocumentPosition(q('[data-section-title]')) & Node.DOCUMENT_POSITION_FOLLOWING).withContext('before the title').toBeTruthy();
+        expect(q('.page-header__actions').contains(back), 'not one of the actions').toBe(false);
+        expect(back.compareDocumentPosition(q('[data-section-title]')) & Node.DOCUMENT_POSITION_FOLLOWING, 'before the title').toBeTruthy();
         back.click();
         expect(f.componentInstance.backs).toBe(1);
-        expect(f.componentInstance.chosen).withContext('no action emitted').toEqual([]);
+        expect(f.componentInstance.chosen, 'no action emitted').toEqual([]);
     });
 
     it('no primary and no More without actions; the band stays', () => {

@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Dialog } from '@angular/cdk/dialog';
@@ -35,7 +36,7 @@ describe('Destructive confirmations open with Cancel focused', () => {
     it('the delete dialog: Cancel is focused, and a second Del reaches nothing under it', async () => {
         const page = document.createElement('div');
         document.body.appendChild(page);
-        const pageDelete = jasmine.createSpy('the page\'s Del').and.callFake((e: KeyboardEvent) => e.key === 'Delete');
+        const pageDelete = vi.fn().mockImplementation((e: KeyboardEvent) => e.key === 'Delete');
         const unbind = TestBed.inject(KeyboardScopeService).bind(page, pageDelete);
         const ref = dialog.open<DeleteNodeDialogResult | null>(DeleteNodeDialogComponent, {
             data: { name: 'a.png', message: 'This action cannot be undone.' },
@@ -45,12 +46,12 @@ describe('Destructive confirmations open with Cancel focused', () => {
         ref.closed.subscribe(r => { result = r; closed = true; });
         await settled();
 
-        expect(focusedText()).withContext('the focused element').toBe('Cancel');
+        expect(focusedText(), 'the focused element').toBe('Cancel');
 
         document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
         await settled();
-        expect(pageDelete).withContext('the page\'s Del binding, under the dialog').not.toHaveBeenCalled();
-        expect(closed).withContext('a second Del closed the dialog').toBeFalse();
+        expect(pageDelete, 'the page\'s Del binding, under the dialog').not.toHaveBeenCalled();
+        expect(closed, 'a second Del closed the dialog').toBe(false);
         expect(result).toBeUndefined();
         unbind();
         page.remove();
@@ -69,6 +70,6 @@ describe('Destructive confirmations open with Cancel focused', () => {
             data: { title: 'Continue?', message: '', confirmLabel: 'OK', cancelLabel: 'Cancel', danger: false },
         });
         await settled();
-        expect(document.activeElement?.hasAttribute('cdkfocusinitial') ?? false).toBeFalse();
+        expect(document.activeElement?.hasAttribute('cdkfocusinitial') ?? false).toBe(false);
     });
 });

@@ -37,17 +37,17 @@ describe('PAGE_CLOSURE', () => {
         fixture.componentRef.setInput('kind', 'elevation-required');
         fixture.componentRef.setInput('title', 'This list needs an elevated session');
         fixture.detectChanges();
-        expect(closure.closed()).toBeTrue();
+        expect(closure.closed()).toBe(true);
 
         fixture.componentRef.setInput('kind', 'empty');
         fixture.detectChanges();
-        expect(closure.closed()).withContext('another kind').toBeFalse();
+        expect(closure.closed(), 'another kind').toBe(false);
 
         fixture.componentRef.setInput('kind', 'elevation-required');
         fixture.detectChanges();
-        expect(closure.closed()).toBeTrue();
+        expect(closure.closed()).toBe(true);
         fixture.destroy();
-        expect(closure.closed()).withContext('gone').toBeFalse();
+        expect(closure.closed(), 'gone').toBe(false);
     });
 
     it('closes the page for an error the server refused for want of elevation, as it is drawn; not for a 500 or a 403', () => {
@@ -64,9 +64,9 @@ describe('PAGE_CLOSURE', () => {
             fixture.componentRef.setInput('title', 'Backups could not be loaded');
             fixture.componentRef.setInput('error', error);
             fixture.detectChanges();
-            expect(closure.closed()).withContext(`${error.status} ${JSON.stringify(error.error)}`).toBe(closes);
+            expect(closure.closed(), `${error.status} ${JSON.stringify(error.error)}`).toBe(closes);
             fixture.destroy();
-            expect(closure.closed()).toBeFalse();
+            expect(closure.closed()).toBe(false);
         }
     });
 
@@ -76,7 +76,7 @@ describe('PAGE_CLOSURE', () => {
         fixture.componentRef.setInput('title', 'Needs an elevated session');
         fixture.componentRef.setInput('placement', 'inline');
         fixture.detectChanges();
-        expect(closure.closed()).toBeFalse();
+        expect(closure.closed()).toBe(false);
     });
 
     it('leaves the page open for every other kind', () => {
@@ -85,7 +85,7 @@ describe('PAGE_CLOSURE', () => {
             fixture.componentRef.setInput('kind', kind);
             fixture.componentRef.setInput('title', 'A state');
             fixture.detectChanges();
-            expect(closure.closed()).withContext(kind).toBeFalse();
+            expect(closure.closed(), kind).toBe(false);
             fixture.destroy();
         }
     });
@@ -100,6 +100,6 @@ describe('PAGE_CLOSURE', () => {
 
         closure.close({});
         fixture.detectChanges();
-        expect(footer()).withContext('closed').toBeNull();
+        expect(footer(), 'closed').toBeNull();
     });
 });
