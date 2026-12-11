@@ -64,7 +64,7 @@ describe('EscCoordinatorService', () => {
         svc.register(() => false);
         svc.register(() => false);
         const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true });
-        const spy = vi.spyOn(event, 'preventDefault');
+        const spy = vi.spyOn(event, 'preventDefault').mockImplementation(() => undefined);
         document.dispatchEvent(event);
         expect(spy).not.toHaveBeenCalled();
     });
@@ -72,7 +72,7 @@ describe('EscCoordinatorService', () => {
     it('handler returning true causes preventDefault on the keystroke', () => {
         svc.register(() => true);
         const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true });
-        const spy = vi.spyOn(event, 'preventDefault');
+        const spy = vi.spyOn(event, 'preventDefault').mockImplementation(() => undefined);
         document.dispatchEvent(event);
         expect(spy).toHaveBeenCalled();
     });

@@ -53,7 +53,7 @@ describe('CentrifugoClientService after the server ends a subscription', () => {
 
     it('a server unsubscribe drops the held token and subscribes again once, fresh', async () => {
         const sub = service.getOrCreateSubscription('email.user.u1');
-        const again = vi.spyOn(sub, 'subscribe');
+        const again = vi.spyOn(sub, 'subscribe').mockImplementation(() => undefined);
         hold(sub, 'held');
         emit(sub, 'unsubscribed', { channel: sub.channel, code: 2000, reason: 'server unsubscribe' });
         await flush();
@@ -68,7 +68,7 @@ describe('CentrifugoClientService after the server ends a subscription', () => {
 
     it('an unsubscribe the client asked for, or a refused token, stays final', async () => {
         const sub = service.getOrCreateSubscription('calendar.items.c1');
-        const again = vi.spyOn(sub, 'subscribe');
+        const again = vi.spyOn(sub, 'subscribe').mockImplementation(() => undefined);
         hold(sub, 'held');
         emit(sub, 'unsubscribed', { channel: sub.channel, code: 0, reason: 'unsubscribe called' });
         emit(sub, 'unsubscribed', { channel: sub.channel, code: 103, reason: 'unauthorized' });
