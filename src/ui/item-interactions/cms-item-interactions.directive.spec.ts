@@ -358,7 +358,7 @@ describe('CmsItemInteractionsDirective', () => {
         it('contextmenu calls preventDefault on the event', () => {
             const { fire } = setup();
             const evt = mouseEvent('contextmenu');
-            const spy = vi.spyOn(evt, 'preventDefault');
+            const spy = vi.spyOn(evt, 'preventDefault').mockImplementation(() => undefined);
             fire(evt);
             expect(spy).toHaveBeenCalled();
         });

@@ -123,7 +123,7 @@ describe('CmsTreePickerComponent', () => {
         ref.instance.valueChange.subscribe((v) => captured.push(v));
 
         const stopEvent = new Event('click');
-        vi.spyOn(stopEvent, 'stopPropagation');
+        vi.spyOn(stopEvent, 'stopPropagation').mockImplementation(() => undefined);
         (ref.instance as unknown as { clearSelection(e: Event): void }).clearSelection(stopEvent);
 
         expect(stopEvent.stopPropagation).toHaveBeenCalled();

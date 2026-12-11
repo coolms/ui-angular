@@ -86,7 +86,7 @@ describe('Kit components with a title input', () => {
         class ListHost {}
         // Only the host element is under test: the list's own template and its loading stay out of it.
         TestBed.overrideComponent(DynamicRecordListComponent, { set: { template: '' } });
-        vi.spyOn(DynamicRecordListComponent.prototype, 'ngOnInit');
+        vi.spyOn(DynamicRecordListComponent.prototype, 'ngOnInit').mockImplementation(() => undefined);
         TestBed.configureTestingModule({
             imports: [ListHost],
             providers: [
