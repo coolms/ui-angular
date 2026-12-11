@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, Injector, input, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
-import { ElevationService, isElevationRefusal } from '@coolms/core-angular';
+import { ElevationService, isElevationRefusal, refusalWords } from '@coolms/core-angular';
 import { elevateOnce } from './elevate-once';
 import { PAGE_CLOSURE } from './page-closure';
 import { RELOAD_PAGE } from './reload-page';
@@ -56,8 +56,8 @@ const ICON: Readonly<Record<Exclude<StateKind, 'loading'>, string>> = {
             }
             <span class="cms-state__text">
                 <span class="cms-state__title">{{ title() }}</span>
-                @if (description()) {
-                    <span class="cms-state__description">{{ description() }}</span>
+                @if (shownDescription()) {
+                    <span class="cms-state__description" data-test="state-description">{{ shownDescription() }}</span>
                 }
             </span>
             @if (shownKind() === 'elevation-required') {
@@ -162,6 +162,17 @@ export class StateComponent {
     protected readonly icon = computed(() => {
         const kind = this.shownKind();
         return kind === 'loading' ? '' : ICON[kind];
+    });
+    /**
+     * What the state says under its title: the page's own description, else, for a failed request the page handed in,
+     * the server's declared words for it (its problem's detail), never the transport's text. An elevation refusal says
+     * nothing here: its Elevate is the way forward.
+     */
+    protected readonly shownDescription = computed((): string => {
+        if (this.description() !== '') return this.description();
+        const error = this.error();
+        if (!(error instanceof HttpErrorResponse) || this.shownKind() === 'elevation-required') return '';
+        return refusalWords(error);
     });
     /** The action's label, from either form; '' when there is no action. */
     protected readonly actionShown = computed(() => this.action()?.label ?? this.actionLabel());
