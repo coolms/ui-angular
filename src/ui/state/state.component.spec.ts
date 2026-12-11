@@ -143,6 +143,31 @@ describe('StateComponent', () => {
         expect(el('[data-test="elevate"]')).toBeNull();
     });
 
+    it('says why a refusal was given, in the server\'s declared words, never the transport\'s text', () => {
+        setup('error', {
+            error: new HttpErrorResponse({
+                status: 403,
+                url: 'http://localhost/api/v1/navi/trees/navi.workspace/nodes',
+                error: { type: '/errors/identity/wrong-interface', detail: 'This address belongs to the workspace.' },
+            }),
+        });
+
+        expect(el('[data-test="state-description"]')?.textContent?.trim()).toBe('This address belongs to the workspace.');
+        expect(fixture.nativeElement.textContent).not.toContain('Http failure response');
+    });
+
+    it('the control: the page\'s own description wins, and an elevation refusal says nothing but offers Elevate', () => {
+        setup('error', { error: refusal(), description: '' });
+        expect(el('[data-test="state-description"]')).toBeNull();
+        expect(el('[data-test="elevate"]')).not.toBeNull();
+        TestBed.resetTestingModule();
+        setup('error', {
+            error: new HttpErrorResponse({ status: 500, error: { detail: 'From the server.' } }),
+            description: 'The page says this.',
+        });
+        expect(el('[data-test="state-description"]')?.textContent?.trim()).toBe('The page says this.');
+    });
+
     it('tells its host once elevated where there is no page to load again; a cancelled prompt does neither', () => {
         setup('elevation-required');
         (el('[data-test="elevate"]') as HTMLButtonElement).click();

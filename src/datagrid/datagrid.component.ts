@@ -1224,7 +1224,10 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     private resetAndFetchConfig(url: string): void {
         this.lastFetchedGridUrl = url;
         this.config.set(null);
-        this.data.set(null);
+        // Rows the page supplies stay: they came before the config (a page whose config base URL arrives after its
+        // rows), and nothing would supply them again until the page changes them, so the grid stayed empty until a
+        // Refresh. Only a grid that fetches its own rows starts empty here.
+        this.data.set(this.externalData());
         this.filtersS.set([]);
         this.sortStateS.set(null);
         this.currentPage.set(1);
