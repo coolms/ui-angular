@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of } from 'rxjs';
@@ -59,7 +60,7 @@ describe('StateComponent', () => {
                 TestBed.resetTestingModule();
                 setup(kind, { placement, description: 'Why it is so.' });
                 const box = el('.cms-state')!;
-                expect(box.getAttribute('role')).withContext(`${kind}/${placement}`).toBe('status');
+                expect(box.getAttribute('role'), `${kind}/${placement}`).toBe('status');
                 expect(box.getAttribute('aria-live')).toBe('polite');
                 expect(box.classList).toContain(`cms-state--${placement}`);
                 expect(box.getAttribute('data-kind')).toBe(kind);
@@ -97,7 +98,7 @@ describe('StateComponent', () => {
         expect(el('.cms-state')!.getAttribute('data-kind')).toBe('elevation-required');
         expect(el('[data-test="state-action"]')).toBeNull();
         (el('[data-test="elevate"]') as HTMLButtonElement).click();
-        expect([ran, reloaded, elevatedOut]).withContext('retried, page reloaded, host told').toEqual([1, 0, 0]);
+        expect([ran, reloaded, elevatedOut], 'retried, page reloaded, host told').toEqual([1, 0, 0]);
     });
 
     it('a refused load in a dialog, its Retry bound the Angular way: retried once after Elevate, never after a cancel', () => {
@@ -105,14 +106,14 @@ describe('StateComponent', () => {
         let acted = 0;
         fixture.componentInstance.acted.subscribe(() => acted++);
         (el('[data-test="elevate"]') as HTMLButtonElement).click();
-        expect([acted, elevatedOut]).withContext('granted: retried once').toEqual([1, 0]);
+        expect([acted, elevatedOut], 'granted: retried once').toEqual([1, 0]);
 
         TestBed.resetTestingModule();
         setup('error', { error: refusal(), actionLabel: 'Retry' }, { granted: false });
         let actedAfterCancel = 0;
         fixture.componentInstance.acted.subscribe(() => actedAfterCancel++);
         (el('[data-test="elevate"]') as HTMLButtonElement).click();
-        expect([actedAfterCancel, elevatedOut]).withContext('cancelled: nothing runs').toEqual([0, 0]);
+        expect([actedAfterCancel, elevatedOut], 'cancelled: nothing runs').toEqual([0, 0]);
     });
 
     it('a refused load with no Retry of its own loads the page again after Elevate, where the shell can', () => {

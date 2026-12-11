@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
@@ -53,18 +54,18 @@ describe('KeyboardScopeService', () => {
     }
 
     it('a page binding fires when nothing is open over the page', () => {
-        const handler = jasmine.createSpy('page').and.returnValue(true);
+        const handler = vi.fn().mockReturnValue(true);
         scope.bind(page, handler);
         press(page, 'Delete');
         expect(handler).toHaveBeenCalledTimes(1);
     });
 
     it('with a dialog open, a page binding fires for no key -- from inside the dialog or from the page', () => {
-        const handler = jasmine.createSpy('page').and.returnValue(true);
+        const handler = vi.fn().mockReturnValue(true);
         scope.bind(page, handler);
         const ref = open();
         const inside = ref.overlayRef.hostElement.querySelector('.in-dialog')!;
-        expect(inside).withContext('the dialog rendered its button').not.toBeNull();
+        expect(inside, 'the dialog rendered its button').not.toBeNull();
         for (const key of ['Delete', 'Backspace', 'F2', 'a', 'c', 'v', 'x', 'Escape']) {
             press(inside, key, { ctrlKey: key.length === 1 });
             press(page, key, { ctrlKey: key.length === 1 });
@@ -74,7 +75,7 @@ describe('KeyboardScopeService', () => {
     });
 
     it('the page binding fires again once the dialog has closed', () => {
-        const handler = jasmine.createSpy('page').and.returnValue(true);
+        const handler = vi.fn().mockReturnValue(true);
         scope.bind(page, handler);
         open().close();
         press(page, 'Delete');
@@ -84,7 +85,7 @@ describe('KeyboardScopeService', () => {
     it('a binding inside a dialog fires while that dialog is topmost, not while one is open over it', () => {
         const first = open();
         const inner = hostIn(first.overlayRef.hostElement.querySelector('.in-dialog')!.parentElement!);
-        const handler = jasmine.createSpy('first dialog').and.returnValue(true);
+        const handler = vi.fn().mockReturnValue(true);
         scope.bind(inner, handler);
 
         press(inner, 'Delete');
@@ -93,18 +94,18 @@ describe('KeyboardScopeService', () => {
         const second = open();
         press(inner, 'Delete');
         press(second.overlayRef.hostElement.querySelector('.in-dialog')!, 'Delete');
-        expect(handler).withContext('a dialog is open over it').toHaveBeenCalledTimes(1);
+        expect(handler, 'a dialog is open over it').toHaveBeenCalledTimes(1);
 
         second.close();
         press(inner, 'Delete');
-        expect(handler).withContext('its dialog is topmost again').toHaveBeenCalledTimes(2);
+        expect(handler, 'its dialog is topmost again').toHaveBeenCalledTimes(2);
     });
 
     it('a shortcut does not take a key typed in a field; one bound for controls does', () => {
         const field = document.createElement('input');
         page.appendChild(field);
-        const shortcut = jasmine.createSpy('shortcut').and.returnValue(false);
-        const typed = jasmine.createSpy('typed').and.returnValue(false);
+        const shortcut = vi.fn().mockReturnValue(false);
+        const typed = vi.fn().mockReturnValue(false);
         scope.bind(page, shortcut);
         scope.bind(page, typed, { inControls: true });
         press(field, 'Delete');
@@ -130,7 +131,7 @@ describe('KeyboardScopeService', () => {
         for (const field of fields) {
             for (const key of [' ', 'Enter', 'Delete', 'ArrowDown', 'a']) press(field, key);
         }
-        expect(reached).withContext('keys that reached the shortcut from a field').toEqual([]);
+        expect(reached, 'keys that reached the shortcut from a field').toEqual([]);
     });
 
     it('a button, a link or a control role takes Space and Enter, which press it; other keys reach the shortcut', () => {
@@ -159,7 +160,7 @@ describe('KeyboardScopeService', () => {
         container.className = 'cdk-overlay-container';
         const item = hostIn(container);
         document.body.appendChild(container);
-        const handler = jasmine.createSpy('page').and.returnValue(true);
+        const handler = vi.fn().mockReturnValue(true);
         scope.bind(page, handler);
         press(item, 'Delete');
         container.remove();
@@ -172,7 +173,7 @@ describe('KeyboardScopeService', () => {
         scope.bind(page, () => { calls.push('later, passes'); return false; });
         const event = press(page, 'Delete');
         expect(calls).toEqual(['later, passes', 'earlier']);
-        expect(event.defaultPrevented).toBeTrue();
+        expect(event.defaultPrevented).toBe(true);
 
         calls.length = 0;
         scope.bind(page, () => { calls.push('latest, takes'); return true; });
@@ -181,7 +182,7 @@ describe('KeyboardScopeService', () => {
     });
 
     it('a pushed layer owns the keyboard until it is removed; removing twice is harmless', () => {
-        const handler = jasmine.createSpy('page').and.returnValue(true);
+        const handler = vi.fn().mockReturnValue(true);
         scope.bind(page, handler);
         const surface = hostIn(document.body);
         const remove = scope.pushLayer(surface);
@@ -197,7 +198,7 @@ describe('KeyboardScopeService', () => {
     });
 
     it('an unbound shortcut fires no more; unbinding twice is harmless', () => {
-        const handler = jasmine.createSpy('page').and.returnValue(true);
+        const handler = vi.fn().mockReturnValue(true);
         const unbind = scope.bind(page, handler);
         unbind();
         unbind();
@@ -206,7 +207,7 @@ describe('KeyboardScopeService', () => {
     });
 
     it('an any-layer binding (the Esc coordinator\'s) still fires with a dialog open, in a field too', () => {
-        const esc = jasmine.createSpy('esc').and.returnValue(true);
+        const esc = vi.fn().mockReturnValue(true);
         scope.bindAnyLayer(e => e.key === 'Escape' && esc());
         const ref = open();
         press(ref.overlayRef.hostElement.querySelector('.field-in-dialog')!, 'Escape');

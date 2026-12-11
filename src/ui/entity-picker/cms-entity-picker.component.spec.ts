@@ -89,16 +89,16 @@ describe('CmsEntityPickerComponent: what a chosen record reads as', () => {
         await f.whenStable();
         f.detectChanges();
         const results = document.querySelector<HTMLElement>('.cms-entity-picker__results');
-        expect(results).withContext('the results are drawn').not.toBeNull();
+        expect(results, 'the results are drawn').not.toBeNull();
         const clip = (f.nativeElement as HTMLElement).querySelector('.clip')!;
-        expect(clip.contains(results)).withContext('not inside the clipping box').toBeFalse();
-        expect(results!.closest('.cdk-overlay-container')).withContext('in the overlay layer').not.toBeNull();
+        expect(clip.contains(results), 'not inside the clipping box').toBe(false);
+        expect(results!.closest('.cdk-overlay-container'), 'in the overlay layer').not.toBeNull();
         const r = results!.getBoundingClientRect();
         const field = input.getBoundingClientRect();
-        expect(r.bottom).withContext('above the field: there is no room below it').toBeLessThanOrEqual(field.top + 1);
-        expect(r.top).withContext('whole in the window').toBeGreaterThanOrEqual(0);
+        expect(r.bottom, 'above the field: there is no room below it').toBeLessThanOrEqual(field.top + 1);
+        expect(r.top, 'whole in the window').toBeGreaterThanOrEqual(0);
         const wrap = (f.nativeElement as HTMLElement).querySelector<HTMLElement>('.cms-entity-picker__input-wrap')!;
-        expect(Math.round(r.width)).withContext('as wide as the field').toBe(wrap.offsetWidth);
+        expect(Math.round(r.width), 'as wide as the field').toBe(wrap.offsetWidth);
         (f.nativeElement as HTMLElement).remove();
     });
 
@@ -118,12 +118,12 @@ describe('CmsEntityPickerComponent: what a chosen record reads as', () => {
         };
         input.focus();
         await type('Gra');
-        expect(document.querySelector('.cms-entity-picker__results')).withContext('open').not.toBeNull();
+        expect(document.querySelector('.cms-entity-picker__results'), 'open').not.toBeNull();
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
         f.detectChanges();
-        expect(document.querySelector('.cms-entity-picker__results')).withContext('Esc closed them').toBeNull();
+        expect(document.querySelector('.cms-entity-picker__results'), 'Esc closed them').toBeNull();
         await type('Grac');
-        expect(document.querySelector('.cms-entity-picker__results')).withContext('typing on brings them back').not.toBeNull();
+        expect(document.querySelector('.cms-entity-picker__results'), 'typing on brings them back').not.toBeNull();
         (f.nativeElement as HTMLElement).remove();
     });
 });

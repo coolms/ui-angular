@@ -66,21 +66,21 @@ describe('TabStripComponent -- overflow', () => {
 
         const strip = host.querySelector('.cms-tab-strip') as HTMLElement;
         const visible = visibleIds();
-        expect(moreShown()).toBeTrue();
+        expect(moreShown()).toBe(true);
         expect(visible.length).toBeGreaterThan(0);
         expect(visible.length).toBeLessThan(TABS.length);
         expect(visible).toEqual(TABS.slice(0, visible.length).map(t => t.id));
-        expect(strip.scrollWidth).withContext('the row does not overflow its box').toBeLessThanOrEqual(strip.clientWidth);
+        expect(strip.scrollWidth, 'the row does not overflow its box').toBeLessThanOrEqual(strip.clientWidth);
         const rows = new Set(Array.from(host.querySelectorAll<HTMLElement>('.cms-tab-strip__tab'))
             .filter(b => !b.classList.contains('cms-tab-strip__tab--overflow')).map(b => b.offsetTop));
-        expect(rows.size).withContext('one row').toBe(1);
+        expect(rows.size, 'one row').toBe(1);
 
         (host.querySelector('.cms-tab-strip__more-btn') as HTMLButtonElement).click();
         fixture.detectChanges();
         expect(menuIds()).toEqual(TABS.slice(visible.length).map(t => t.id));
         const menu = document.querySelector('.cms-tab-strip__menu');
-        expect(menu?.closest('.cdk-overlay-container')).withContext('the menu is in the overlay layer').not.toBeNull();
-        expect(host.contains(menu)).withContext('not inside the strip, which clips').toBeFalse();
+        expect(menu?.closest('.cdk-overlay-container'), 'the menu is in the overlay layer').not.toBeNull();
+        expect(host.contains(menu), 'not inside the strip, which clips').toBe(false);
     });
 
  it('picking a tab from the menu selects it, closes the menu, and brings it into the row', async () => {
@@ -93,7 +93,7 @@ describe('TabStripComponent -- overflow', () => {
         fixture.detectChanges();
 
         expect(fixture.componentInstance.picked).toEqual(['interface']);
-        expect(document.querySelector('.cms-tab-strip__menu')).withContext('the menu closed').toBeNull();
+        expect(document.querySelector('.cms-tab-strip__menu'), 'the menu closed').toBeNull();
 
         await settle(() => visibleIds().includes('interface'));
         const after = visibleIds();
@@ -129,7 +129,7 @@ describe('TabStripComponent -- overflow', () => {
         fixture.detectChanges();
 
         await settle(() => !moreShown());
-        expect(moreShown()).toBeFalse();
+        expect(moreShown()).toBe(false);
         expect(visibleIds()).toEqual(TABS.map(t => t.id));
     });
 });

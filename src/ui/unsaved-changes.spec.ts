@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { Dialog, DialogModule, type DialogRef } from '@angular/cdk/dialog';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -89,7 +90,7 @@ describe('UnsavedChangesService and the shell guard', () => {
 
     it('with nothing unsaved, the page changes without a question and the dialog closes', async () => {
         const editor = openEditor(anEditor(false));
-        expect(await router.navigateByUrl('/two')).toBeTrue();
+        expect(await router.navigateByUrl('/two')).toBe(true);
         expect(dialog.openDialogs).not.toContain(editor);
     });
 
@@ -98,10 +99,10 @@ describe('UnsavedChangesService and the shell guard', () => {
         const leaving = router.navigateByUrl('/two');
         const question = await theQuestion();
         expect(question.componentInstance!.message).toContain('Review workflow');
-        expect(question.componentInstance!.canSave).toBeTrue();
+        expect(question.componentInstance!.canSave).toBe(true);
         question.componentInstance!.close('cancel');
 
-        expect(await leaving).toBeFalse();
+        expect(await leaving).toBe(false);
         expect(router.url).toBe('/one');
         expect(dialog.openDialogs).toContain(editor);
     });
@@ -112,7 +113,7 @@ describe('UnsavedChangesService and the shell guard', () => {
         const leaving = router.navigateByUrl('/two');
         (await theQuestion()).componentInstance!.close('discard');
 
-        expect(await leaving).toBeTrue();
+        expect(await leaving).toBe(true);
         expect(router.url).toBe('/two');
         expect(editing.saved).toBe(0);
         expect(dialog.openDialogs).not.toContain(editor);
@@ -124,7 +125,7 @@ describe('UnsavedChangesService and the shell guard', () => {
         const leaving = router.navigateByUrl('/two');
         (await theQuestion()).componentInstance!.close('save');
 
-        expect(await leaving).toBeTrue();
+        expect(await leaving).toBe(true);
         expect(editing.saved).toBe(1);
         expect(router.url).toBe('/two');
     });
@@ -134,7 +135,7 @@ describe('UnsavedChangesService and the shell guard', () => {
         const leaving = router.navigateByUrl('/two');
         (await theQuestion()).componentInstance!.close('save');
 
-        expect(await leaving).toBeFalse();
+        expect(await leaving).toBe(false);
         expect(router.url).toBe('/one');
         expect(dialog.openDialogs).toContain(editor);
     });
@@ -143,7 +144,7 @@ describe('UnsavedChangesService and the shell guard', () => {
         openEditor(anEditor(true));
         const leaving = router.navigateByUrl('/two');
         (await theQuestion()).close();
-        expect(await leaving).toBeFalse();
+        expect(await leaving).toBe(false);
     });
 
     it('an editor that cannot save is offered Don\'t save and Cancel only', async () => {
@@ -151,9 +152,9 @@ describe('UnsavedChangesService and the shell guard', () => {
         unsaved.watch(ref, () => true);
         const leaving = router.navigateByUrl('/two');
         const question = await theQuestion();
-        expect(question.componentInstance!.canSave).toBeFalse();
+        expect(question.componentInstance!.canSave).toBe(false);
         question.componentInstance!.close('discard');
-        expect(await leaving).toBeTrue();
+        expect(await leaving).toBe(true);
     });
 
     it('a routed editing page with its own guard is asked about once, not once per guard', async () => {
@@ -161,10 +162,10 @@ describe('UnsavedChangesService and the shell guard', () => {
         await router.navigateByUrl('/editing');
         const page = { dirty: true };
         unsaved.watch(page, () => page.dirty);
-        const asked = spyOn(unsaved, 'ask').and.callThrough();
+        const asked = vi.spyOn(unsaved, 'ask');
         const leaving = router.navigateByUrl('/two');
         (await theQuestion()).componentInstance!.close('discard');
-        expect(await leaving).toBeTrue();
+        expect(await leaving).toBe(true);
         expect(asked).toHaveBeenCalledTimes(1);
         expect(router.url).toBe('/two');
     });
@@ -173,21 +174,21 @@ describe('UnsavedChangesService and the shell guard', () => {
         // The service's own beforeunload listener, called with a stand-in event: a real beforeunload dispatched on the
         // window is read by the test runner as the page reloading.
         let listener: ((event: BeforeUnloadEvent) => void) | undefined;
-        spyOn(window, 'addEventListener').and.callFake(((type: string, handler: EventListener) => {
+        vi.spyOn(window, 'addEventListener').mockImplementation(((type: string, handler: EventListener) => {
             if (type === 'beforeunload') listener = handler as (event: BeforeUnloadEvent) => void;
         }) as typeof window.addEventListener);
         const service = TestBed.runInInjectionContext(() => new UnsavedChangesService());
-        expect(listener).withContext('listens for beforeunload').toBeDefined();
+        expect(listener, 'listens for beforeunload').toBeDefined();
         const unload = (): boolean => {
             let prevented = false;
             listener!({ preventDefault: () => { prevented = true; }, returnValue: undefined } as unknown as BeforeUnloadEvent);
             return prevented;
         };
-        expect(unload()).withContext('nothing open').toBeFalse();
+        expect(unload(), 'nothing open').toBe(false);
         const stop = service.watch({}, () => true);
-        expect(unload()).withContext('unsaved').toBeTrue();
+        expect(unload(), 'unsaved').toBe(true);
         stop();
-        expect(unload()).withContext('closed').toBeFalse();
+        expect(unload(), 'closed').toBe(false);
     });
 
     it('Cancel has the focus: Enter or Space on the question never throws work away', async () => {
@@ -195,7 +196,7 @@ describe('UnsavedChangesService and the shell guard', () => {
         void router.navigateByUrl('/two');
         const question = await theQuestion();
         const cancel = document.querySelector('[data-choice="cancel"]');
-        expect(cancel?.hasAttribute('cdkFocusInitial')).toBeTrue();
+        expect(cancel?.hasAttribute('cdkFocusInitial')).toBe(true);
         question.componentInstance!.close('cancel');
     });
 });

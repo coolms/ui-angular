@@ -107,7 +107,7 @@ describe('SelectFieldComponent', () => {
         const el = render(item({ multiple: true }));
 
         expect(el.querySelector('app-multi-option-select')).toBeNull();
-        expect(el.querySelector('select')?.multiple).toBeTrue();
+        expect(el.querySelector('select')?.multiple).toBe(true);
     });
 
     it('shows a native multi-select the value it was given', () => {
@@ -123,7 +123,7 @@ describe('SelectFieldComponent', () => {
         const el = render(item({ multiple: true }), ['email', 'phone']);
         const select = el.querySelector('select') as HTMLSelectElement;
 
-        expect(select.multiple).toBeTrue();
+        expect(select.multiple).toBe(true);
         // The LABELS, because Angular rewrites option.value to its own
         // id-tagged form ("0: 'email'") for a multi-select. What the operator
         // reads is the label, and the control keeps the clean values.
@@ -156,7 +156,7 @@ describe('SelectFieldComponent', () => {
         expect(value).toEqual(['BY', 'PL']);
         // Copied, not the frozen array the picker emitted: this lands in a form
         // control that later readers will treat as mutable.
-        expect(Object.isFrozen(value)).toBeFalse();
+        expect(Object.isFrozen(value)).toBe(false);
     });
 
     it('shows the picker the selection it just made, and the one it was given', () => {

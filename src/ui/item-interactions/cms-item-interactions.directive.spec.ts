@@ -1,5 +1,6 @@
+import { vi } from 'vitest';
 import { Component, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
-import { fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import {
     CmsItemInteractionsDirective,
     type CmsItemSelectionMode,
@@ -83,13 +84,14 @@ describe('CmsItemInteractionsDirective', () => {
     }
 
     describe('single mode', () => {
-        it('plain click emits selection=[item]', fakeAsync(() => {
+        it('plain click emits selection=[item]', async () => {
+            vi.useFakeTimers();
             const { host, fire } = setup();
             host.mode.set('single');
             fire(mouseEvent('click'));
-            tick(300);
+            await vi.advanceTimersByTimeAsync(300);
             expect(host.lastSelectionChange).toEqual({ selection: [host.item], newAnchor: host.item });
-        }));
+        });
 
         it('Ctrl+click behaves identically to plain click (modifier ignored)', () => {
             const { host, fire } = setup();
@@ -98,15 +100,16 @@ describe('CmsItemInteractionsDirective', () => {
             expect(host.lastSelectionChange).toEqual({ selection: [host.item], newAnchor: host.item });
         });
 
-        it('dblclick emits activated, no pending single-click', fakeAsync(() => {
+        it('dblclick emits activated, no pending single-click', async () => {
+            vi.useFakeTimers();
             const { host, fire } = setup();
             host.mode.set('single');
             fire(mouseEvent('click'));
             fire(mouseEvent('dblclick'));
-            tick(300);
+            await vi.advanceTimersByTimeAsync(300);
             expect(host.activatedItem).toBe(host.item);
             expect(host.lastSelectionChange).toBeNull();
-        }));
+        });
 
         it('right-click selects and requests menu', () => {
             const { host, fire } = setup();
@@ -121,14 +124,15 @@ describe('CmsItemInteractionsDirective', () => {
         // Unmodified clicks go through the dblclick-disambiguation delay
         // (see the 'disambiguation' block); only modifier-keyed clicks fire
         // synchronously. Hence fakeAsync + tick here.
-        it('plain click replaces selection', fakeAsync(() => {
+        it('plain click replaces selection', async () => {
+            vi.useFakeTimers();
             const { host, fire } = setup();
             host.mode.set('toggle');
             host.selection.set([{ id: 'b' }]);
             fire(mouseEvent('click', { ctrlKey: false }));
-            tick(300);
+            await vi.advanceTimersByTimeAsync(300);
             expect(host.lastSelectionChange?.selection).toEqual([host.item]);
-        }));
+        });
 
         it('Ctrl+click adds to existing selection', () => {
             const { host, fire } = setup();
@@ -169,13 +173,14 @@ describe('CmsItemInteractionsDirective', () => {
 
     describe('range mode', () => {
         // Delayed for the same reason as the toggle-mode plain click above.
-        it('plain click replaces and sets anchor', fakeAsync(() => {
+        it('plain click replaces and sets anchor', async () => {
+            vi.useFakeTimers();
             const { host, fire } = setup();
             host.mode.set('range');
             fire(mouseEvent('click'));
-            tick(300);
+            await vi.advanceTimersByTimeAsync(300);
             expect(host.lastSelectionChange).toEqual({ selection: [host.item], newAnchor: host.item });
-        }));
+        });
 
         it('Shift+click without anchor falls back to plain click', () => {
             const { host, fire } = setup();
@@ -314,25 +319,27 @@ describe('CmsItemInteractionsDirective', () => {
     });
 
     describe('disambiguation', () => {
-        it('plain click is delayed by dblclickDelay (default 250ms)', fakeAsync(() => {
+        it('plain click is delayed by dblclickDelay (default 250ms)', async () => {
+            vi.useFakeTimers();
             const { host, fire } = setup();
             fire(mouseEvent('click'));
             expect(host.lastSelectionChange).toBeNull();
-            tick(249);
+            await vi.advanceTimersByTimeAsync(249);
             expect(host.lastSelectionChange).toBeNull();
-            tick(1);
+            await vi.advanceTimersByTimeAsync(1);
             expect(host.lastSelectionChange?.selection).toEqual([host.item]);
-        }));
+        });
 
-        it('dblclick within the disambiguation window suppresses pending single-click', fakeAsync(() => {
+        it('dblclick within the disambiguation window suppresses pending single-click', async () => {
+            vi.useFakeTimers();
             const { host, fire } = setup();
             fire(mouseEvent('click'));
-            tick(100);
+            await vi.advanceTimersByTimeAsync(100);
             fire(mouseEvent('dblclick'));
-            tick(500);
+            await vi.advanceTimersByTimeAsync(500);
             expect(host.activatedItem).toBe(host.item);
             expect(host.lastSelectionChange).toBeNull();
-        }));
+        });
 
         it('dblclickDelay=0 disables the delay', () => {
             const { host, fire } = setup();
@@ -351,7 +358,7 @@ describe('CmsItemInteractionsDirective', () => {
         it('contextmenu calls preventDefault on the event', () => {
             const { fire } = setup();
             const evt = mouseEvent('contextmenu');
-            const spy = spyOn(evt, 'preventDefault');
+            const spy = vi.spyOn(evt, 'preventDefault');
             fire(evt);
             expect(spy).toHaveBeenCalled();
         });

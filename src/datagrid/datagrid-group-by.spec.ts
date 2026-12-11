@@ -72,7 +72,7 @@ describe('DataGridComponent — group by a column', () => {
         const headings = Array.from(root.querySelectorAll('[data-test="datagrid-group-row"]'));
         expect(headings.map(h => h.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Ann 2', 'Bob 1', 'Ann 1']);
         expect(root.querySelectorAll('tr[data-row-id]').length).toBe(4);
-        expect(headings.some(h => h.hasAttribute('data-row-id'))).toBeFalse();
+        expect(headings.some(h => h.hasAttribute('data-row-id'))).toBe(false);
     });
 
     it('a heading spans the real columns, and leaves their widths alone at a fixed layout', () => {

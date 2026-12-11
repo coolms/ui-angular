@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { ComponentRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { OverlayModule } from '@angular/cdk/overlay';
@@ -122,7 +123,7 @@ describe('CmsTreePickerComponent', () => {
         ref.instance.valueChange.subscribe((v) => captured.push(v));
 
         const stopEvent = new Event('click');
-        spyOn(stopEvent, 'stopPropagation');
+        vi.spyOn(stopEvent, 'stopPropagation');
         (ref.instance as unknown as { clearSelection(e: Event): void }).clearSelection(stopEvent);
 
         expect(stopEvent.stopPropagation).toHaveBeenCalled();

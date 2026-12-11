@@ -1,6 +1,7 @@
+import { vi } from 'vitest';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
-import { TestBed, tick, fakeAsync } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 
 import { CmsFilterBuilderComponent } from './cms-filter-builder.component';
 import type { EntityFieldsResponse } from './cms-filter-builder.types';
@@ -115,7 +116,8 @@ describe('CmsFilterBuilderComponent', () => {
         expect(values).toEqual(['isActive', 'name']);
     });
 
-    it('composes RQL for typical rows', fakeAsync(() => {
+    it('composes RQL for typical rows', async () => {
+        vi.useFakeTimers();
         const f = TestBed.createComponent(HostComponent);
         f.detectChanges();
         http.expectOne('/api/v1/entity/user/filters').flush(RESPONSE);
@@ -124,12 +126,13 @@ describe('CmsFilterBuilderComponent', () => {
         const addBtn = f.nativeElement.querySelector('.cms-filter-builder__add') as HTMLButtonElement;
         addBtn.click();
         f.detectChanges();
-        tick(300);
+        await vi.advanceTimersByTimeAsync(300);
         // First filterable is isActive (bool, default value true).
         expect(f.componentInstance.lastRql).toBe('filter[]=isActive%20eq%20true');
-    }));
+    });
 
-    it('omits the value side for valueless operators', fakeAsync(() => {
+    it('omits the value side for valueless operators', async () => {
+        vi.useFakeTimers();
         const f = TestBed.createComponent(HostComponent);
         f.detectChanges();
         http.expectOne('/api/v1/entity/user/filters').flush(RESPONSE);
@@ -149,9 +152,9 @@ describe('CmsFilterBuilderComponent', () => {
         opSel.value = 'nn';
         opSel.dispatchEvent(new Event('change'));
         f.detectChanges();
-        tick(300);
+        await vi.advanceTimersByTimeAsync(300);
         expect(f.componentInstance.lastRql).toBe('filter[]=name%20nn');
-    }));
+    });
 
     /**
      * The regression. Two criteria used to join with a literal
@@ -164,7 +167,8 @@ describe('CmsFilterBuilderComponent', () => {
      * The single-criterion cases above passed throughout -- nothing pinned
      * what happens with two, which is exactly how this shipped.
      */
-    it('emits one filter[] param per criterion, never an infix conjunction', fakeAsync(() => {
+    it('emits one filter[] param per criterion, never an infix conjunction', async () => {
+        vi.useFakeTimers();
         const f = TestBed.createComponent(HostComponent);
         f.detectChanges();
         http.expectOne('/api/v1/entity/user/filters').flush(RESPONSE);
@@ -191,43 +195,45 @@ describe('CmsFilterBuilderComponent', () => {
         values[1].value = 'admin';
         values[1].dispatchEvent(new Event('input'));
         f.detectChanges();
-        tick(300);
+        await vi.advanceTimersByTimeAsync(300);
 
         const rql = f.componentInstance.lastRql;
         expect(rql).not.toContain(' and ');
         expect(rql.split('&').length).toBe(2);
         expect(rql).toBe('filter[]=isActive%20eq%20true&filter[]=name%20cn%20admin');
-    }));
+    });
 
-    it('emits empty RQL when all rows are removed', fakeAsync(() => {
+    it('emits empty RQL when all rows are removed', async () => {
+        vi.useFakeTimers();
         const f = TestBed.createComponent(HostComponent);
         f.detectChanges();
         http.expectOne('/api/v1/entity/user/filters').flush(RESPONSE);
         f.detectChanges();
         (f.nativeElement.querySelector('.cms-filter-builder__add') as HTMLButtonElement).click();
         f.detectChanges();
-        tick(300);
+        await vi.advanceTimersByTimeAsync(300);
         (f.nativeElement.querySelector('.cms-filter-builder__remove') as HTMLButtonElement).click();
         f.detectChanges();
-        tick(300);
+        await vi.advanceTimersByTimeAsync(300);
         expect(f.componentInstance.lastRql).toBe('');
-    }));
+    });
 
-    it('refetches and resets rows when the alias changes', fakeAsync(() => {
+    it('refetches and resets rows when the alias changes', async () => {
+        vi.useFakeTimers();
         const f = TestBed.createComponent(HostComponent);
         f.detectChanges();
         http.expectOne('/api/v1/entity/user/filters').flush(RESPONSE);
         f.detectChanges();
         (f.nativeElement.querySelector('.cms-filter-builder__add') as HTMLButtonElement).click();
         f.detectChanges();
-        tick(300);
+        await vi.advanceTimersByTimeAsync(300);
         expect(f.componentInstance.lastRql).toBe('filter[]=isActive%20eq%20true');
 
         f.componentInstance.alias.set('navi_node');
         f.detectChanges();
         http.expectOne('/api/v1/entity/navi_node/filters').flush({ ...RESPONSE, alias: 'navi_node' });
         f.detectChanges();
-        tick(300);
+        await vi.advanceTimersByTimeAsync(300);
         expect(f.componentInstance.lastRql).toBe('');
-    }));
+    });
 });

@@ -48,8 +48,8 @@ describe('Floating elements follow their field when a box scrolls under them', (
         await new Promise((r) => setTimeout(r, 120));
         f.detectChanges();
 
-        expect(trigger.getBoundingClientRect().top).withContext('the pane scrolled the trigger up').toBeLessThan(40);
-        expect(gap()).withContext('the dropdown moved with its trigger').toBe(before);
+        expect(trigger.getBoundingClientRect().top, 'the pane scrolled the trigger up').toBeLessThan(40);
+        expect(gap(), 'the dropdown moved with its trigger').toBe(before);
         host.remove();
     });
 });

@@ -52,25 +52,25 @@ describe('Range pickers: where the panel floats', () => {
             await f.whenStable();
             f.detectChanges();
             const drawn = document.querySelector<HTMLElement>(`.cdk-overlay-container ${panel}`);
-            expect(drawn).withContext('the panel is drawn in the overlay layer').not.toBeNull();
-            expect(host.querySelector('.clip')!.contains(drawn)).withContext('not inside the clipping box').toBeFalse();
+            expect(drawn, 'the panel is drawn in the overlay layer').not.toBeNull();
+            expect(host.querySelector('.clip')!.contains(drawn), 'not inside the clipping box').toBe(false);
             const r = drawn!.getBoundingClientRect();
             const t = trigger.getBoundingClientRect();
             // Above the trigger when the panel fits there; a window too short for it either way (the test runner's
             // can be) gets it pushed whole into the window instead.
             if (r.height + 4 <= t.top) {
-                expect(r.bottom).withContext('above the trigger: there is no room below it').toBeLessThanOrEqual(t.top + 1);
+                expect(r.bottom, 'above the trigger: there is no room below it').toBeLessThanOrEqual(t.top + 1);
             }
             // Whole in the window, buttons included: a panel taller than the room is capped and scrolls inside.
-            expect(r.top).withContext('whole in the window').toBeGreaterThanOrEqual(0);
-            expect(r.bottom).withContext('whole in the window').toBeLessThanOrEqual(window.innerHeight);
+            expect(r.top, 'whole in the window').toBeGreaterThanOrEqual(0);
+            expect(r.bottom, 'whole in the window').toBeLessThanOrEqual(window.innerHeight);
 
             document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
             f.detectChanges();
-            expect(document.querySelector(`.cdk-overlay-container ${panel}`)).withContext('Esc closed it').toBeNull();
+            expect(document.querySelector(`.cdk-overlay-container ${panel}`), 'Esc closed it').toBeNull();
             trigger.click();
             f.detectChanges();
-            expect(document.querySelector(`.cdk-overlay-container ${panel}`)).withContext('the trigger opens it again').not.toBeNull();
+            expect(document.querySelector(`.cdk-overlay-container ${panel}`), 'the trigger opens it again').not.toBeNull();
             host.remove();
         });
     }

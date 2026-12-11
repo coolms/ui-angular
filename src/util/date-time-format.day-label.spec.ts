@@ -135,33 +135,33 @@ describe('UserCalendarPreferencesService.dateFormatChosen(): a date format in fo
 
     it('is true when the region section carries the person\'s own date format', () => {
         const service = prefs(() => of([{ section: 'region', keys: [{ key: 'dateFormat', value: 'dd/MM/yyyy', own: 'dd/MM/yyyy', locked: false }] }]));
-        expect(service.dateFormatChosen()).toBeTrue();
+        expect(service.dateFormatChosen()).toBe(true);
     });
 
     it('is true when the format in force is the installation\'s, its untouched default included (own is null)', () => {
         const service = prefs(() => of([{ section: 'region', keys: [{ key: 'dateFormat', value: 'yyyy-MM-dd', own: null, locked: false, default: 'yyyy-MM-dd' }] }]));
-        expect(service.dateFormatChosen()).toBeTrue();
+        expect(service.dateFormatChosen()).toBe(true);
     });
 
     it('is false when the region names no date format: the interface language\'s form', () => {
         const none = prefs(() => of([{ section: 'region', keys: [] }]));
-        expect(none.dateFormatChosen()).toBeFalse();
+        expect(none.dateFormatChosen()).toBe(false);
         TestBed.resetTestingModule();
         const empty = prefs(() => of([{ section: 'region', keys: [{ key: 'dateFormat', value: '', own: null, locked: false }] }]));
-        expect(empty.dateFormatChosen()).toBeFalse();
+        expect(empty.dateFormatChosen()).toBe(false);
     });
 
     it('is true when the installation locks the date format, whatever the person had set', () => {
         const locked = prefs(() => of([{ section: 'region', keys: [{ key: 'dateFormat', value: 'dd/MM/yyyy', own: null, locked: true }] }]));
-        expect(locked.dateFormatChosen()).toBeTrue();
+        expect(locked.dateFormatChosen()).toBe(true);
         TestBed.resetTestingModule();
         const over = prefs(() => of([{ section: 'region', keys: [{ key: 'dateFormat', value: 'dd/MM/yyyy', own: 'yyyy-MM-dd', locked: true }] }]));
-        expect(over.dateFormatChosen()).toBeTrue();
+        expect(over.dateFormatChosen()).toBe(true);
     });
 
     it('is false when the declared settings cannot be read', () => {
         const service = prefs(() => throwError(() => new Error('offline')));
-        expect(service.dateFormatChosen()).toBeFalse();
+        expect(service.dateFormatChosen()).toBe(false);
     });
 
     it('an answer that arrives after a reset (a sign-out) is the previous person\'s, and is dropped', () => {
@@ -169,6 +169,6 @@ describe('UserCalendarPreferencesService.dateFormatChosen(): a date format in fo
         const service = prefs(() => late);
         service.reset();
         late.next([{ section: 'region', keys: [{ key: 'dateFormat', value: 'dd/MM/yyyy', own: 'dd/MM/yyyy', locked: false }] }]);
-        expect(service.dateFormatChosen()).toBeFalse();
+        expect(service.dateFormatChosen()).toBe(false);
     });
 });

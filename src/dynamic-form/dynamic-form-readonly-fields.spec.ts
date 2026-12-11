@@ -61,15 +61,15 @@ describe('DynamicFormComponent readonlyFields', () => {
     it('disables only the named controls', () => {
         const form = mount([field('ttl'), field('enabled')], ['ttl']);
 
-        expect(form.getControl('ttl')!.disabled).toBeTrue();
-        expect(form.getControl('enabled')!.disabled).toBeFalse();
+        expect(form.getControl('ttl')!.disabled).toBe(true);
+        expect(form.getControl('enabled')!.disabled).toBe(false);
     });
 
     it('leaves every control editable when none are named', () => {
         const form = mount([field('ttl'), field('enabled')], []);
 
-        expect(form.getControl('ttl')!.disabled).toBeFalse();
-        expect(form.getControl('enabled')!.disabled).toBeFalse();
+        expect(form.getControl('ttl')!.disabled).toBe(false);
+        expect(form.getControl('enabled')!.disabled).toBe(false);
     });
 
     it('adds to the definition rather than replacing it', () => {
@@ -77,14 +77,14 @@ describe('DynamicFormComponent readonlyFields', () => {
         // though the host named a different one.
         const form = mount([field('id', { readonly: true }), field('ttl')], ['ttl']);
 
-        expect(form.getControl('id')!.disabled).toBeTrue();
-        expect(form.getControl('ttl')!.disabled).toBeTrue();
+        expect(form.getControl('id')!.disabled).toBe(true);
+        expect(form.getControl('ttl')!.disabled).toBe(true);
     });
 
     it('ignores a name no field carries', () => {
         const form = mount([field('ttl')], ['not_a_field']);
 
-        expect(form.getControl('ttl')!.disabled).toBeFalse();
+        expect(form.getControl('ttl')!.disabled).toBe(false);
         expect(form.getControl('not_a_field')).toBeNull();
     });
 
@@ -211,7 +211,7 @@ describe('DynamicFormComponent: a server error on a field', () => {
         const control = fixture.componentInstance.getControl('currentPassword')!;
         control.setValue('typed');
         fixture.detectChanges();
-        expect((fixture.nativeElement as HTMLElement).querySelector('.invalid-feedback')).withContext('valid: nothing said').toBeNull();
+        expect((fixture.nativeElement as HTMLElement).querySelector('.invalid-feedback'), 'valid: nothing said').toBeNull();
 
         control.setErrors({ server: 'The current password is not right.' });
         control.markAsTouched();
@@ -219,6 +219,6 @@ describe('DynamicFormComponent: a server error on a field', () => {
 
         const said = (fixture.nativeElement as HTMLElement).querySelector('.invalid-feedback');
         expect(said?.textContent?.trim()).toBe('The current password is not right.');
-        expect((fixture.nativeElement as HTMLElement).querySelector('#currentPassword')?.classList.contains('is-invalid')).toBeTrue();
+        expect((fixture.nativeElement as HTMLElement).querySelector('#currentPassword')?.classList.contains('is-invalid')).toBe(true);
     });
 });

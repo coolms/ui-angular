@@ -83,8 +83,8 @@ describe('DataGridComponent — keyboard vs. overlays', () => {
     it('fires the delete row action for a keystroke on the page itself', () => {
         const { fired, defaultPrevented } = pressDeleteFrom(document.body);
 
-        expect(fired).toBeTrue();
-        expect(defaultPrevented).toBeTrue();
+        expect(fired).toBe(true);
+        expect(defaultPrevented).toBe(true);
     });
 
     it('ignores Delete dispatched from inside a CDK overlay (the designer canvas)', () => {
@@ -98,10 +98,10 @@ describe('DataGridComponent — keyboard vs. overlays', () => {
 
         const { fired, defaultPrevented } = pressDeleteFrom(canvas as unknown as HTMLElement);
 
-        expect(fired).toBeFalse();
+        expect(fired).toBe(false);
         // Must not swallow the key either -- the designer's own Delete
         // binding needs it to reach the canvas controller.
-        expect(defaultPrevented).toBeFalse();
+        expect(defaultPrevented).toBe(false);
     });
 
     it('ignores Delete while a modal backdrop is up, wherever it originated', () => {
@@ -112,7 +112,7 @@ describe('DataGridComponent — keyboard vs. overlays', () => {
         backdrop.className = 'cdk-overlay-backdrop cdk-overlay-backdrop-showing';
         document.body.appendChild(backdrop);
 
-        expect(pressDeleteFrom(document.body).fired).toBeFalse();
+        expect(pressDeleteFrom(document.body).fired).toBe(false);
     });
 
     it('still moves the focused row with ArrowDown when no overlay is open', () => {

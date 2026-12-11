@@ -70,7 +70,8 @@ describe('DataGridComponent — range-filter bridges (Ship C)', () => {
         // column, e.g. `createdAt`). Lower bound stays bare = midnight,
         // which is already the correct inclusive lower bound.
         const entries = activeFor('birthdate');
-        expect(entries).toEqual(jasmine.arrayWithExactContents([
+        expect(entries).toHaveLength(2);
+        expect(entries).toEqual(expect.arrayContaining([
             { column: 'birthdate', op: 'ge', value: '2026-01-01' },
             { column: 'birthdate', op: 'le', value: '2026-12-31T23:59:59.999' },
         ]));
@@ -114,7 +115,8 @@ describe('DataGridComponent — range-filter bridges (Ship C)', () => {
         });
 
         const entries = activeFor('createdAt');
-        expect(entries).toEqual(jasmine.arrayWithExactContents([
+        expect(entries).toHaveLength(2);
+        expect(entries).toEqual(expect.arrayContaining([
             { column: 'createdAt', op: 'ge', value: '2026-05-30T08:00:00+02:00' },
             { column: 'createdAt', op: 'le', value: '2026-05-30T18:00:00+02:00' },
         ]));
@@ -140,7 +142,8 @@ describe('DataGridComponent — range-filter bridges (Ship C)', () => {
             end:   '17:00',
         });
 
-        expect(activeFor('shiftStart')).toEqual(jasmine.arrayWithExactContents([
+        expect(activeFor('shiftStart')).toHaveLength(2);
+        expect(activeFor('shiftStart')).toEqual(expect.arrayContaining([
             { column: 'shiftStart', op: 'ge', value: '09:00' },
             { column: 'shiftStart', op: 'le', value: '17:00' },
         ]));

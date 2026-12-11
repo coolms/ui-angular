@@ -129,7 +129,7 @@ describe('CmsFilterMenuComponent', () => {
         expect(button()!.textContent!.trim()).toBe('All');
         f.componentInstance.fallback.set('nothing');
         f.detectChanges();
-        expect(button()!.querySelector('.bi-funnel')).withContext('a default that names none is the first').not.toBeNull();
+        expect(button()!.querySelector('.bi-funnel'), 'a default that names none is the first').not.toBeNull();
     });
 
     it('as an icon of a bar it stays the icon, with the accent on a choice other than the default', () => {
@@ -159,7 +159,7 @@ describe('CmsFilterMenuComponent', () => {
     it('a choice\'s name is whole up to the button\'s 176px, then cut with an ellipsis, whole in its name and title', () => {
         set('attachments');
         const label = (): HTMLElement => el().querySelector<HTMLElement>('.cms-filter-menu__label')!;
-        expect(label().scrollWidth).withContext('a short one is whole').toBeLessThanOrEqual(label().clientWidth + 1);
+        expect(label().scrollWidth, 'a short one is whole').toBeLessThanOrEqual(label().clientWidth + 1);
         expect(button()!.getBoundingClientRect().width).toBeLessThan(176);
 
         const long = 'Messages waiting for an answer from the supplier';
@@ -168,12 +168,12 @@ describe('CmsFilterMenuComponent', () => {
         const b = button()!;
         expect(b.getBoundingClientRect().width).toBe(176);
         expect(getComputedStyle(label()).textOverflow).toBe('ellipsis');
-        expect(label().scrollWidth).withContext('cut').toBeGreaterThan(label().clientWidth);
+        expect(label().scrollWidth, 'cut').toBeGreaterThan(label().clientWidth);
         expect(label().textContent!.trim()).toBe(long);
         expect(b.getAttribute('aria-label')).toBe('Show: ' + long);
         expect(b.getAttribute('title')).toBe('Show: ' + long);
         const caret = b.querySelector('.cms-filter-menu__caret')!.getBoundingClientRect();
-        expect(caret.width).withContext('the chevron stays').toBeGreaterThan(0);
+        expect(caret.width, 'the chevron stays').toBeGreaterThan(0);
         expect(caret.right).toBeLessThanOrEqual(b.getBoundingClientRect().right);
     });
 
@@ -239,7 +239,7 @@ describe('CmsFilterMenuComponent', () => {
         await key(button()!, 'ArrowDown');
         const placed = (): number => TestBed.inject(ContextMenuService).menu()!.y;
         await until(() => placed() < button()!.getBoundingClientRect().bottom);
-        expect(placed()).withContext('moved up into the window').toBeLessThan(button()!.getBoundingClientRect().bottom);
+        expect(placed(), 'moved up into the window').toBeLessThan(button()!.getBoundingClientRect().bottom);
         expect(document.activeElement).toBe(item('Unread'));
         // Pressed at once after the menu is moved, and left to settle.
         await key(item('Unread'), 'ArrowDown');
@@ -299,7 +299,7 @@ describe('CmsFilterMenuComponent', () => {
         expect(menuItems().map(i => i.getAttribute('role'))).toEqual(['menuitem', 'menuitem']);
         expect(menuItems().map(i => i.hasAttribute('aria-checked'))).toEqual([false, false]);
         expect(el().querySelector('.ctx-check')).toBeNull();
-        expect(el().querySelector('.ctx-menu')!.hasAttribute('aria-label')).toBeFalse();
+        expect(el().querySelector('.ctx-menu')!.hasAttribute('aria-label')).toBe(false);
         expect(document.activeElement).toBe(item('One'));
     });
 });

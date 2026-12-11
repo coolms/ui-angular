@@ -61,8 +61,8 @@ describe('DataGridComponent -- a list the caller may not read, as the page shows
         const page = shown(fixture);
         expect(page.text).toContain('Not available to you');
         expect(page.text).not.toContain('could not be loaded');
-        expect(page.retry).withContext('a Retry that can only be refused again').toBe(false);
-        expect(page.banner).withContext('an error banner').toBe(false);
+        expect(page.retry, 'a Retry that can only be refused again').toBe(false);
+        expect(page.banner, 'an error banner').toBe(false);
     });
 
     it('says "Not available to you" when the list\'s rows are refused -- not "could not be loaded", no Retry', () => {
@@ -82,7 +82,7 @@ describe('DataGridComponent -- a list the caller may not read, as the page shows
         const page = shown(fixture);
         expect(page.text).toContain('Not available to you');
         expect(page.text).not.toContain('could not be loaded');
-        expect(page.retry).withContext('a Retry that can only be refused again').toBe(false);
-        expect(page.banner).withContext('an error banner').toBe(false);
+        expect(page.retry, 'a Retry that can only be refused again').toBe(false);
+        expect(page.banner, 'an error banner').toBe(false);
     });
 });

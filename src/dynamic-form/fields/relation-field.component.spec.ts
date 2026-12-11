@@ -122,7 +122,7 @@ describe('RelationFieldComponent — select cardinality semantics', () => {
         fixture.detectChanges();
 
         select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
-        expect(select).withContext('the default widget renders a native <select>').not.toBeNull();
+        expect(select, 'the default widget renders a native <select>').not.toBeNull();
     }
 
     /**
@@ -134,7 +134,7 @@ describe('RelationFieldComponent — select cardinality semantics', () => {
      */
     function pick(value: string): void {
         select.value = value;
-        expect(select.value).withContext(`the <select> offers an option for "${value}"`).toBe(value);
+        expect(select.value, `the <select> offers an option for "${value}"`).toBe(value);
         select.dispatchEvent(new Event('change'));
     }
 
@@ -161,13 +161,13 @@ describe('RelationFieldComponent — select cardinality semantics', () => {
     it('writes the picked value into the FormControl and dirties it', () => {
         mount('one');
         expect(control.value).toBeNull();
-        expect(control.dirty).withContext('untouched on mount').toBeFalse();
+        expect(control.dirty, 'untouched on mount').toBe(false);
 
         pick(ALPHA);
 
         expect(control.value).toBe(ALPHA);
         // The dirty flag is what enables Save on every form that hosts this field.
-        expect(control.dirty).toBeTrue();
+        expect(control.dirty).toBe(true);
     });
 
     it('does NOT reset the select after a pick — the original bug', () => {
@@ -180,7 +180,7 @@ describe('RelationFieldComponent — select cardinality semantics', () => {
         // just stored, so a handler that cleared `select.value` here would be
         // papered over by the very next `detectChanges()` and this guard --
         // the whole reason the file exists -- would go blind.
-        expect(select.value).withContext('immediately after the handler ran').toBe(ALPHA);
+        expect(select.value, 'immediately after the handler ran').toBe(ALPHA);
         expect(displayedLabel()).toBe('Alpha');
 
         // ...and it survives the pass, i.e. the binding agrees with the handler
@@ -208,7 +208,7 @@ describe('RelationFieldComponent — select cardinality semantics', () => {
         // Writing '' would blank a stored relation and make a `required`
         // validator fail on a field the operator never meant to clear.
         expect(control.value).toBe(ALPHA);
-        expect(control.dirty).toBeFalse();
+        expect(control.dirty).toBe(false);
     });
 
     it('renders the stored value as the selected option on an edit-mode load', () => {
@@ -219,7 +219,7 @@ describe('RelationFieldComponent — select cardinality semantics', () => {
 
         expect(select.value).toBe(BETA);
         expect(displayedLabel()).toBe('Beta');
-        expect(select.selectedIndex).withContext('placeholder, Alpha, Beta').toBe(2);
+        expect(select.selectedIndex, 'placeholder, Alpha, Beta').toBe(2);
     });
 
     it('renders the stored value when api options arrive after the first pass', () => {
@@ -257,7 +257,7 @@ describe('RelationFieldComponent — select cardinality semantics', () => {
 
     it('follows a programmatic patchValue', () => {
         mount('one');
-        expect(select.value).withContext('empty control shows the placeholder').toBe('');
+        expect(select.value, 'empty control shows the placeholder').toBe('');
 
         control.setValue(GAMMA);
         fixture.detectChanges();
@@ -281,7 +281,7 @@ describe('RelationFieldComponent — select cardinality semantics', () => {
         // conditional rather than deleted: here the picked value moves into a
         // tag, so a select still displaying it could not be used to add a
         // second value.
-        expect(select.value).withContext('immediately after the handler ran').toBe('');
+        expect(select.value, 'immediately after the handler ran').toBe('');
 
         fixture.detectChanges();
         expect(select.value).toBe('');
@@ -294,7 +294,7 @@ describe('RelationFieldComponent — select cardinality semantics', () => {
         pick(BETA);
 
         expect(control.value).toEqual([ALPHA, BETA]);
-        expect(control.dirty).toBeTrue();
+        expect(control.dirty).toBe(true);
 
         fixture.detectChanges();
         const tags = Array.from(
@@ -313,7 +313,7 @@ describe('RelationFieldComponent — select cardinality semantics', () => {
         pick(ALPHA);
 
         expect(control.value).toEqual([ALPHA]);
-        expect(control.dirty).withContext('a no-op pick is not an edit').toBeFalse();
+        expect(control.dirty, 'a no-op pick is not an edit').toBe(false);
     });
 });
 
@@ -405,8 +405,8 @@ describe('RelationFieldComponent -- the media picker resolves through the regist
         it('renders whatever is registered for the kind, not a component it imported', () => {
             mountMedia();
 
-            expect(mediaFixture.nativeElement.querySelector('.stub-media'))
-                .withContext('the registered widget painted')
+            expect(mediaFixture.nativeElement.querySelector('.stub-media'), 'the registered widget painted')
+                
                 .not.toBeNull();
         });
 
@@ -428,13 +428,13 @@ describe('RelationFieldComponent -- the media picker resolves through the regist
 
         it('stores what the widget calls back with, and marks the control edited', () => {
             mountMedia();
-            expect(mediaControl.dirty).toBeFalse();
+            expect(mediaControl.dirty).toBe(false);
 
             StubMediaWidget.last!.valueChange()('{"kind":"asset","value":"uuid-9"}');
 
             expect(mediaControl.value).toBe('{"kind":"asset","value":"uuid-9"}');
-            expect(mediaControl.dirty).withContext('a pick is an edit').toBeTrue();
-            expect(mediaControl.touched).toBeTrue();
+            expect(mediaControl.dirty, 'a pick is an edit').toBe(true);
+            expect(mediaControl.touched).toBe(true);
         });
     });
 

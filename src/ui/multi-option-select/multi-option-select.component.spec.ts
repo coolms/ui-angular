@@ -41,14 +41,14 @@ describe('MultiOptionSelectComponent: where its dropdown floats', () => {
         await f.whenStable();
         f.detectChanges();
         const drop = document.querySelector<HTMLElement>('.mos-dropdown');
-        expect(drop).withContext('the dropdown is drawn').not.toBeNull();
-        expect(host.querySelector('.clip')!.contains(drop)).withContext('not inside the clipping box').toBeFalse();
-        expect(drop!.closest('.cdk-overlay-container')).withContext('in the overlay layer').not.toBeNull();
+        expect(drop, 'the dropdown is drawn').not.toBeNull();
+        expect(host.querySelector('.clip')!.contains(drop), 'not inside the clipping box').toBe(false);
+        expect(drop!.closest('.cdk-overlay-container'), 'in the overlay layer').not.toBeNull();
         const r = drop!.getBoundingClientRect();
         const t = trigger.getBoundingClientRect();
-        expect(r.bottom).withContext('above the trigger: there is no room below it').toBeLessThanOrEqual(t.top + 1);
-        expect(r.top).withContext('whole in the window').toBeGreaterThanOrEqual(0);
-        expect(Math.round(r.width)).withContext('as wide as the trigger').toBe(Math.max(Math.round(t.width), 260));
+        expect(r.bottom, 'above the trigger: there is no room below it').toBeLessThanOrEqual(t.top + 1);
+        expect(r.top, 'whole in the window').toBeGreaterThanOrEqual(0);
+        expect(Math.round(r.width), 'as wide as the trigger').toBe(Math.max(Math.round(t.width), 260));
         host.remove();
     });
 
@@ -60,13 +60,13 @@ describe('MultiOptionSelectComponent: where its dropdown floats', () => {
         const trigger = host.querySelector<HTMLElement>('.mos-trigger')!;
         trigger.click();
         f.detectChanges();
-        expect(document.querySelector('.mos-dropdown')).withContext('open').not.toBeNull();
+        expect(document.querySelector('.mos-dropdown'), 'open').not.toBeNull();
         document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
         f.detectChanges();
-        expect(document.querySelector('.mos-dropdown')).withContext('Esc closed it').toBeNull();
+        expect(document.querySelector('.mos-dropdown'), 'Esc closed it').toBeNull();
         trigger.click();
         f.detectChanges();
-        expect(document.querySelector('.mos-dropdown')).withContext('the trigger opens it again').not.toBeNull();
+        expect(document.querySelector('.mos-dropdown'), 'the trigger opens it again').not.toBeNull();
         host.remove();
     });
 });

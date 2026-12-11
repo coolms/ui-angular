@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
 
@@ -30,7 +31,7 @@ describe('InputDialogComponent', () => {
     };
 
     function build(overrides: Partial<InputDialogContentData> = {}) {
-        const close = jasmine.createSpy('close');
+        const close = vi.fn();
 
         TestBed.configureTestingModule({
             imports: [InputDialogComponent],

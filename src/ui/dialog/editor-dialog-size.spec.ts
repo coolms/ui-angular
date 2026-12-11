@@ -27,31 +27,31 @@ describe('EditorDialogSize', () => {
     it('the first time, an editor opens in the large dialog, not maximized', () => {
         const size = sizeWith(prefsOf());
         for (const kind of ['workflow-designer', 'decision-table', 'requirements-diagram', 'documents', 'image-editor'] as const) {
-            expect(size.maximized(kind)).withContext(kind).toBeFalse();
+            expect(size.maximized(kind), kind).toBe(false);
         }
     });
 
     it('opens as the person last left it, each kind on its own', () => {
         const size = sizeWith(prefsOf({ [EDITOR_DIALOGS_STATE]: { 'workflow-designer': true } }));
-        expect(size.maximized('workflow-designer')).toBeTrue();
-        expect(size.maximized('decision-table')).toBeFalse();
+        expect(size.maximized('workflow-designer')).toBe(true);
+        expect(size.maximized('decision-table')).toBe(false);
     });
 
     it('a choice is kept in the person\'s remembered UI state, beside the panels\' widths, and holds at once', () => {
         const prefs = prefsOf();
         const size = sizeWith(prefs);
         size.set('documents', true);
-        expect(size.maximized('documents')).toBeTrue();
+        expect(size.maximized('documents')).toBe(true);
         expect(prefs.writes).toEqual([[EDITOR_DIALOGS_STATE, { documents: true }]]);
         size.set('documents', false);
-        expect(size.maximized('documents')).toBeFalse();
+        expect(size.maximized('documents')).toBe(false);
         expect(prefs.pages[EDITOR_DIALOGS_STATE]).toEqual({ documents: false });
-        expect(size.maximized('image-editor' as EditorDialogKind)).withContext('another kind untouched').toBeFalse();
+        expect(size.maximized('image-editor' as EditorDialogKind), 'another kind untouched').toBe(false);
     });
 
     it('a value that is not true reads as the large dialog', () => {
         const size = sizeWith(prefsOf({ [EDITOR_DIALOGS_STATE]: { 'image-editor': 'yes', documents: 1 } }));
-        expect(size.maximized('image-editor')).toBeFalse();
-        expect(size.maximized('documents')).toBeFalse();
+        expect(size.maximized('image-editor')).toBe(false);
+        expect(size.maximized('documents')).toBe(false);
     });
 });

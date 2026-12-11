@@ -4,7 +4,7 @@ import { copyNameRefusal } from './code-editor.component';
 describe('CodeEditorComponent -- the copy\'s name', () => {
     it('takes a file name', () => {
         expect(copyNameRefusal('site (copy).css')).toBeNull();
-        expect(copyNameRefusal('.env.local')).withContext('a name that starts with a dot is a file name').toBeNull();
+        expect(copyNameRefusal('.env.local'), 'a name that starts with a dot is a file name').toBeNull();
         expect(copyNameRefusal('...')).toBeNull();
     });
 

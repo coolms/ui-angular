@@ -1,5 +1,6 @@
+import { vi } from 'vitest';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { TestBed, fakeAsync, tick, type ComponentFixture } from '@angular/core/testing';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { NgxsModule } from '@ngxs/store';
 import { AppConfigState, UserPreferencesService } from '@coolms/core-angular';
 import { DataGridComponent } from './datagrid.component';
@@ -141,9 +142,9 @@ describe('DataGridComponent: the columns share the grid\'s width', () => {
             const fits = (): void => {
                 const cell = host.querySelector<HTMLElement>('th.col-chooser-th')!.getBoundingClientRect();
                 const button = host.querySelector<HTMLElement>('coolms-column-chooser button')!.getBoundingClientRect();
-                expect(button.width).withContext('the themed button').toBe(34);
+                expect(button.width, 'the themed button').toBe(34);
                 expect(button.left).toBeGreaterThanOrEqual(cell.left - 0.5);
-                expect(button.right).withContext('the chooser button stays inside its cell').toBeLessThanOrEqual(cell.right + 0.5);
+                expect(button.right, 'the chooser button stays inside its cell').toBeLessThanOrEqual(cell.right + 0.5);
             };
             fits();
             expect(scroller().scrollWidth).toBeLessThanOrEqual(scroller().clientWidth);
@@ -165,8 +166,8 @@ describe('DataGridComponent: the columns share the grid\'s width', () => {
             const table = host.querySelector<HTMLElement>('table')!.getBoundingClientRect().width;
             const inner = scroller().querySelector<HTMLElement>('.datagrid-spacer')!.getBoundingClientRect().width;
             // Both unrounded: scrollWidth and clientWidth are rounded, and equal where the browser draws a scrollbar.
-            expect(table).withContext(width).toBeLessThanOrEqual(inner);
-            expect(table).withContext(width + ': and fills it').toBeGreaterThan(inner - 1);
+            expect(table, width).toBeLessThanOrEqual(inner);
+            expect(table, width + ': and fills it').toBeGreaterThan(inner - 1);
         }
     });
 
@@ -195,17 +196,17 @@ describe('DataGridComponent: the columns share the grid\'s width', () => {
         document.head.appendChild(device);
         await settled();
         const actions = host.querySelector<HTMLElement>('thead tr:first-child th.action-col-hidden')!;
-        expect(actions.getBoundingClientRect().width).withContext('hidden for a mouse').toBe(0);
+        expect(actions.getBoundingClientRect().width, 'hidden for a mouse').toBe(0);
         const before = total();
 
         turnTo('table-cell');
         await settled();
-        expect(actions.getBoundingClientRect().width).withContext('shown for touch').toBeGreaterThan(100);
-        expect(scroller().scrollWidth).withContext('touch: no sideways scroll').toBeLessThanOrEqual(scroller().clientWidth);
+        expect(actions.getBoundingClientRect().width, 'shown for touch').toBeGreaterThan(100);
+        expect(scroller().scrollWidth, 'touch: no sideways scroll').toBeLessThanOrEqual(scroller().clientWidth);
 
         turnTo('none');
         await settled();
-        expect(total()).withContext('back to a mouse: the columns have their room again').toBe(before);
+        expect(total(), 'back to a mouse: the columns have their room again').toBe(before);
         expect(scroller().scrollWidth).toBeLessThanOrEqual(scroller().clientWidth);
         device.remove();
     });
@@ -242,15 +243,16 @@ describe('DataGridComponent: the columns share the grid\'s width', () => {
         expect(Math.abs(total() - before.total)).toBeLessThanOrEqual(1);
     });
 
-    it('keeps the proportions through a reload from what was sent to the server, not from this browser', fakeAsync(() => {
+    it('keeps the proportions through a reload from what was sent to the server, not from this browser', async () => {
+        vi.useFakeTimers();
         const prefs = TestBed.inject(UserPreferencesService);
         let sentToServer: Record<string, unknown> = {};
-        spyOn(prefs as unknown as { syncToServer: (e: Record<string, unknown>) => void }, 'syncToServer')
-            .and.callFake((entries: Record<string, unknown>) => { sentToServer = { ...sentToServer, ...entries }; });
+        vi.spyOn(prefs as unknown as { syncToServer: (e: Record<string, unknown>) => void }, 'syncToServer')
+            .mockImplementation((entries: Record<string, unknown>) => { sentToServer = { ...sentToServer, ...entries }; });
 
         drag('name', 120);
         const share = width('name') / total();
-        tick(5000);
+        await vi.advanceTimersByTimeAsync(5000);
         host.remove();
 
         // The browser forgets; the account's preferences come back as the server stores them (as sent).
@@ -258,9 +260,9 @@ describe('DataGridComponent: the columns share the grid\'s width', () => {
         expect(Object.keys(sentToServer)).toContain('datagrid:identity:groups');
         prefs.loadFromServer(sentToServer);
         draw();
-        tick(100);
+        await vi.advanceTimersByTimeAsync(100);
         fixture.detectChanges();
 
         expect(Math.abs(width('name') / total() - share)).toBeLessThan(0.01);
-    }));
+    });
 });

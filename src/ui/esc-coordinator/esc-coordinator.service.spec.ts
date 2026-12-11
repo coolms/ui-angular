@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { EscCoordinatorService } from './esc-coordinator.service';
 
@@ -24,7 +25,7 @@ describe('EscCoordinatorService', () => {
     });
 
     it('a single registered handler is called on ESC', () => {
-        const handler = jasmine.createSpy('handler').and.returnValue(true);
+        const handler = vi.fn().mockReturnValue(true);
         svc.register(handler);
         pressEscape();
         expect(handler).toHaveBeenCalledTimes(1);
@@ -40,8 +41,8 @@ describe('EscCoordinatorService', () => {
     });
 
     it('handler returning true stops the chain (lower handlers not called)', () => {
-        const lower = jasmine.createSpy('lower');
-        const upper = jasmine.createSpy('upper').and.returnValue(true);
+        const lower = vi.fn();
+        const upper = vi.fn().mockReturnValue(true);
         svc.register(lower);
         svc.register(upper);
         pressEscape();
@@ -50,8 +51,8 @@ describe('EscCoordinatorService', () => {
     });
 
     it('handler returning false continues to the next handler', () => {
-        const lower = jasmine.createSpy('lower').and.returnValue(true);
-        const upper = jasmine.createSpy('upper').and.returnValue(false);
+        const lower = vi.fn().mockReturnValue(true);
+        const upper = vi.fn().mockReturnValue(false);
         svc.register(lower);
         svc.register(upper);
         pressEscape();
@@ -63,7 +64,7 @@ describe('EscCoordinatorService', () => {
         svc.register(() => false);
         svc.register(() => false);
         const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true });
-        const spy = spyOn(event, 'preventDefault');
+        const spy = vi.spyOn(event, 'preventDefault');
         document.dispatchEvent(event);
         expect(spy).not.toHaveBeenCalled();
     });
@@ -71,13 +72,13 @@ describe('EscCoordinatorService', () => {
     it('handler returning true causes preventDefault on the keystroke', () => {
         svc.register(() => true);
         const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true });
-        const spy = spyOn(event, 'preventDefault');
+        const spy = vi.spyOn(event, 'preventDefault');
         document.dispatchEvent(event);
         expect(spy).toHaveBeenCalled();
     });
 
     it('unregister removes the handler from the stack', () => {
-        const handler = jasmine.createSpy('handler').and.returnValue(true);
+        const handler = vi.fn().mockReturnValue(true);
         const unregister = svc.register(handler);
         unregister();
         pressEscape();
@@ -85,7 +86,7 @@ describe('EscCoordinatorService', () => {
     });
 
     it('unregister called twice is idempotent (second call no-op)', () => {
-        const handler = jasmine.createSpy('handler').and.returnValue(true);
+        const handler = vi.fn().mockReturnValue(true);
         const unregister = svc.register(handler);
         unregister();
         // A second unregister must not throw or remove an unrelated handler.
@@ -93,7 +94,7 @@ describe('EscCoordinatorService', () => {
     });
 
     it('non-ESC keys do not trigger handlers', () => {
-        const handler = jasmine.createSpy('handler').and.returnValue(true);
+        const handler = vi.fn().mockReturnValue(true);
         svc.register(handler);
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', cancelable: true, bubbles: true }));
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, bubbles: true }));

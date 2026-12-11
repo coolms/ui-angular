@@ -117,7 +117,7 @@ describe('ContextMenuService disabled for a reason', () => {
 
     it('draws an item whose disabledWhen holds disabled, kept, saying the server\'s sentence as given', () => {
         const [item] = itemsFor(ARCHIVE, { _archive: 'blocked' });
-        expect(item.disabled).toBeTrue();
+        expect(item.disabled).toBe(true);
         expect(item.refusal).toBe(SENTENCE);
     });
 
@@ -128,7 +128,7 @@ describe('ContextMenuService disabled for a reason', () => {
 
     it('leaves the item as it was while its disabledWhen does not hold', () => {
         const [item] = itemsFor(ARCHIVE, { _archive: 'can' });
-        expect(item.disabled).toBeFalse();
+        expect(item.disabled).toBe(false);
         expect(item.refusal).toBeUndefined();
     });
 
@@ -138,14 +138,14 @@ describe('ContextMenuService disabled for a reason', () => {
 
     it('disabledBy first: read only and Archive blocked says the read-only sentence', () => {
         const [item] = itemsFor(SHARED, { _mailboxReadOnly: true, _archive: 'blocked' });
-        expect(item.disabled).toBeTrue();
+        expect(item.disabled).toBe(true);
         expect(item.refusal).toBe(READ_ONLY);
     });
 
     it('then the triple: not read only, Archive blocked says its own sentence; neither holds, enabled', () => {
         expect(itemsFor(SHARED, { _mailboxReadOnly: false, _archive: 'blocked' })[0].refusal).toBe(SENTENCE);
         const [item] = itemsFor(SHARED, { _mailboxReadOnly: false, _archive: 'can' });
-        expect(item.disabled).toBeFalse();
+        expect(item.disabled).toBe(false);
         expect(item.refusal).toBeUndefined();
     });
 });
@@ -241,13 +241,13 @@ describe('ContextMenuService: a node with children is a submenu', () => {
         expect(items[2].children?.map(c => c.label)).toEqual(['txt', 'docx']);
         // Each entry by its node's path: the kinds share the action new-file.
         expect(items[2].children?.map(c => c.id)).toEqual(['/new/txt', '/new/docx']);
-        expect(items[2].disabled).toBeFalse();
+        expect(items[2].disabled).toBe(false);
     });
 
     it('in a read-only folder the item and its entries stay, disabled with the server\'s reason', () => {
         const [, , item] = itemsFor({ _canWrite: false, _creatable: ['txt'] }, kinds('txt'));
-        expect(item).toEqual(jasmine.objectContaining({ disabled: true, refusal: DENIED }));
-        expect(item.children?.[0]).toEqual(jasmine.objectContaining({ disabled: true, refusal: DENIED }));
+        expect(item).toEqual(expect.objectContaining({ disabled: true, refusal: DENIED }));
+        expect(item.children?.[0]).toEqual(expect.objectContaining({ disabled: true, refusal: DENIED }));
     });
 
     it('with no child shown the item is left out, never an empty submenu', () => {

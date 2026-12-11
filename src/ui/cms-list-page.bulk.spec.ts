@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { UNWORDED_REASON } from '../context-menu/unworded-reason';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -109,12 +110,12 @@ describe('cms-list-page: an action run once per selected row', () => {
         // The read is asked and never answered.
         const policy = http.match('/api/v1/auth/deletion-policy');
         expect(policy.length).toBe(1);
-        expect(asked.length).withContext('nothing opens while the answer is awaited').toBe(0);
+        expect(asked.length, 'nothing opens while the answer is awaited').toBe(0);
         await new Promise((r) => setTimeout(r, 60));
         await settle();
 
         expect(asked[0].message).toBe('Backup, Content, Media.\nThis action cannot be undone.');
-        expect(policy[0].cancelled).withContext('the read given up on is cancelled').toBeTrue();
+        expect(policy[0].cancelled, 'the read given up on is cancelled').toBe(true);
         for (const row of ROWS) { http.expectOne(`/api/v1/auth/groups/${row.id}`).flush(null, { status: 204, statusText: 'No Content' }); await settle(); }
     });
 
@@ -124,7 +125,7 @@ describe('cms-list-page: an action run once per selected row', () => {
         page.onAction('delete');
         await settle();
 
-        expect(asked[0]).toEqual(jasmine.objectContaining({ title: 'Delete 3 groups?', message: 'Backup, Content, Media.\nThis action cannot be undone.', danger: true }));
+        expect(asked[0]).toEqual(expect.objectContaining({ title: 'Delete 3 groups?', message: 'Backup, Content, Media.\nThis action cannot be undone.', danger: true }));
         for (const row of ROWS) {
             const req = http.expectOne(`/api/v1/auth/groups/${row.id}`);
             expect(req.request.method).toBe('DELETE');
@@ -134,7 +135,7 @@ describe('cms-list-page: an action run once per selected row', () => {
         expect(selected).toEqual([]);
         expect(reloads).toBe(1);
         expect(toasts).toEqual(['Delete: 3 groups done']);
-        expect(toPage).withContext('the kit ran it: the page\'s own handler is not called').toBe(0);
+        expect(toPage, 'the kit ran it: the page\'s own handler is not called').toBe(0);
     });
 
     it('one refused (409, declared): the summary gives its declared reason, it stays selected, the rest are done', async () => {
@@ -167,7 +168,7 @@ describe('cms-list-page: an action run once per selected row', () => {
         page.onAction('delete');
         await settle();
 
-        expect(asked.length).withContext('no second confirmation').toBe(1);
+        expect(asked.length, 'no second confirmation').toBe(1);
         for (const id of ['g2', 'g3']) {
             http.expectOne(`/api/v1/auth/groups/${id}`).flush(null, { status: 204, statusText: 'No Content' });
             await settle();
@@ -176,7 +177,7 @@ describe('cms-list-page: an action run once per selected row', () => {
 
         page.onAction('delete');
         await settle();
-        expect(asked.length).withContext('the run over, another may start').toBe(2);
+        expect(asked.length, 'the run over, another may start').toBe(2);
         for (const id of ['g1', 'g2', 'g3']) {
             http.expectOne(`/api/v1/auth/groups/${id}`).flush(null, { status: 204, statusText: 'No Content' });
             await settle();

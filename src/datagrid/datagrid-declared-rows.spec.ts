@@ -62,7 +62,7 @@ describe('DataGridComponent -- a definition that declares its rows', () => {
         const loaded = events.indexOf('configLoaded:rows');
         const firstLoad = events.findIndex(e => e.startsWith('loadMore'));
         expect(loaded).toBe(0);
-        expect(firstLoad).withContext(events.join(' | ')).toBeGreaterThan(loaded);
+        expect(firstLoad, events.join(' | ')).toBeGreaterThan(loaded);
         http.verify();
     });
 
@@ -123,7 +123,7 @@ describe('DataGridComponent -- a definition that declares its rows', () => {
             }
             const host = fixture.nativeElement as HTMLElement;
 
-            expect(asked).withContext('a refused list is not asked again and again').toBeLessThanOrEqual(2);
+            expect(asked, 'a refused list is not asked again and again').toBeLessThanOrEqual(2);
             expect(fixture.componentInstance.accessDenied()).toBe(true);
             expect(host.querySelector('[data-test="datagrid-denied"]')?.textContent).toContain('Not available to you');
             expect(host.querySelector('[data-test="datagrid-denied"]')?.getAttribute('role')).toBe('status');

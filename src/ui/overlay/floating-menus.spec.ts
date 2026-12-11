@@ -51,19 +51,19 @@ describe('FloatingMenus: one floating menu open at a time', () => {
 
         host.querySelector<HTMLElement>('.lzs-trigger')!.click();
         await settle();
-        expect(dropdown()).withContext('the select is open').not.toBeNull();
+        expect(dropdown(), 'the select is open').not.toBeNull();
 
         const opener = host.querySelector<HTMLButtonElement>('[data-test="opener"]')!;
         svc.openFrom(opener, [{ id: 'one', label: 'One' }], () => undefined);
         await settle();
-        expect(menu()).withContext('the menu opened').not.toBeNull();
-        expect(dropdown()).withContext('and the select closed').toBeNull();
+        expect(menu(), 'the menu opened').not.toBeNull();
+        expect(dropdown(), 'and the select closed').toBeNull();
 
         host.querySelector<HTMLElement>('.lzs-trigger')!.click();
         await settle();
-        expect(dropdown()).withContext('the select opened again').not.toBeNull();
-        expect(menu()).withContext('and the menu closed').toBeNull();
-        expect(document.activeElement).withContext('the select\'s search keeps the focus, not the menu\'s button').not.toBe(opener);
+        expect(dropdown(), 'the select opened again').not.toBeNull();
+        expect(menu(), 'and the menu closed').toBeNull();
+        expect(document.activeElement, 'the select\'s search keeps the focus, not the menu\'s button').not.toBe(opener);
         host.remove();
     });
 
@@ -75,7 +75,7 @@ describe('FloatingMenus: one floating menu open at a time', () => {
         menus.claim(a);
         menus.release(a);
         menus.claim(b);
-        expect(closed).withContext('a, released, is not closed again').toEqual([]);
+        expect(closed, 'a, released, is not closed again').toEqual([]);
         menus.claim(a);
         expect(closed).toEqual(['b']);
     });

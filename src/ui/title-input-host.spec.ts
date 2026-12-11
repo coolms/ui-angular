@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
@@ -70,10 +71,10 @@ describe('Kit components with a title input', () => {
 
         for (const selector of TITLED) {
             const element = host.querySelector(selector);
-            expect(element).withContext(selector + ' drawn').not.toBeNull();
-            expect(element?.hasAttribute('title')).withContext(selector + ' keeps no title attribute').toBe(false);
+            expect(element, selector + ' drawn').not.toBeNull();
+            expect(element?.hasAttribute('title'), selector + ' keeps no title attribute').toBe(false);
         }
-        expect(host.querySelector('cms-list-page')?.textContent).withContext('the list page still draws its title').toContain('Definitions');
+        expect(host.querySelector('cms-list-page')?.textContent, 'the list page still draws its title').toContain('Definitions');
     });
 
     it('the dynamic record list keeps none either', () => {
@@ -85,13 +86,13 @@ describe('Kit components with a title input', () => {
         class ListHost {}
         // Only the host element is under test: the list's own template and its loading stay out of it.
         TestBed.overrideComponent(DynamicRecordListComponent, { set: { template: '' } });
-        spyOn(DynamicRecordListComponent.prototype, 'ngOnInit');
+        vi.spyOn(DynamicRecordListComponent.prototype, 'ngOnInit');
         TestBed.configureTestingModule({
             imports: [ListHost],
             providers: [
                 ...PROVIDERS,
                 { provide: DynamicRecordService, useValue: {} },
-                { provide: RUNTIME_TYPES_PORT, useValue: {} },
+                { provide: RUNTIME_TYPES_PORT, useValue: { listRuntimeTypes: () => of([]) } },
                 { provide: Dialog, useValue: {} },
             ],
         });

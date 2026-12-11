@@ -28,16 +28,16 @@ describe('DisabledReasonDirective', () => {
 
     it('off: aria-disabled, not disabled, the reason its description; pressed, the host handler does not run', () => {
         const { host, button } = render();
-        expect(button.disabled).toBeFalse();
+        expect(button.disabled).toBe(false);
         expect(button.getAttribute('aria-disabled')).toBe('true');
-        expect(button.hasAttribute('title')).withContext('the drawn tip says why, not the browser tooltip').toBeFalse();
+        expect(button.hasAttribute('title'), 'the drawn tip says why, not the browser tooltip').toBe(false);
         const description = button.querySelector(`#${button.getAttribute('aria-describedby')}`);
         expect(description?.textContent).toBe("Waiting for the page's body to load.");
-        expect(description?.hasAttribute('hidden')).withContext('read through aria-describedby, not shown').toBeTrue();
+        expect(description?.hasAttribute('hidden'), 'read through aria-describedby, not shown').toBe(true);
 
         button.click();
         expect(host.pressed).toBe(0);
-        expect(tipText()).withContext('a press shows why').toBe("Waiting for the page's body to load.");
+        expect(tipText(), 'a press shows why').toBe("Waiting for the page's body to load.");
     });
 
     it('off: the reason is drawn on hover and on keyboard focus; leaving or Escape hides it', () => {
@@ -51,7 +51,7 @@ describe('DisabledReasonDirective', () => {
         expect(tipText()).toBeNull();
 
         button.focus({ focusVisible: true } as FocusOptions);
-        expect(tipText()).withContext('reached by keyboard').toBe("Waiting for the page's body to load.");
+        expect(tipText(), 'reached by keyboard').toBe("Waiting for the page's body to load.");
         button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
         expect(tipText()).toBeNull();
         button.remove();
@@ -80,8 +80,8 @@ describe('DisabledReasonDirective', () => {
         const { host, button, detect } = render();
         host.reason.set(null);
         detect();
-        expect(button.hasAttribute('aria-disabled')).toBeFalse();
-        expect(button.hasAttribute('aria-describedby')).toBeFalse();
+        expect(button.hasAttribute('aria-disabled')).toBe(false);
+        expect(button.hasAttribute('aria-describedby')).toBe(false);
         expect(button.title).toBe('Publish the page');
 
         button.click();

@@ -1,3 +1,5 @@
+import type { Mock } from 'vitest';
+import { vi } from 'vitest';
 import { ElementRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
@@ -21,14 +23,14 @@ describe('CodeEditorComponent -- a save names the version it opened', () => {
     const CONTENT = '/api/v1/vfs/files/content?path=%2Fdocs%2Fa.txt';
     const BINARY = '/api/v1/vfs/files/binary';
     let http: HttpTestingController;
-    let toast: { success: jasmine.Spy; error: jasmine.Spy };
-    let input: jasmine.Spy;
+    let toast: { success: Mock; error: Mock };
+    let input: Mock;
     let changes: Subject<VfsNodeChange>;
     let editor: CodeEditorComponent;
 
     beforeEach(() => {
-        toast = { success: jasmine.createSpy('success'), error: jasmine.createSpy('error') };
-        input = jasmine.createSpy('input').and.resolveTo('a (copy).txt');
+        toast = { success: vi.fn(), error: vi.fn() };
+        input = vi.fn().mockResolvedValue('a (copy).txt');
         changes = new Subject<VfsNodeChange>();
         TestBed.configureTestingModule({
             providers: [
@@ -47,7 +49,7 @@ describe('CodeEditorComponent -- a save names the version it opened', () => {
         http = TestBed.inject(HttpTestingController);
         editor = TestBed.runInInjectionContext(() => new CodeEditorComponent());
         // No CodeMirror: initEditor is replaced by a view holding the text, as the real one would.
-        spyOn(editor as never, 'initEditor').and.callFake(((content: string) => {
+        vi.spyOn(editor as unknown as { initEditor: (content: string) => void }, 'initEditor').mockImplementation(((content: string) => {
             (editor as unknown as { editorView: unknown }).editorView = { state: { doc: { toString: () => content + ' edited' } } };
         }) as never);
         editor.ngAfterViewInit();
@@ -66,8 +68,8 @@ describe('CodeEditorComponent -- a save names the version it opened', () => {
         const put = http.expectOne({ method: 'PUT', url: CONTENT });
         expect(put.request.headers.get('If-Match')).toBe('"h1"');
         put.flush({ contentHash: 'h2' });
-        expect(editor.target().version).withContext('the version the save answered').toBe('h2');
-        expect(editor.dirty()).toBeFalse();
+        expect(editor.target().version, 'the version the save answered').toBe('h2');
+        expect(editor.dirty()).toBe(false);
 
         editor.dirty.set(true);
         editor.save();
@@ -99,11 +101,11 @@ describe('CodeEditorComponent -- a save names the version it opened', () => {
         await Promise.resolve();
         http.expectOne({ method: 'POST', url: BINARY })
             .flush({ type: '/errors/files/already-exists', title: 'Already exists', status: 409, detail: 'A file named a (copy).txt is already here.' }, { status: 409, statusText: 'Conflict' });
-        expect(toast.error).toHaveBeenCalledOnceWith('A file named a (copy).txt is already here.', 'a (copy).txt');
+        expect(toast.error).toHaveBeenCalledExactlyOnceWith('A file named a (copy).txt is already here.', 'a (copy).txt');
     });
 
     it('a 404 says the file was deleted and offers a copy; declined, nothing is written and the edits stay', async () => {
-        input.and.resolveTo(null);
+        input.mockResolvedValue(null);
         opened('h1');
         editor.save();
         http.expectOne({ method: 'PUT', url: CONTENT }).flush({ detail: 'gone' }, { status: 404, statusText: 'Not Found' });
@@ -112,7 +114,7 @@ describe('CodeEditorComponent -- a save names the version it opened', () => {
         await Promise.resolve();
         expect(input).toHaveBeenCalledTimes(1);
         http.expectNone({ method: 'POST', url: BINARY });
-        expect(editor.dirty()).withContext('the edits stay').toBeTrue();
+        expect(editor.dirty(), 'the edits stay').toBe(true);
     });
 
     it('once the file moved on, Save never goes to it again: it offers the copy instead', async () => {
@@ -130,7 +132,7 @@ describe('CodeEditorComponent -- a save names the version it opened', () => {
         editor.save();
         http.expectOne({ method: 'PUT', url: CONTENT }).flush({ contentHash: 'h2' });
         changes.next({ kind: 'changed', version: 'h2' });
-        expect(editor.notice()).withContext('its own save').toBeNull();
+        expect(editor.notice(), 'its own save').toBeNull();
         changes.next({ kind: 'changed', version: 'h3' });
         expect(editor.notice()).toBe('changed');
     });
@@ -140,9 +142,9 @@ describe('CodeEditorComponent -- a save names the version it opened', () => {
         editor.save();
         const put = http.expectOne({ method: 'PUT', url: CONTENT });
         changes.next({ kind: 'changed', version: 'h2' });
-        expect(editor.notice()).withContext('held while the save is in flight').toBeNull();
+        expect(editor.notice(), 'held while the save is in flight').toBeNull();
         put.flush({ contentHash: 'h2' });
-        expect(editor.notice()).withContext('judged against the version the save answered').toBeNull();
+        expect(editor.notice(), 'judged against the version the save answered').toBeNull();
     });
 
     it('a change elsewhere while its save is in flight is said once the answer is in', () => {
