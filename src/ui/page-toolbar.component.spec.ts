@@ -670,3 +670,42 @@ describe('PageToolbarComponent giving way', () => {
     }, 30000);
 });
 
+describe('PageToolbarComponent right side', () => {
+    /** Draws the bar over the given nodes and returns its element. */
+    function draw(nodes: NaviGraphNode[]): HTMLElement {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [PageToolbarComponent],
+            providers: [
+                { provide: HttpClient, useValue: {} },
+                { provide: Router, useValue: {} },
+                { provide: ErrorHandlerService, useValue: {} },
+                { provide: Store, useValue: { selectSnapshot: () => ({ navi: { graphBySlug: '/api/v1/navi/graph/{slug}' } }) } },
+            ],
+        });
+        vi.spyOn(TestBed.inject(NaviGraphService), 'loadTree').mockReturnValue(of(nodes));
+        const fixture = TestBed.createComponent(PageToolbarComponent);
+        fixture.componentRef.setInput('treeSlug', 'navi.toolbar.test');
+        fixture.componentRef.setInput('context', {});
+        fixture.detectChanges();
+        return fixture.nativeElement as HTMLElement;
+    }
+    const separator = (path: string): NaviGraphNode => node(path, { type: 'separator', position: 'right' });
+    const view = (path: string): NaviGraphNode => node(path, { action: path.slice(1), icon: 'grid-fill', position: 'right' });
+
+    it('draws no divider when the buttons it stood between were not given (an account the view buttons are not for)', () => {
+        const host = draw([separator('/sep-view-modes')]);
+
+        expect(host.querySelector('.page-toolbar')).not.toBeNull();
+        expect(host.querySelectorAll('.toolbar-right .toolbar-sep').length).toBe(0);
+    });
+
+    it('keeps a divider between two buttons, and drops one left at either end', () => {
+        const host = draw([separator('/sep-first'), view('/show-hidden'), separator('/sep-view-modes'), view('/view-grid'), separator('/sep-last')]);
+        const right = Array.from(host.querySelectorAll('.toolbar-right > *')).map(e => e.classList.contains('toolbar-sep') ? '|' : 'b');
+
+        // The first divider sets the view buttons apart from the filters; it is drawn whenever there are any.
+        expect(right.join('')).toBe('|b|b');
+    });
+});
+

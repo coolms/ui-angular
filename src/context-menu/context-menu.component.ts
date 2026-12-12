@@ -163,20 +163,20 @@ import { KeyboardScopeService } from '../ui/keyboard-scope/keyboard-scope.servic
         .ctx-reason-line {
             white-space: normal;
             max-width: 280px;
-            font-size: .75rem;
+            font-size: .8125rem;
             line-height: 1.35;
-            color: var(--cms-text-muted, #4b5563);
+            color: var(--cms-text-secondary, #525a66);
         }
-        /* One reason for every refused item: once, at the top of the menu. */
+        /* One reason for every refused item: once, at the top of the menu, as large as the items it explains. */
         .ctx-reason {
             max-width: 296px;
-            padding: 6px 16px 8px;
+            padding: 8px 16px;
             margin-bottom: 4px;
             border-bottom: 1px solid var(--cms-border, #e5e7eb);
             white-space: normal;
-            font-size: .75rem;
-            line-height: 1.35;
-            color: var(--cms-text-muted, #4b5563);
+            font-size: .875rem;
+            line-height: 1.4;
+            color: var(--cms-text-secondary, #525a66);
         }
         .ctx-item--danger { color: var(--cms-danger, #b91c1c); }
         .ctx-item--danger:hover { background: var(--cms-danger-light); }

@@ -625,8 +625,8 @@ export class PageToolbarComponent {
         return kept;
     }
 
-    /** Right-side actions: resolved from NaviGraph nodes or from the direct input. */
-    readonly resolvedRight = computed((): ToolbarAction[] => {
+    /** Right-side nodes as the tree gives them for this context, dividers included (whether the row is drawn). */
+    private readonly rightNodes = computed((): ToolbarAction[] => {
         if (!this.usesNaviGraph()) return this.rightActions();
         const ctx = this.context();
         return this.toolbarNodes()
@@ -638,6 +638,13 @@ export class PageToolbarComponent {
             .map(n => this.nodeToAction(n, ctx));
     });
 
+    /**
+     * Right-side actions as drawn: a divider left with nothing to separate goes, as on the left. The row itself
+     * stays while the tree gives the right side anything, so it does not come and go under the page with a selection.
+     */
+    readonly resolvedRight = computed((): ToolbarAction[] =>
+        this.usesNaviGraph() ? this.trimDividers(this.rightNodes()) : this.rightActions());
+
     /** True when at least one right action is visible -- drives the separator between filters and view buttons. */
     readonly hasRightActions = computed(() => this.resolvedRight().some(a => !a.hidden && !a.divider));
 
@@ -648,7 +655,7 @@ export class PageToolbarComponent {
      * Falls back to legacy inputs so non-NaviGraph callers are unaffected.
      */
     readonly hasAnyAction = computed(() =>
-        this.resolvedLeft().length > 0 || this.resolvedRight().length > 0,
+        this.resolvedLeft().length > 0 || this.rightNodes().length > 0,
     );
 
     /**
