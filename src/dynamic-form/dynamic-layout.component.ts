@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { DynamicFieldComponent } from './dynamic-field.component';
 import { FormRenderService } from './form-render.service';
 import { FieldItem, LayoutNode, VisibilityCondition } from '@coolms/core-angular';
+import { KeepTallestDirective } from '../ui/keep-tallest.directive';
 /**
  * Recursively renders a layout tree: groups, grids, columns, tabs, and field-alias leaves.
  *
@@ -14,7 +15,7 @@ import { FieldItem, LayoutNode, VisibilityCondition } from '@coolms/core-angular
 @Component({
     selector: 'app-dynamic-layout',
     standalone: true,
-    imports: [DynamicFieldComponent],
+    imports: [DynamicFieldComponent, KeepTallestDirective],
     template: `
         @for (node of nodes(); track node.type + (node.name ?? '')) {
             @if (isVisible(node)) {
@@ -71,26 +72,37 @@ import { FieldItem, LayoutNode, VisibilityCondition } from '@coolms/core-angular
                     }
 
                     @case ('tabs') {
+                        <!-- Every panel is drawn, in one grid cell: the content is as tall as the tallest panel and
+                             keeps that height while the dialog is open; the inactive panels are hidden, not removed. -->
                         <div class="form-tabs">
-                            <div class="form-tabs__nav">
-                                @for (tab of node.children ?? []; track tab.name) {
-                                    <button type="button"
+                            <div class="form-tabs__nav" role="tablist">
+                                @for (tab of node.children ?? []; track tab.name; let i = $index, count = $count) {
+                                    <button type="button" role="tab"
                                             class="form-tabs__btn"
-                                            [class.form-tabs__btn--active]="activeTab() === ($index)"
-                                            (click)="activeTab.set($index)">
+                                            [id]="uid + '-tab-' + i"
+                                            [attr.aria-selected]="activeTab() === i"
+                                            [attr.aria-controls]="uid + '-panel-' + i"
+                                            [attr.tabindex]="activeTab() === i ? 0 : -1"
+                                            [class.form-tabs__btn--active]="activeTab() === i"
+                                            (click)="activeTab.set(i)"
+                                            (keydown)="onTabKey($event, i, count)">
                                         {{ tab.name }}
                                     </button>
                                 }
                             </div>
-                            <div class="form-tabs__content">
+                            <div class="form-tabs__content" cmsKeepTallest>
                                 @for (tab of node.children ?? []; track tab.name; let i = $index) {
-                                    @if (activeTab() === i) {
+                                    <div class="form-tabs__panel" role="tabpanel"
+                                         [id]="uid + '-panel-' + i"
+                                         [attr.aria-labelledby]="uid + '-tab-' + i"
+                                         [class.form-tabs__panel--active]="activeTab() === i"
+                                         [attr.inert]="activeTab() !== i ? '' : null">
                                         <app-dynamic-layout
                                             [nodes]="tab.children ?? []"
                                             [itemsMap]="itemsMap()"
                                             [formGroup]="formGroup()"
                                             [formId]="formId()" [context]="context()" />
-                                    }
+                                    </div>
                                 }
                             </div>
                         </div>
@@ -193,7 +205,9 @@ import { FieldItem, LayoutNode, VisibilityCondition } from '@coolms/core-angular
             color: var(--cms-accent-text);
             border-bottom-color: var(--cms-selected);
         }
-        .form-tabs__content { padding-top: 4px; }
+        .form-tabs__content { padding-top: 4px; display: grid; }
+        .form-tabs__panel { grid-area: 1 / 1; min-width: 0; }
+        .form-tabs__panel:not(.form-tabs__panel--active) { visibility: hidden; }
 
         /* Wizard (multi-step) — step indicator + Back/Next nav */
         .form-wizard__steps {
@@ -253,6 +267,24 @@ export class DynamicLayoutComponent {
 
     /** Active tab index for this layout instance (used when type === 'tabs'). */
     activeTab = signal(0);
+
+    private static instances = 0;
+    /** Ties each tab to its panel for a screen reader. */
+    protected readonly uid = `cms-form-tabs-${++DynamicLayoutComponent.instances}`;
+
+    /** Arrow keys move along the tabs, Home and End to the first and last; the focus follows the selection. */
+    protected onTabKey(event: KeyboardEvent, index: number, count: number): void {
+        const next = event.key === 'ArrowRight' ? (index + 1) % count
+            : event.key === 'ArrowLeft' ? (index - 1 + count) % count
+            : event.key === 'Home' ? 0
+            : event.key === 'End' ? count - 1
+            : null;
+        if (next === null) return;
+        event.preventDefault();
+        this.activeTab.set(next);
+        const tablist = (event.currentTarget as HTMLElement).parentElement;
+        (tablist?.querySelectorAll<HTMLElement>('[role="tab"]')[next])?.focus();
+    }
 
     /** Active step index for this layout instance (used when type === 'wizard'). */
     currentStep = signal(0);
