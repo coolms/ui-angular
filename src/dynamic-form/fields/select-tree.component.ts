@@ -1,7 +1,9 @@
 import {
     ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef,
-    HostListener, inject, input, OnInit, signal, ViewChild,
+    inject, input, OnInit, signal, ViewChild,
 } from '@angular/core';
+import { FloatingMenus } from '@coolms/core-angular';
+import { OverlayModule, ConnectedPosition } from '@angular/cdk/overlay';
 import { ReactiveFormsModule, FormGroup, FormControl } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -21,16 +23,18 @@ interface TreeOption {
  *
  * Fetches a flat list from the API, builds a client-side tree using parentId,
  * and renders it as an indented dropdown panel with an inline search header.
+ * The panel is drawn in the overlay layer (CDK Overlay), so it opens above a
+ * dialog and is never clipped by a scrolling body, as the search select's is.
  *
  * When searching: reverts to a flat filtered list (depth=0) for clarity.
  * Lazy mode: server-side RQL search with debounce (loading: lazy).
- * Outside-click closes via HostListener; search auto-focuses on open via effect().
+ * A click outside the panel closes it; search auto-focuses on open via effect().
  */
 @Component({
     selector: 'app-select-tree',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ReactiveFormsModule],
+    imports: [ReactiveFormsModule, OverlayModule],
     template: `
         <div class="form-group">
             <label class="form-label">
@@ -41,22 +45,31 @@ interface TreeOption {
             @if (loadingOptions()) {
                 <div class="form-control-plaintext text-muted small">Loading…</div>
             } @else {
-                <div class="position-relative" #wrapper>
+                <div #wrapper>
 
                     <!-- Trigger button — styled like form-select -->
-                    <button type="button"
-                            class="form-select text-start"
+                    <button cdkOverlayOrigin
+                            #triggerOrigin="cdkOverlayOrigin"
+                            #triggerEl
+                            type="button"
+                            class="form-select text-start w-100"
                             [class.is-invalid]="isInvalid()"
                             [class.text-muted]="!selectedLabel()"
                             (click)="toggleOpen()">
                         {{ selectedLabel() || (item().placeholder ?? 'Select') }}
                     </button>
 
-                    <!-- Dropdown panel -->
-                    @if (isOpen()) {
-                        <div class="position-absolute w-100 bg-white border rounded shadow-sm"
-                             style="z-index:1050; top:calc(100% + 2px);
-                                    max-height:300px; display:flex; flex-direction:column">
+                    <!-- Dropdown panel, in the overlay layer: above a dialog, never clipped by its scrolling body -->
+                    <ng-template cdkConnectedOverlay
+                                 [cdkConnectedOverlayOrigin]="triggerOrigin"
+                                 [cdkConnectedOverlayOpen]="isOpen()"
+                                 [cdkConnectedOverlayPositions]="overlayPositions"
+                                 [cdkConnectedOverlayWidth]="triggerWidth()"
+                                 [cdkConnectedOverlayHasBackdrop]="false"
+                                 (overlayOutsideClick)="closeDropdown()"
+                                 (detach)="closeDropdown()">
+                        <div class="bg-white border rounded shadow-sm w-100" data-part="select-tree-panel"
+                             style="max-height:300px; display:flex; flex-direction:column">
 
                             <!-- Search header -->
                             <div class="p-2 border-bottom flex-shrink-0">
@@ -96,7 +109,7 @@ interface TreeOption {
                                 }
                             </div>
                         </div>
-                    }
+                    </ng-template>
                 </div>
             }
 
@@ -116,10 +129,18 @@ export class SelectTreeComponent implements OnInit {
     allOptions     = signal<DataSourceOption[]>([]);
     loadingOptions = signal(false);
     isOpen         = signal(false);
+    /** One floating menu open in the whole app: opening another closes this one, the focus left where it is. */
+    protected readonly releaseFloating = inject(FloatingMenus).track(() => this.isOpen(), () => this.closeDropdown());
     searchControl  = new FormControl('');
 
-    @ViewChild('wrapper')     wrapperRef?:   ElementRef;
+    @ViewChild('triggerEl')   triggerRef?:    ElementRef<HTMLButtonElement>;
     @ViewChild('searchInput') searchInputEl?: ElementRef;
+
+    /** Below the trigger, or above it when there is no room below. */
+    readonly overlayPositions: ConnectedPosition[] = [
+        { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top',    offsetY: 2 },
+        { originX: 'start', originY: 'top',    overlayX: 'start', overlayY: 'bottom', offsetY: -2 },
+    ];
 
     private readonly http         = inject(HttpClient);
     private readonly destroyRef   = inject(DestroyRef);
@@ -134,14 +155,9 @@ export class SelectTreeComponent implements OnInit {
         });
     }
 
-    @HostListener('document:click', ['$event.target'])
-    onOutsideClick(target: EventTarget | null): void {
-        // `$event.target` is an EventTarget; narrow it once so the DOM
-        // containment check below stays a real check.
-        const node = target instanceof Node ? target : null;
-        if (this.isOpen() && !this.wrapperRef?.nativeElement.contains(node)) {
-            this.closeDropdown();
-        }
+    /** The panel is as wide as the trigger. */
+    triggerWidth(): number {
+        return this.triggerRef?.nativeElement.offsetWidth ?? 0;
     }
 
     // -------------------------------------------------------------------------

@@ -1,7 +1,9 @@
 import {
     ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef,
-    HostListener, inject, input, OnInit, signal, ViewChild,
+    inject, input, OnInit, signal, ViewChild,
 } from '@angular/core';
+import { FloatingMenus } from '@coolms/core-angular';
+import { OverlayModule, ConnectedPosition } from '@angular/cdk/overlay';
 import { ReactiveFormsModule, FormGroup, FormControl } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -14,7 +16,7 @@ import { trackControl } from './track-control';
     selector: 'app-select-field',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ReactiveFormsModule, MultiOptionSelectComponent],
+    imports: [ReactiveFormsModule, MultiOptionSelectComponent, OverlayModule],
     template: `
         <div class="form-group">
             <label [for]="item().alias" class="form-label">
@@ -45,22 +47,31 @@ import { trackControl } from './track-control';
 
                 } @else if (useCustomDropdown()) {
                     <!-- Custom searchable dropdown for >8 options or lazy mode -->
-                    <div class="position-relative" #wrapper>
+                    <div>
 
                         <!-- Trigger button — styled like form-select -->
-                        <button type="button"
-                                class="form-select text-start"
+                        <button cdkOverlayOrigin
+                                #triggerOrigin="cdkOverlayOrigin"
+                                #triggerEl
+                                type="button"
+                                class="form-select text-start w-100"
                                 [class.is-invalid]="isInvalid()"
                                 [style.color]="selectedLabel() ? '' : '#6c757d'"
                                 (click)="toggleDropdown()">
                             {{ selectedLabel() || (item().placeholder ?? 'Select') }}
                         </button>
 
-                        <!-- Dropdown panel -->
-                        @if (dropdownOpen()) {
-                            <div class="position-absolute w-100 bg-white border rounded shadow-sm"
-                                 style="z-index: 1050; top: calc(100% + 2px); max-height: 280px;
-                                        display: flex; flex-direction: column">
+                        <!-- Dropdown panel, in the overlay layer: above a dialog, never clipped by its scrolling body -->
+                        <ng-template cdkConnectedOverlay
+                                     [cdkConnectedOverlayOrigin]="triggerOrigin"
+                                     [cdkConnectedOverlayOpen]="dropdownOpen()"
+                                     [cdkConnectedOverlayPositions]="overlayPositions"
+                                     [cdkConnectedOverlayWidth]="triggerWidth()"
+                                     [cdkConnectedOverlayHasBackdrop]="false"
+                                     (overlayOutsideClick)="dropdownOpen.set(false)"
+                                     (detach)="dropdownOpen.set(false)">
+                            <div #panel class="bg-white border rounded shadow-sm w-100" data-part="select-field-panel"
+                                 style="max-height: 280px; display: flex; flex-direction: column">
 
                                 <!-- Search header -->
                                 <div class="p-2 border-bottom">
@@ -97,7 +108,7 @@ import { trackControl } from './track-control';
                                     }
                                 </div>
                             </div>
-                        }
+                        </ng-template>
                     </div>
 
                 } @else if (item().dataSource?.multiple) {
@@ -171,11 +182,25 @@ export class SelectFieldComponent implements OnInit {
     loadingOptions = signal(false);
     searchControl  = new FormControl('');
     dropdownOpen   = signal(false);
+    /** One floating menu open in the whole app: opening another closes this one, the focus left where it is. */
+    protected readonly releaseFloating = inject(FloatingMenus).track(() => this.dropdownOpen(), () => this.dropdownOpen.set(false));
 
     protected readonly Math = Math;
 
-    @ViewChild('wrapper')     wrapperRef?: ElementRef;
+    @ViewChild('triggerEl')   triggerRef?: ElementRef<HTMLButtonElement>;
+    @ViewChild('panel')       panelRef?: ElementRef<HTMLElement>;
     @ViewChild('searchInput') searchInput?: ElementRef;
+
+    /** Below the trigger, or above it when there is no room below. */
+    readonly overlayPositions: ConnectedPosition[] = [
+        { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top',    offsetY: 2 },
+        { originX: 'start', originY: 'top',    overlayX: 'start', overlayY: 'bottom', offsetY: -2 },
+    ];
+
+    /** The panel is as wide as the trigger. */
+    triggerWidth(): number {
+        return this.triggerRef?.nativeElement.offsetWidth ?? 0;
+    }
 
     private readonly http         = inject(HttpClient);
     private readonly destroyRef   = inject(DestroyRef);
@@ -262,16 +287,6 @@ export class SelectFieldComponent implements OnInit {
         });
     }
 
-    @HostListener('document:click', ['$event.target'])
-    onOutsideClick(target: EventTarget | null): void {
-        // `$event.target` is an EventTarget; narrow it once so the DOM
-        // containment check below stays a real check.
-        const node = target instanceof Node ? target : null;
-        if (this.dropdownOpen() && !this.wrapperRef?.nativeElement.contains(node)) {
-            this.dropdownOpen.set(false);
-        }
-    }
-
     toggleDropdown(): void {
         this.dropdownOpen.update(v => !v);
     }
@@ -312,7 +327,7 @@ export class SelectFieldComponent implements OnInit {
     }
 
     focusFirstOption(): void {
-        const first = this.wrapperRef?.nativeElement.querySelector('[data-opt-index="0"]');
+        const first = this.panelRef?.nativeElement.querySelector('[data-opt-index="0"]');
         (first as HTMLElement | null)?.focus();
     }
 
