@@ -4,8 +4,8 @@ import { Store } from '@ngxs/store';
 import { Logout } from '@coolms/core-angular';
 
 /**
- * The server closed the realtime connection because this client's session ENDED
- * (Dmitry, 2026-09-26): a sign-out everywhere from another device, a password
+ * The server closed the realtime connection because this client's session ENDED:
+ * a sign-out everywhere from another device, a password
  * change, a deactivation. The code is the answer -- the client signs out at once,
  * and whatever ends with the session (a call) ends with it, instead of waiting
  * for a reconnect's backoff and a 401 (measured before: ~8 s).

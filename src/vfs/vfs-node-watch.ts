@@ -14,8 +14,8 @@ export interface VfsNodeChange {
 export type VfsNodeWatch = (node: { readonly id: string; readonly path: string }) => Observable<VfsNodeChange>;
 
 /**
- * The host's file watch (Dmitry, 2026-10-14: "A file that is deleted or changed elsewhere while open: the editor says
- * so, from the VFS change event"). Optional: an editor with none provided only learns of a change when it saves (412 /
+ * The host's file watch: a file deleted or changed elsewhere while open is told to the editor, from the VFS change
+ * event, so the editor says so. Optional: an editor with none provided only learns of a change when it saves (412 /
  * 404). The admin provides it from its live VFS events.
  */
 export const VFS_NODE_WATCH = new InjectionToken<VfsNodeWatch>('VFS_NODE_WATCH');

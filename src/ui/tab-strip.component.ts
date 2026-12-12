@@ -151,7 +151,7 @@ export interface TabStripItem {
         /* The selected-item token, as on every "you are here" mark in the
            admin (the sidebar's active item, the picked card), not the blue
            --cms-primary: an amber page with one blue underline read as a
-           foreign control (Dmitry, 2026-09-21). The token is the accent
+           foreign control. The token is the accent
            today; it is named by meaning so the theme decides. */
         .cms-tab-strip__tab--active {
             position: relative;
