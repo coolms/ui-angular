@@ -47,7 +47,7 @@ export interface TabStripItem {
  * flow, invisible, so they can still be measured), and a `ResizeObserver`
  * re-fits on every width change. Before the first measurement every tab is
  * visible, so a strip that fits never flickers. Two rows were the previous
- * answer (2026-09-21) and looked wrong; a strip that scrolls the page's body
+ * answer and looked wrong; a strip that scrolls the page's body
  * sideways was the one before that.
  *
  * Usage:

@@ -7,7 +7,7 @@ import { DataGridComponent } from './datagrid.component';
 import type { DataGridConfig, DataGridData } from './datagrid.types';
 
 /**
- * Drawn in a 1440px window (decided 2026-12-03): the columns share the grid's width, so the table is as wide as its
+ * Drawn in a 1440px window: the columns share the grid's width, so the table is as wide as its
  * area and nothing scrolls sideways; dragging a border trades width with the next column only and stops at its
  * minimum; the chooser cell stays at the header's right end.
  */

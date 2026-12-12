@@ -61,7 +61,7 @@ describe('leastCapabilities', () => {
 });
 
 /**
- * An action on several items takes the most restrictive answer across them (2026-10-14): any item denied --
+ * An action on several items takes the most restrictive answer across them: any item denied --
  * the action is greyed out, and says how many refuse; any needing elevation and none denied -- locked; all
  * allowed -- as it is. Every mix, with the deciding item first, in the middle and last, so an answer read
  * from one item (the first, the last) for all of them fails here.

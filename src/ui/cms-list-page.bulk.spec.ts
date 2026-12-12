@@ -12,7 +12,7 @@ import type { BoundGrid } from './row-menu-source';
 import { capabilityStateOf, refusalPhraseOf } from './capability-state';
 
 /**
- * A bulk Delete on the Groups page (decided 2026-12-03): with 3 rows selected, one danger confirmation naming them,
+ * A bulk Delete on the Groups page: with 3 rows selected, one danger confirmation naming them,
  * then one request per row; a refused row (403/409) stays selected and the summary gives its declared reason, never
  * the server's raw text; done rows leave the grid as it reloads.
  */

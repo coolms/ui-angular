@@ -314,7 +314,7 @@ export class ContextMenuComponent {
                 return true;
             });
             // While the menu is open it is the topmost surface: no shortcut of the view under it fires (Del on the
-            // file manager's selection, 2026-10-14). ESC above still reaches it.
+            // file manager's selection, say). ESC above still reaches it.
             const dropLayer = this.keyboardScope.pushLayer(this.host.nativeElement);
             // The menu never floats detached from where it was opened. Opened from a button, it follows the button on
             // a scroll or a resize (placed again, flipped again where needed), and closes once the button has left

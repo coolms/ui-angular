@@ -1,5 +1,5 @@
 /**
- * How many rows an action takes (decided 2026-12-03): each row action declares `selection: single | multiple` in its
+ * How many rows an action takes: each row action declares `selection: single | multiple` in its
  * tree. A single-row action with two or more rows selected is disabled, in the bar and in the row menu alike, with
  * its tree's sentence for why (`selectionRefusalText`, "Select one group") or the kit's own words. A row action that
  * declares nothing is single: the safe default, never an Edit of the first of three.

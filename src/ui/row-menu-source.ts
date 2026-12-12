@@ -2,7 +2,7 @@ import type { NaviGraphNode } from '@coolms/core-angular';
 
 /**
  * A grid's row actions taken from its list page's action bar: the bar's own navigation tree, so the bar, the row menu
- * and the row keys run one declared list (decided 2026-12-03). The page binds it to its grid explicitly
+ * and the row keys run one declared list. The page binds it to its grid explicitly
  * (`<coolms-datagrid [rowMenu]="page">`, `cms-list-page` is one); a grid nobody binds, a dialog's among them, keeps its
  * own row actions.
  */

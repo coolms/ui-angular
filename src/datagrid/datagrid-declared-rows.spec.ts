@@ -87,7 +87,7 @@ describe('DataGridComponent -- a definition that declares its rows', () => {
         http.verify();
     });
 
-    // A list the caller may not read says so (2026-10-14): for an account outside the admin group the Users, Leads
+    // A list the caller may not read says so: for an account outside the admin group the Users, Leads
     // and Call history definitions answer 403, and each page showed "The list could not be loaded" with a Retry
     // that can only be refused again -- an error, where the answer is "not yours".
     describe('when the definition is refused', () => {

@@ -7,7 +7,7 @@ import { DeleteNodeDialogComponent, type DeleteNodeDialogResult } from './delete
 import { ConfirmDialogComponent } from './confirm-dialog.component';
 
 /**
- * A confirmation of what cannot be undone opens with Cancel focused (2026-10-14), so Enter or Space presses Cancel.
+ * A confirmation of what cannot be undone opens with Cancel focused, so Enter or Space presses Cancel.
  * The focus is the dialog's own -- CDK's focus trap reads `cdkFocusInitial` -- so every caller gets it without
  * passing anything. A synthetic key presses no button, so what Enter and Space do is measured in a browser with
  * trusted keys; here, a second Del is measured where it could do harm: the page's own Del binding under the dialog.
