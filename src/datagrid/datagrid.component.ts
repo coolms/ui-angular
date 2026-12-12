@@ -1,4 +1,5 @@
 import {
+    afterEveryRender,
     afterNextRender,
     AfterViewChecked,
     ChangeDetectionStrategy,
@@ -1196,6 +1197,19 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
             untracked(() => this.resetAndFetchConfig(url));
         });
 
+        // The first render with the grid's columns and their content (rows drawn, or the empty state; never the
+        // loading skeleton) is measured into shares, so the columns fill the room from then on: content-sized
+        // proportions, no horizontal scroll. Once: pinning clears the flag. Run after the render, where the signals it
+        // writes (the held frame released, the widths pinned) schedule the next render, so the measured table is drawn
+        // without waiting for another event.
+        afterEveryRender(() => {
+            if (this.pinPending() && this.scrollContainerRef && this.visibleColumns().length > 0
+                && !this.loading() && !this.showSkeleton()) {
+                this.pinPending.set(false);
+                this.pinFractions();
+            }
+        });
+
         // Drop selection when the underlying rows array changes (pagination,
         // filter, sort, parent reload). Also prunes ids that are no longer
         // present (e.g., a row deleted from outside). Tree mode reconciles
@@ -1238,14 +1252,6 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
 
     /** Sets up the IntersectionObserver for lazy loading as soon as the sentinel is rendered. */
     ngAfterViewChecked(): void {
-        // The first render with the grid's columns and their content (rows drawn, or the empty state; never the
-        // loading skeleton) is measured into shares, so the columns fill the room from then on: content-sized
-        // proportions, no horizontal scroll. Once: pinning clears the flag.
-        if (this.pinPending() && this.scrollContainerRef && this.visibleColumns().length > 0
-            && !this.loading() && !this.showSkeleton()) {
-            this.pinPending.set(false);
-            this.pinFractions();
-        }
         if (!this.io && this.sentinelRef && this.config()?.loadingMode === 'lazy') {
             // root must be the overflow:auto scroll container, not the viewport --
             // the sentinel lives inside the card and the viewport IO never fires
