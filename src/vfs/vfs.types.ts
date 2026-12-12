@@ -28,7 +28,7 @@ export interface VfsNodeDto {
     readonly isContainer:    boolean;
     /**
      * A file's version: the hash of its content when this answer was made. An editor sends it back as If-Match when it
-     * saves, so a file saved meanwhile answers 412 and one deleted 404 (2026-10-14). Absent from older servers.
+     * saves, so a file saved meanwhile answers 412 and one deleted 404. Absent from older servers.
      */
     readonly contentHash?:   string | null;
     /**

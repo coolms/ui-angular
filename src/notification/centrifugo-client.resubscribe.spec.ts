@@ -8,8 +8,8 @@ import { CentrifugoClientService, dropHeldToken } from './centrifugo-client.serv
 import { SessionEndedOnDisconnect } from './session-ended-on-disconnect';
 
 /**
- * A subscription the server ends asks for a fresh token once, never with the token it holds (2026-11-20: a revoked
- * person's channels came back on the held token until it expired); every activation after the first is announced so a
+ * A subscription the server ends asks for a fresh token once, never with the token it holds (with the held token, a
+ * revoked person's channels came back until it expired); every activation after the first is announced so a
  * screen re-reads what it missed. The client and its subscriptions are the real SDK's, never connected.
  */
 describe('CentrifugoClientService after the server ends a subscription', () => {

@@ -46,8 +46,8 @@ interface SectionGroup {
  * only the pane and the URL. A shell that decided anything from the entry picked is how picking another module's
  * setting once turned the global list into that module's.
  *
- * **It draws no back link** (decided 2026-10-24: the page header is one shared component, with no page-local back
- * links). An object's settings open in a modal over the object's own page, whose close button is the way back;
+ * **It draws no back link**: the page header is one shared component, with no page-local back
+ * links. An object's settings open in a modal over the object's own page, whose close button is the way back;
  * global and module settings are pages, and the breadcrumbs lead back from them.
  */
 @Component({

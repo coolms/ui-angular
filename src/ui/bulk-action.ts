@@ -3,7 +3,7 @@ import type { NaviGraphNode } from '@coolms/core-angular';
 import { notIncludedLines, type Excluded } from './bulk-capabilities';
 
 /**
- * An action the kit runs once per selected row (decided 2026-12-03): its tree node declares, in its `bulk` block, the
+ * An action the kit runs once per selected row: its tree node declares, in its `bulk` block, the
  * route to call per row and how to name the items (`bulk: { resource: 'DELETE /api/v1/auth/groups/{id}', noun, nouns,
  * labelField }`). The route lives in `bulk`, never in the node's own `resource`, which says who sees the button.
  * One confirmation names the count and up to five items, with what is true after it (`note`, `notes`, `noteFrom`);

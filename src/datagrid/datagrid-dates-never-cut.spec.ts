@@ -6,7 +6,7 @@ import { DataGridComponent } from './datagrid.component';
 import type { DataGridColumnDef } from './datagrid.types';
 
 /**
- * A date or a time in a list is drawn whole (decided 2026-12-03): "2026-07-30 …" says nothing. Its cell does not
+ * A date or a time in a list is drawn whole: "2026-07-30 …" says nothing. Its cell does not
  * truncate, so its column takes the date's width; a column that says `truncate` itself still wins.
  */
 describe('DataGridComponent: dates are never cut', () => {

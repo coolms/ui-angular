@@ -315,7 +315,7 @@ let toolbarCount = 0;
             color: var(--cms-selected-text);
         }
         /* An outline button's edge shows it is one: the danger red itself, 3:1 or more on every ground; its label
-           the danger TEXT colour, 4.5:1 or more (decided 2026-10-06). */
+           the danger TEXT colour, 4.5:1 or more. */
         .toolbar-btn--danger { color: var(--cms-danger-text); border-color: var(--cms-danger); }
         .toolbar-btn--danger:hover:not(:disabled):not([aria-disabled='true']) {
             background: var(--cms-danger-light);

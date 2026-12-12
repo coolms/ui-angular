@@ -1,5 +1,5 @@
 /**
- * A grid's columns share its width (decided 2026-12-03). The visible columns' widths add up to the room there is;
+ * A grid's columns share its width. The visible columns' widths add up to the room there is;
  * dragging a border moves width between the two columns beside it; no column goes under its minimum; and the person's
  * layout is kept as shares (fractions), so a window of another size keeps the proportions. Pure arithmetic, so the
  * rules are specified here and the grid only measures and draws.

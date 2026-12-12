@@ -10,8 +10,8 @@ import { FieldItem } from '@coolms/core-angular';
  * the one `<input>`: Bootstrap's `.form-switch .form-check-input` won `width`
  * (2em) and `margin-left` (-2.5em), the admin's base `input[type=checkbox]`
  * rule won `height` (18px) and `border`, and Bootstrap's knob image was then
- * drawn to a height it had not set -- the fat grey pill an operator reported
- * on 2026-09-11, with the label riding under it at their zoom. The layout also
+ * drawn to a height it had not set -- a fat grey pill, with the label riding
+ * under it at a zoomed-in page. The layout also
  * hung on Bootstrap's float + negative-margin trick, which is exactly what
  * drifts as `em` and `px` scale apart.
  *

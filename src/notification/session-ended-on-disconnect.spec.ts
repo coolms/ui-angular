@@ -8,7 +8,7 @@ import { SessionEndedOnDisconnect } from './session-ended-on-disconnect';
 
 /**
  * The realtime close code that says the session ended signs the client out at
- * once (2026-09-26); no other close does.
+ * once; no other close does.
  */
 describe('SessionEndedOnDisconnect', () => {
     let dispatched: unknown[];

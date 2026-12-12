@@ -6,7 +6,7 @@ import { DataGridComponent } from './datagrid.component';
 import type { DataGridColumnDef } from './datagrid.types';
 
 /**
- * Green means success and active only (decided 2026-12-03). A read-only boolean is a flag: a badge on its notable value
+ * Green means success and active only. A read-only boolean is a flag: a badge on its notable value
  * (true by default; `options.flag.when: false` for Unverified) with the flag's label, neutral grey or the warning tint,
  * and nothing on the other value. Only a column that says it is an on/off state (`options.state: true`: Enabled,
  * Active, Visible) keeps green Yes and grey No.

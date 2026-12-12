@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { LayoutTreeEditorComponent, type LayoutNode } from './layout-tree-editor.component';
 
 /**
- * Two things an operator saw on the Form Builder's Layout tab, 2026-09-11:
+ * Two things an operator saw on the Form Builder's Layout tab:
  *
  *  1. Placing a field on a tab that already held four chips and five option
  *     GROUPs put the new chip BELOW the fifth group, out of sight of the

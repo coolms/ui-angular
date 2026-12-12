@@ -8,7 +8,7 @@ import { DataGridComponent } from './datagrid.component';
 import type { DataGridConfig } from './datagrid.types';
 
 /**
- * What a person sees on a list they may not read, from the page alone (the browser walk of 2026-10-14). Outside the
+ * What a person sees on a list they may not read, from the page alone. Outside the
  * admin group, the Users, Leads and Call history pages showed "The list could not be loaded" with a Retry that can
  * only be refused again. The answer there is "not yours", and the page must say so: "Not available to you", no error
  * banner, no Retry.
