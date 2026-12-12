@@ -36,7 +36,9 @@ describe('DataGridComponent -- the measured first frame is drawn by itself', () 
 
         zone.run(() => {
             http.match(r => r.url.startsWith('/api/v1/datagrids/centrifugo')).forEach(r => r.flush({
+                // A config as the server sends one: every field it always carries, the row actions none.
                 id: 'centrifugo:namespaces', label: '', columns: [{ field: 'name', label: 'Name', type: 'text' }],
+                rowActions: [], draggable: false, perPage: 25,
             }));
         });
         await fixture.whenStable();
