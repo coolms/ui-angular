@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The words a person sees use no dash as a separator (Dmitry, 2026-11-27).
+// The words a person sees use no dash as a separator.
 //
 // WHY. The Generate document wizard said "Upload CSV -- Coming soon." and "This template has no user references -- only
 // Single mode is available." UI text joins its parts with two short sentences, a comma or a colon; an en dash only

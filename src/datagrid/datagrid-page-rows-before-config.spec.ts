@@ -8,7 +8,7 @@ import type { DataGridData } from './datagrid.types';
 
 /**
  * A page that supplies its rows (`externalData`) and whose config base URL arrives after them -- the Centrifugo page's
- * Namespaces (Dmitry, 2026-12-11: "empty on first open, appears after Refresh"). The config fetch that starts once the
+ * Namespaces: the rows show on first open, not only after Refresh. The config fetch that starts once the
  * URL is known must not drop the rows the page already gave.
  */
 describe('DataGridComponent -- rows the page gave before its config', () => {
