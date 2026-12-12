@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { StateComponent } from './state.component';
+import { StateComponent, type StatePlacement } from './state.component';
 
 /**
  * Nothing to show, and why: the state component's empty state ({@link StateComponent}), kept under its old name so
@@ -11,16 +11,17 @@ import { StateComponent } from './state.component';
     selector: 'app-empty-state',
     // The title input is drawn as the component's heading; a title attribute left on the host would be a tooltip
     // over everything the component draws.
-    host: { '[attr.title]': 'null' },
+    host: { '[attr.title]': 'null', '[class.cms-empty-state-host--page]': "placement() === 'page'" },
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [StateComponent],
     template: `
-        <cms-state kind="empty" [title]="title()" [description]="hint()" />
+        <cms-state kind="empty" [placement]="placement()" [title]="title()" [description]="hint()" />
         <ng-content />
     `,
     styles: [`
         :host { display: flex; flex-direction: column; align-items: center; }
+        :host(.cms-empty-state-host--page) { flex: 1 1 auto; align-self: stretch; align-items: stretch; }
     `],
 })
 export class EmptyStateComponent {
@@ -28,4 +29,6 @@ export class EmptyStateComponent {
     readonly icon = input<string>('inbox');
     readonly title = input<string>('Nothing here yet');
     readonly hint = input<string>('');
+    /** "page" for a pane's state: it fills the panel's free height and centres in it. */
+    readonly placement = input<StatePlacement>('block');
 }
