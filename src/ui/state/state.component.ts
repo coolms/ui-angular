@@ -44,7 +44,11 @@ const ICON: Readonly<Record<Exclude<StateKind, 'loading'>, string>> = {
     standalone: true,
     // The title input is drawn as the component's heading; a title attribute left on the host would be a tooltip
     // over everything the component draws.
-    host: { '[class.cms-state-host--inline]': "placement() === 'inline'", '[attr.title]': 'null' },
+    host: {
+        '[class.cms-state-host--inline]': "placement() === 'inline'",
+        '[class.cms-state-host--page]': "placement() === 'page'",
+        '[attr.title]': 'null',
+    },
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <div class="cms-state" [class]="'cms-state cms-state--' + placement()" [attr.data-kind]="shownKind()"
@@ -77,6 +81,8 @@ const ICON: Readonly<Record<Exclude<StateKind, 'loading'>, string>> = {
     styles: [`
         :host { display: block; }
         :host(.cms-state-host--inline) { display: inline-block; }
+        /* A pane's state takes the free height of the panel it sits in (a flex column), and centres in it. */
+        :host(.cms-state-host--page) { display: flex; flex-direction: column; flex: 1 1 auto; align-self: stretch; }
         .cms-state {
             display: flex;
             flex-direction: column;
@@ -86,7 +92,7 @@ const ICON: Readonly<Record<Exclude<StateKind, 'loading'>, string>> = {
             text-align: center;
             color: var(--cms-text-secondary);
         }
-        .cms-state--page { min-height: 100%; padding: var(--cms-space-12, 48px) var(--cms-space-6, 24px); }
+        .cms-state--page { flex: 1 1 auto; min-height: 100%; padding: var(--cms-space-12, 48px) var(--cms-space-6, 24px); }
         .cms-state--block { padding: var(--cms-space-8, 32px) var(--cms-space-6, 24px); }
         .cms-state--inline {
             display: inline-flex;
