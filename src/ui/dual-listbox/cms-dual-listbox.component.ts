@@ -149,7 +149,7 @@ let nextId = 0;
             padding: var(--cms-space-1, 4px) var(--cms-space-3, 12px); cursor: pointer; user-select: none;
         }
         .cms-dual-listbox__item:hover { background: var(--cms-hover); }
-        .cms-dual-listbox__item.is-selected { background: var(--cms-selected); color: var(--cms-selected-text); }
+        .cms-dual-listbox__item.is-selected { background: var(--cms-selected-light); color: var(--cms-selected-text); }
         .cms-dual-listbox__item.is-active { box-shadow: inset 2px 0 0 var(--cms-focus-ring); }
         .cms-dual-listbox__item.is-fixed { cursor: default; color: var(--cms-text-secondary); }
         .cms-dual-listbox__description { font-size: var(--cms-font-size-meta, .8rem); color: var(--cms-text-secondary); }
