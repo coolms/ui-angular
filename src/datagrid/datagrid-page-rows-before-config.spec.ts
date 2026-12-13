@@ -30,11 +30,37 @@ describe('DataGridComponent -- rows the page gave before its config', () => {
 
         fixture.componentRef.setInput('configBaseUrl', '/api/v1/datagrids');
         fixture.detectChanges();
-        http.match(r => r.url.startsWith('/api/v1/datagrids/centrifugo:namespaces')).forEach(r => r.flush({
+        http.expectOne(r => decodeURIComponent(r.url) === '/api/v1/datagrids/centrifugo:namespaces').flush({
             id: 'centrifugo:namespaces', label: '', columns: [{ field: 'name', label: 'Name', type: 'text' }],
-        }));
+            draggable: false, perPage: 50, rowActions: [],
+        });
         fixture.detectChanges();
 
         expect(fixture.componentInstance.rows().map(r => r['id'])).toEqual(['chat', 'presence']);
+    });
+
+    it('draws its loading state while the config is on its way, though the rows are there', () => {
+        TestBed.configureTestingModule({
+            imports: [DataGridComponent, NgxsModule.forRoot([AppConfigState])],
+            providers: [provideHttpClient(), provideHttpClientTesting()],
+        });
+        const http = TestBed.inject(HttpTestingController);
+        const fixture = TestBed.createComponent(DataGridComponent);
+        fixture.componentRef.setInput('gridId', 'centrifugo:namespaces');
+        fixture.componentRef.setInput('configBaseUrl', '/api/v1/datagrids');
+        fixture.componentRef.setInput('externalData', {
+            items: [{ id: 'chat', name: 'chat' }], totalItems: 1, page: 1, limit: 1, totalPages: 1, hasMore: false,
+        } satisfies DataGridData);
+        fixture.detectChanges();
+        const el = fixture.nativeElement as HTMLElement;
+        expect(el.querySelector('app-loading'), 'the wait is drawn, not an empty card').not.toBeNull();
+
+        http.expectOne(r => decodeURIComponent(r.url) === '/api/v1/datagrids/centrifugo:namespaces').flush({
+            id: 'centrifugo:namespaces', label: '', columns: [{ field: 'name', label: 'Name', type: 'text' }],
+            draggable: false, perPage: 50, rowActions: [],
+        });
+        fixture.detectChanges();
+        expect(el.querySelector('app-loading'), 'gone once the config came').toBeNull();
+        expect(fixture.componentInstance.rows().map(r => r['id'])).toEqual(['chat']);
     });
 });

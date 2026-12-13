@@ -291,6 +291,11 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     /** Optional: pass data directly to skip the data API call (parent manages paging). */
     readonly externalData   = input<DataGridData | null>(null);
     /**
+     * The config is on its way. Kept apart from `loading`, which rows the page gives clear the moment they arrive: a
+     * grid with its rows but no config yet still draws its loading state, never nothing.
+     */
+    protected readonly configPending = signal(false);
+    /**
      * A column whose raw value heads a group, so one that reads as it is stored, such as a name: a heading row each time
      * it changes from the row before. Not for a draggable grid or a tree, whose rows move or nest. The rows must already
      * be in that order, which is the data source's to do. A heading is no row: it takes no selection or keyboard focus.
@@ -1321,6 +1326,7 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
             return;
         }
         this.loading.set(true);
+        this.configPending.set(true);
         this.error.set(null);
         this.elevationRequired.set(false);
         this.accessDenied.set(false);
@@ -1339,6 +1345,7 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
                 return of(null);
             }),
         ).subscribe(cfg => {
+            this.configPending.set(false);
             if (cfg) {
                 this.config.set(cfg);
                 this.configLoaded.emit(cfg);
