@@ -79,6 +79,7 @@ export * from './ui/disabled-by';
 export * from './ui/pane-splitter/cms-pane-splitter.component';
 export * from './ui/keep-tallest.directive';
 export * from './ui/list-box/cms-list-box.component';
+export * from './ui/dual-listbox/cms-dual-listbox.component';
 export * from './ui/pane-toolbar/cms-pane-toolbar.component';
 export * from './ui/pane-toolbar/cms-pane-toolbar.types';
 export * from './ui/pane-toolbar/pane-toolbar-layout';
