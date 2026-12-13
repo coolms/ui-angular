@@ -126,7 +126,7 @@ let nextId = 0;
         </div>
     `,
     styles: [`
-        :host { display: block; }
+        :host { display: block; --cms-dual-listbox-height: 280px; }
         .cms-dual-listbox {
             display: grid;
             grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -139,7 +139,7 @@ let nextId = 0;
         .cms-dual-listbox__count { color: var(--cms-text-secondary); font-size: var(--cms-font-size-meta, .8rem); }
         .cms-dual-listbox__list {
             list-style: none; margin: 0; padding: var(--cms-space-1, 4px) 0;
-            height: var(--cms-dual-listbox-height, 280px); overflow-y: auto;
+            height: var(--cms-dual-listbox-height); overflow-y: auto;
             border: 1px solid var(--cms-border); border-radius: var(--cms-radius, 6px);
             background: var(--cms-surface);
         }
