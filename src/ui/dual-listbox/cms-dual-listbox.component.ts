@@ -1,0 +1,284 @@
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
+import {
+    createDualListbox,
+    chosenIds,
+    key,
+    moveAll,
+    moveOne,
+    moveSelected,
+    movable,
+    pick,
+    setSearch,
+    sideOf,
+    visible,
+    type DualListboxState,
+    type ListboxItem,
+    type MoveEvent,
+    type Side,
+    type Step,
+} from '@coolms/ui-client';
+
+/** The words of a dual listbox; each has a default, a page gives its own where it says more. */
+export interface DualListboxLabels {
+    readonly available: string;
+    readonly chosen: string;
+    readonly searchAvailable: string;
+    readonly searchChosen: string;
+    readonly add: string;
+    readonly addAll: string;
+    readonly remove: string;
+    readonly removeAll: string;
+    readonly emptyAvailable: string;
+    readonly emptyChosen: string;
+    readonly noMatch: string;
+}
+
+export const DUAL_LISTBOX_LABELS: DualListboxLabels = {
+    available: 'Available',
+    chosen: 'Chosen',
+    searchAvailable: 'Find in available',
+    searchChosen: 'Find in chosen',
+    add: 'Add',
+    addAll: 'Add all',
+    remove: 'Remove',
+    removeAll: 'Remove all',
+    emptyAvailable: 'Nothing left to add',
+    emptyChosen: 'Nothing chosen yet',
+    noMatch: 'Nothing matches',
+};
+
+let nextId = 0;
+
+/**
+ * Two lists, the items available and the items chosen, each with its own search, its own selection and its own
+ * keyboard place, and the moves between them by click, button and key. The state and every rule are
+ * @coolms/ui-client's dual listbox core; this draws it, passes the person's clicks and keys in, and says what moved to a
+ * screen reader. Each list has a fixed height and scrolls on its own; each row may carry a description line.
+ *
+ *   <cms-dual-listbox [items]="groups()" [(chosen)]="memberOf" [labels]="{ available: 'Groups', chosen: 'Member of' }" />
+ *
+ * Keys on a list: arrows move the keyboard place (with Shift the selection grows), Home and End, Space selects,
+ * Enter moves the selection to the other side, Delete and Backspace send it back from the chosen side, Ctrl+A selects
+ * every item shown.
+ */
+@Component({
+    selector: 'cms-dual-listbox',
+    standalone: true,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
+        <div class="cms-dual-listbox" role="group" [attr.aria-label]="words().available + ', ' + words().chosen">
+            @for (side of sides; track side) {
+                @let here = sideState(side);
+                @let shown = shownOn(side);
+                <section class="cms-dual-listbox__side" [attr.data-side]="side">
+                    <div class="cms-dual-listbox__head">
+                        <span class="cms-dual-listbox__title" [id]="uid + '-' + side + '-title'">{{ title(side) }}</span>
+                        <span class="cms-dual-listbox__count">{{ countOn(side) }}</span>
+                    </div>
+                    <input type="search" class="form-control form-control-sm cms-dual-listbox__search"
+                           [attr.aria-label]="searchLabel(side)" [placeholder]="searchLabel(side)"
+                           [attr.aria-controls]="uid + '-' + side"
+                           [value]="here.search" (input)="onSearch(side, $event)" />
+                    <ul class="cms-dual-listbox__list" role="listbox" aria-multiselectable="true" tabindex="0"
+                        [id]="uid + '-' + side" [attr.aria-labelledby]="uid + '-' + side + '-title'"
+                        [attr.aria-activedescendant]="here.active ? optionId(side, here.active) : null"
+                        (keydown)="onKey(side, $event)">
+                        @for (item of shown; track item.id) {
+                            <li role="option" class="cms-dual-listbox__item" [id]="optionId(side, item.id)"
+                                [attr.aria-selected]="here.selected.has(item.id)"
+                                [attr.aria-disabled]="item.fixed ? true : null"
+                                [class.is-selected]="here.selected.has(item.id)"
+                                [class.is-active]="here.active === item.id"
+                                [class.is-fixed]="item.fixed"
+                                (click)="onPick(side, item, $event)" (dblclick)="onMoveOne(side, item)">
+                                <span class="cms-dual-listbox__label">{{ item.label }}</span>
+                                @if (item.description) {
+                                    <span class="cms-dual-listbox__description">{{ item.description }}</span>
+                                }
+                            </li>
+                        } @empty {
+                            <li class="cms-dual-listbox__empty" role="presentation">{{ emptyOn(side) }}</li>
+                        }
+                    </ul>
+                </section>
+                @if (side === 'available') {
+                    <div class="cms-dual-listbox__moves">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-move="add"
+                                [disabled]="sideState('available').selected.size === 0" (click)="onMoveSelected('available')">
+                            {{ words().add }}
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-move="add-all"
+                                [disabled]="movableOn('available') === 0" (click)="onMoveAll('available')">
+                            {{ words().addAll }}
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-move="remove"
+                                [disabled]="sideState('chosen').selected.size === 0" (click)="onMoveSelected('chosen')">
+                            {{ words().remove }}
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-move="remove-all"
+                                [disabled]="movableOn('chosen') === 0" (click)="onMoveAll('chosen')">
+                            {{ words().removeAll }}
+                        </button>
+                    </div>
+                }
+            }
+            <div class="cms-dual-listbox__said" aria-live="polite" role="status">{{ said() }}</div>
+        </div>
+    `,
+    styles: [`
+        :host { display: block; }
+        .cms-dual-listbox {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            gap: var(--cms-space-3, 12px);
+            align-items: start;
+        }
+        .cms-dual-listbox__side { display: flex; flex-direction: column; gap: var(--cms-space-2, 8px); min-width: 0; }
+        .cms-dual-listbox__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--cms-space-2, 8px); }
+        .cms-dual-listbox__title { font-weight: 600; color: var(--cms-text); }
+        .cms-dual-listbox__count { color: var(--cms-text-secondary); font-size: var(--cms-font-size-meta, .8rem); }
+        .cms-dual-listbox__list {
+            list-style: none; margin: 0; padding: var(--cms-space-1, 4px) 0;
+            height: var(--cms-dual-listbox-height, 280px); overflow-y: auto;
+            border: 1px solid var(--cms-border); border-radius: var(--cms-radius, 6px);
+            background: var(--cms-surface);
+        }
+        .cms-dual-listbox__list:focus-visible { outline: 2px solid var(--cms-focus-ring); outline-offset: 1px; }
+        .cms-dual-listbox__item {
+            display: flex; flex-direction: column; gap: 2px;
+            padding: var(--cms-space-1, 4px) var(--cms-space-3, 12px); cursor: pointer; user-select: none;
+        }
+        .cms-dual-listbox__item:hover { background: var(--cms-hover); }
+        .cms-dual-listbox__item.is-selected { background: var(--cms-selected); color: var(--cms-selected-text); }
+        .cms-dual-listbox__item.is-active { box-shadow: inset 2px 0 0 var(--cms-focus-ring); }
+        .cms-dual-listbox__item.is-fixed { cursor: default; color: var(--cms-text-secondary); }
+        .cms-dual-listbox__description { font-size: var(--cms-font-size-meta, .8rem); color: var(--cms-text-secondary); }
+        .cms-dual-listbox__item.is-selected .cms-dual-listbox__description { color: inherit; }
+        .cms-dual-listbox__empty { padding: var(--cms-space-3, 12px); color: var(--cms-text-secondary); }
+        .cms-dual-listbox__moves {
+            display: flex; flex-direction: column; gap: var(--cms-space-2, 8px);
+            align-self: center; padding-top: var(--cms-space-5, 24px);
+        }
+        .cms-dual-listbox__said {
+            position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+            clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+        }
+    `],
+})
+export class CmsDualListboxComponent {
+    /** Every item, in the order both lists show them. */
+    readonly items = input.required<readonly ListboxItem[]>();
+    /** The ids chosen; two-way through `chosenChange`. */
+    readonly chosen = input<readonly string[]>([]);
+    /** The page's own words, over the defaults. */
+    readonly labels = input<Partial<DualListboxLabels>>({});
+    /** The chosen ids after a move, in the items' order. */
+    readonly chosenChange = output<string[]>();
+    /** What a move did, for a page that acts on it. */
+    readonly moved = output<MoveEvent>();
+
+    protected readonly sides: readonly Side[] = ['available', 'chosen'];
+    protected readonly uid = `cms-dual-listbox-${++nextId}`;
+    protected readonly words = computed<DualListboxLabels>(() => ({ ...DUAL_LISTBOX_LABELS, ...this.labels() }));
+    protected readonly state = signal<DualListboxState>(createDualListbox([], []));
+    protected readonly said = signal('');
+
+    /** The items or the chosen ids given anew start the lists again from them; the searches are kept. */
+    private readonly fromInputs = effect(() => {
+        const items = this.items();
+        const chosen = this.chosen();
+        untracked(() => {
+            const before = this.state();
+            let next = createDualListbox(items, chosen);
+            if (before.available.search !== '') {
+                next = setSearch(next, 'available', before.available.search);
+            }
+            if (before.chosenSide.search !== '') {
+                next = setSearch(next, 'chosen', before.chosenSide.search);
+            }
+            this.state.set(next);
+        });
+    });
+
+    protected sideState(side: Side) {
+        return sideOf(this.state(), side);
+    }
+
+    protected shownOn(side: Side): ListboxItem[] {
+        return visible(this.state(), side);
+    }
+
+    protected movableOn(side: Side): number {
+        return movable(this.state(), side).length;
+    }
+
+    protected countOn(side: Side): number {
+        const s = this.state();
+        return side === 'chosen' ? s.chosen.size : s.items.length - s.chosen.size;
+    }
+
+    protected title(side: Side): string {
+        return side === 'chosen' ? this.words().chosen : this.words().available;
+    }
+
+    protected searchLabel(side: Side): string {
+        return side === 'chosen' ? this.words().searchChosen : this.words().searchAvailable;
+    }
+
+    protected emptyOn(side: Side): string {
+        if (this.sideState(side).search.trim() !== '') {
+            return this.words().noMatch;
+        }
+        return side === 'chosen' ? this.words().emptyChosen : this.words().emptyAvailable;
+    }
+
+    protected optionId(side: Side, id: string): string {
+        return `${this.uid}-${side}-${id}`;
+    }
+
+    protected onSearch(side: Side, event: Event): void {
+        this.state.set(setSearch(this.state(), side, (event.target as HTMLInputElement).value));
+    }
+
+    protected onPick(side: Side, item: ListboxItem, event: MouseEvent): void {
+        this.state.set(pick(this.state(), side, item.id, { range: event.shiftKey, toggle: event.ctrlKey || event.metaKey }));
+    }
+
+    protected onMoveOne(side: Side, item: ListboxItem): void {
+        this.apply(moveOne(this.state(), side, item.id));
+    }
+
+    protected onMoveSelected(from: Side): void {
+        this.apply(moveSelected(this.state(), from));
+    }
+
+    protected onMoveAll(from: Side): void {
+        this.apply(moveAll(this.state(), from));
+    }
+
+    protected onKey(side: Side, event: KeyboardEvent): void {
+        const step = key(this.state(), side, { key: event.key, shift: event.shiftKey, mod: event.ctrlKey || event.metaKey });
+        if (!step.handled) {
+            return;
+        }
+        event.preventDefault();
+        this.apply(step);
+        const active = sideOf(this.state(), side).active;
+        if (active !== null) {
+            document.getElementById(this.optionId(side, active))?.scrollIntoView({ block: 'nearest' });
+        }
+    }
+
+    private apply(step: Step): void {
+        this.state.set(step.state);
+        if (step.event === null || step.event.moved.length === 0) {
+            return;
+        }
+        const event = step.event;
+        const labels = new Map(this.state().items.map(i => [i.id, i.label] as const));
+        const what = event.moved.length === 1 ? (labels.get(event.moved[0]) ?? '') : `${event.moved.length} items`;
+        this.said.set(`${what} moved to ${event.to === 'chosen' ? this.words().chosen : this.words().available}`);
+        this.moved.emit(event);
+        this.chosenChange.emit(chosenIds(this.state()));
+    }
+}
