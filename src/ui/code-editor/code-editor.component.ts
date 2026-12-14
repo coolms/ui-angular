@@ -58,6 +58,7 @@ export function copyNameRefusal(name: string): string | null {
     return null;
 }
 import { NativeDialogService } from '../dialog/native-dialog.service';
+import { EDITOR_HOST, HostedSaveRefused } from '../editor-host/editor-host';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 
 /** Everything the editor needs from CodeMirror, fetched in one go. */
@@ -139,6 +140,10 @@ const cmsLightTheme = (EditorView: typeof CmView.EditorView) => EditorView.theme
     },
 }, { dark: false });
 
+function editableExtension(cm: CodeMirrorBundle, readOnly: boolean): CmState.Extension {
+    return [cm.state.EditorState.readOnly.of(readOnly), cm.view.EditorView.editable.of(!readOnly)];
+}
+
 function themeExtension(cm: CodeMirrorBundle, theme: ResolvedTheme): CmState.Extension {
     return 'dark' === theme ? cm.dark.oneDark : cmsLightTheme(cm.view.EditorView);
 }
@@ -148,7 +153,8 @@ function themeExtension(cm: CodeMirrorBundle, theme: ResolvedTheme): CmState.Ext
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <div class="code-editor-dialog">
+        <div class="code-editor-dialog" [class.code-editor-dialog--hosted]="host !== null">
+            @if (host === null) {
             <div class="code-editor-dialog__header">
                 <span class="code-editor-dialog__title">
                     <i class="bi bi-file-earmark-code"></i>
@@ -176,8 +182,11 @@ function themeExtension(cm: CodeMirrorBundle, theme: ResolvedTheme): CmState.Ext
                 </div>
             }
 
+            }
+
             <div class="code-editor-dialog__body" #editorHost></div>
 
+            @if (host === null) {
             <div class="code-editor-dialog__footer">
                 <span class="code-editor-dialog__status">{{ statusText() }}</span>
                 <div class="d-flex gap-2">
@@ -189,6 +198,7 @@ function themeExtension(cm: CodeMirrorBundle, theme: ResolvedTheme): CmState.Ext
                     </button>
                 </div>
             </div>
+            }
         </div>
     `,
     styles: [`
@@ -200,6 +210,8 @@ function themeExtension(cm: CodeMirrorBundle, theme: ResolvedTheme): CmState.Ext
             border-radius: var(--cms-radius-lg);
             overflow: hidden;
         }
+        /* Drawn in a host page: the page draws the bar, and the editor fills what it is given. */
+        .code-editor-dialog--hosted { width: 100%; height: 100%; border-radius: 0; }
         .code-editor-dialog__header {
             display: flex; align-items: center; justify-content: space-between;
             padding: 10px 16px;
@@ -246,7 +258,9 @@ function themeExtension(cm: CodeMirrorBundle, theme: ResolvedTheme): CmState.Ext
 export class CodeEditorComponent implements OnDestroy, AfterViewInit {
     @ViewChild('editorHost', { static: true }) editorHost!: ElementRef;
 
-    private readonly dialogRef  = inject(DialogRef);
+    private readonly dialogRef  = inject(DialogRef, { optional: true });
+    /** The page this editor is drawn in, in place of its dialog; null when it is its own dialog. */
+    protected readonly host     = inject(EDITOR_HOST, { optional: true });
     private readonly data       = inject(DIALOG_DATA) as { node: VfsNodeDto };
     private readonly http       = inject(HttpClient);
     private readonly store      = inject(Store);
@@ -298,6 +312,9 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
      */
     private themeCompartment?: CmState.Compartment;
 
+    /** Read only or editable, switched in place as the host's mode says. */
+    private editableCompartment?: CmState.Compartment;
+
     constructor() {
         // beforeunload half of the guard: the per-dialog confirm
         // cannot see a tab close or a reload. Disposed with the component, so
@@ -328,6 +345,12 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
                 effects: this.themeCompartment.reconfigure(themeExtension(this.cm, resolved)),
             });
         });
+        // Hosted: reading and editing switch in place, the same view.
+        effect(() => {
+            const readOnly = this.host?.readOnly() ?? false;
+            if (!this.cm || !this.editorView || !this.editableCompartment) return;
+            this.editorView.dispatch({ effects: this.editableCompartment.reconfigure(editableExtension(this.cm, readOnly)) });
+        });
     }
 
     ngAfterViewInit(): void {
@@ -352,11 +375,22 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
                 // A read that names no version: shown and editable, never saved over -- there is nothing to name.
                 if (!contentHash) this.notice.set('unversioned');
                 this.initEditor(content);
+                if (this.host !== null) {
+                    if (!contentHash) {
+                        this.host.refused('The version of this file could not be read, so it is never saved over.');
+                    } else {
+                        this.host.register({
+                            save: version => this.saveOver(version),
+                            text: () => this.editorView?.state.doc.toString() ?? content,
+                        });
+                    }
+                }
             },
             error: () => {
                 // Never an empty, editable file: a Save would have overwritten the real one with nothing.
                 this.loading.set(false);
                 this.notice.set('unreadable');
+                this.host?.refused('This file could not be read, so it cannot be edited here.');
             },
         });
     }
@@ -370,6 +404,7 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
             this.cm = cm;
             const { EditorView, keymap } = cm.view;
             this.themeCompartment = new cm.state.Compartment();
+            this.editableCompartment = new cm.state.Compartment();
 
             this.editorView = new EditorView({
                 doc: content,
@@ -378,10 +413,14 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
                     EditorView.lineWrapping, // wrap long lines instead of horizontal scroll (content files have long HTML lines)
                     detectLanguage(cm, this.node.mimeType ?? ''),
                     this.themeCompartment.of(themeExtension(cm, this.theme.resolved())),
+                    this.editableCompartment.of(editableExtension(cm, this.host?.readOnly() ?? false)),
                     EditorView.updateListener.of(update => {
-                        if (update.docChanged) this.dirty.set(true);
+                        if (!update.docChanged) return;
+                        this.dirty.set(true);
+                        this.host?.changed();
                     }),
-                    keymap.of([{ key: 'Mod-s', run: () => { this.save(); return true; } }]),
+                    // Hosted, Save is the host's bar.
+                    ...(this.host === null ? [keymap.of([{ key: 'Mod-s', run: () => { this.save(); return true; } }])] : []),
                 ],
                 parent: this.editorHost.nativeElement,
             });
@@ -411,6 +450,40 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
         const held = this.heldChange;
         this.heldChange = null;
         if (held !== null) this.judgeChange(held);
+    }
+
+    /**
+     * Hosted: the text saved over `version` (If-Match), answering the version written. A file saved meanwhile (412)
+     * or deleted meanwhile (404) is refused with the server's sentence, and nothing is overwritten or made again.
+     */
+    saveOver(version: string): Promise<string> {
+        const url = this.store.selectSnapshot(AppConfigState.manifest)?.vfs?.fileContentUrl
+            ?.replace('{path}', encodeURIComponent(this.target().path));
+        if (!this.editorView || !url) return Promise.reject(new HostedSaveRefused(0, null));
+        const content = this.editorView.state.doc.toString();
+        const headers = new HttpHeaders({ 'If-Match': `"${version}"` });
+        this.saving.set(true);
+        return new Promise<string>((resolve, reject) => {
+            this.http.put<{ contentHash?: string | null }>(url, { content }, { headers }).pipe(
+                takeUntilDestroyed(this.destroyRef),
+            ).subscribe({
+                next: res => {
+                    const written = res?.contentHash ?? version;
+                    this.target.update(t => ({ ...t, version: written }));
+                    this.dirty.set(false);
+                    this.saving.set(false);
+                    this.releaseHeldChange();
+                    resolve(written);
+                },
+                error: (err: unknown) => {
+                    this.saving.set(false);
+                    this.releaseHeldChange();
+                    const status = err instanceof HttpErrorResponse ? err.status : 0;
+                    const detail = err instanceof HttpErrorResponse ? (err.error as { detail?: unknown } | null)?.detail : null;
+                    reject(new HostedSaveRefused(status, typeof detail === 'string' && detail !== '' ? detail : null));
+                },
+            });
+        });
     }
 
     save(): void {
@@ -513,7 +586,7 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
      */
     close(): void {
         if (!this.dirty()) {
-            this.dialogRef.close();
+            this.dialogRef?.close();
 
             return;
         }
@@ -521,7 +594,7 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
         this.confirm.confirmDiscard(this.node.name).pipe(
             takeUntilDestroyed(this.destroyRef),
         ).subscribe((discard) => {
-            if (discard) this.dialogRef.close();
+            if (discard) this.dialogRef?.close();
         });
     }
 
