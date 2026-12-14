@@ -9,7 +9,7 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
-## Unreleased
+## 2.0.0-alpha.8 - 2026-12-14
 
 - **An editor's bar** (`cms-editor-bar`): the file's name, why it is read only when it is, the switch between
   reading and editing where the person may edit, Save as a split button (Save and close and Save as behind its
