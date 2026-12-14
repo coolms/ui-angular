@@ -15,6 +15,7 @@ import { LocalizedTextFieldComponent } from './fields/localized-text-field.compo
 import { OptionsEditorFieldComponent } from './fields/options-editor-field.component';
 import { IntlPhoneFieldComponent }     from './fields/intl-phone-field.component';
 import { RegistryFieldComponent } from './fields/registry-field.component';
+import { DualListboxFieldComponent } from './fields/dual-listbox-field.component';
 
 @Component({
     selector: 'app-dynamic-field',
@@ -34,6 +35,7 @@ import { RegistryFieldComponent } from './fields/registry-field.component';
     LocalizedTextFieldComponent,
     OptionsEditorFieldComponent,
     IntlPhoneFieldComponent,
+    DualListboxFieldComponent,
     RegistryFieldComponent
 ],
     template: `
@@ -56,6 +58,7 @@ import { RegistryFieldComponent } from './fields/registry-field.component';
             @case ('localizedTextarea') { <app-localized-text-field [item]="item()" [formGroup]="formGroup()" [multiline]="true" /> }
             @case ('optionsEditor')     { <app-options-editor-field [item]="item()" [formGroup]="formGroup()" /> }
             @case ('intlPhone')         { <app-intl-phone-field     [item]="item()" [formGroup]="formGroup()" /> }
+            @case ('dualListbox')       { <app-dual-listbox-field   [item]="item()" [formGroup]="formGroup()" /> }
             @default {
                 <!-- Fall through to the shared field-widget registry: a module
                      widget (e.g. tags / taxonomy) renders here; otherwise the
