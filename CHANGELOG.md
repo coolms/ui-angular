@@ -9,7 +9,7 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
-## Unreleased
+## 2.0.0-alpha.9 - 2026-12-14
 
 - **An editor drawn in a host page** (`EDITOR_HOST`, `HostedEditor`, `HostedSaveRefused`): a page that draws the
   editor bar can draw an editor in place of its dialog. The editor draws only its body, tells the host of each change
