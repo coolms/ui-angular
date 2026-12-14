@@ -18,6 +18,7 @@ import { FLOATING_BELOW_THEN_ABOVE } from '../overlay/floating-positions';
 import { UserCalendarPreferencesService } from '../../util/user-calendar-preferences.service';
 import { MonthGridComponent } from './month-grid.component';
 import { TimeOfDayPickerComponent } from './time-of-day-picker.component';
+import { periodLabel, periodText, type PeriodProfile } from '@coolms/ui-client';
 import { formatLocalDate, formatLocalTime } from './prefs-format';
 
 /**
@@ -57,7 +58,7 @@ export interface DateTimeRangeValue {
                     [class.picker__trigger--sm]="size() === 'sm'"
                     [disabled]="disabled()"
                     [attr.aria-expanded]="open()"
-                    [attr.aria-label]="label() || null"
+                    [attr.aria-label]="label() ? label() + ': ' + spokenValue() : spokenValue()"
                     (click)="toggle()">
                 <span class="picker__value" [class.picker__value--placeholder]="!hasValue()">
                     {{ displayValue() }}
@@ -478,26 +479,30 @@ export class DateTimeRangePickerComponent implements OnDestroy {
 
     readonly hasValue = computed(() => this._value() !== null);
 
-    readonly displayValue = computed(() => {
+    /** The person's profile, as the period reads it. */
+    private readonly profile = computed((): PeriodProfile => ({
+        dateFormat: this.userPrefs.dateFormat(),
+        timeFormat: this.userPrefs.timeFormat(),
+        timeZone: this.userPrefs.tz(),
+    }));
+
+    /** The value as the period takes it: dates alone when all day (a parent may send ISO with a time even then). */
+    private readonly periodValue = computed(() => {
         const v = this._value();
-        if (!v) return 'Select datetime range';
-        const dateFmt = this.userPrefs.dateFormat();
-        const timeFmt = this.userPrefs.timeFormat();
-        if (v.allDay) {
-            // Parent may send ISO-with-T even when allDay=true (e.g.
-            // `2026-05-20T00:00:00.000Z`). `formatLocalDate` requires
-            // bare YYYY-MM-DD, so slice defensively here so the display
-            // never falls back to raw ISO.
-            const sDate = v.start.slice(0, 10);
-            const eDate = v.end.slice(0, 10);
-            return `${formatLocalDate(sDate, dateFmt)} → ${formatLocalDate(eDate, dateFmt)}`;
-        }
-        const sParts = isoToParts(v.start);
-        const eParts = isoToParts(v.end);
-        if (!sParts || !eParts) return `${v.start} → ${v.end}`;
-        const sStr = `${formatLocalDate(sParts.date, dateFmt)} ${formatLocalTime(sParts.time, timeFmt)}`;
-        const eStr = `${formatLocalDate(eParts.date, dateFmt)} ${formatLocalTime(eParts.time, timeFmt)}`;
-        return `${sStr} → ${eStr}`;
+        if (!v) return null;
+        return v.allDay ? { start: v.start.slice(0, 10), end: v.end.slice(0, 10), allDay: true } : v;
+    });
+
+    /** The field's text: the period in the profile's formats, compact ("9-11 Nov 2026", "9 Nov, 10:00-11:00"). */
+    readonly displayValue = computed(() => {
+        const v = this.periodValue();
+        return v ? periodText(v, this.profile()) : 'Select datetime range';
+    });
+
+    /** The same period spoken, for the field's accessible name. */
+    protected readonly spokenValue = computed(() => {
+        const v = this.periodValue();
+        return v ? periodLabel(v, this.profile()) : 'No period chosen';
     });
 
     readonly pendingStartDisplay = computed(() => {
