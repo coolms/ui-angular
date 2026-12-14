@@ -4,14 +4,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { ReactiveFormsModule, FormBuilder, FormGroup, ValidatorFn, Validators, AbstractControl } from '@angular/forms';
 import { FormRenderService } from './form-render.service';
-import { ErrorHandlerService, FormRenderDefinition, FieldItem } from '@coolms/core-angular';
+import { ErrorHandlerService, FormAction, FormRenderDefinition, FieldItem } from '@coolms/core-angular';
 import { DynamicLayoutComponent } from './dynamic-layout.component';
 import { StateComponent } from '../ui/state/state.component';
+import { CmsSplitButtonComponent, type SplitButtonItem } from '../ui/split-button/cms-split-button.component';
 
 @Component({
     selector: 'app-dynamic-form',
     standalone: true,
-    imports: [CmsLoaderComponent, ReactiveFormsModule, DynamicLayoutComponent, StateComponent],
+    imports: [CmsLoaderComponent, ReactiveFormsModule, DynamicLayoutComponent, StateComponent, CmsSplitButtonComponent],
     changeDetection: ChangeDetectionStrategy.Eager,
     template: `
         @if (loading()) {
@@ -46,11 +47,23 @@ import { StateComponent } from '../ui/state/state.component';
                              as the public SSR site will (Submit/Cancel/…). -->
                         <div class="form-actions">
                             @for (action of def.actions; track action.name) {
-                                <button [type]="action.type" [name]="action.name"
-                                        class="cms-btn" [class]="actionClass(action.variant)"
-                                        [disabled]="submitDisabled()">
-                                    {{ action.label }}
-                                </button>
+                                @if (action.menu?.length) {
+                                    <!-- An action with further actions: a split button, the action one press, the
+                                         rest behind its arrow (only what the person may run is declared). -->
+                                    <cms-split-button [label]="action.label"
+                                                      [items]="menuOf(action)"
+                                                      [variant]="action.variant === 'primary' ? 'primary' : 'secondary'"
+                                                      [primaryReason]="submitDisabled() ? 'The form cannot be sent now.' : null"
+                                                      [attr.data-action]="action.name"
+                                                      (primary)="runAction(action, null)"
+                                                      (chosen)="runAction(action, $event)" />
+                                } @else {
+                                    <button [type]="action.type" [name]="action.name"
+                                            class="cms-btn" [class]="actionClass(action.variant)"
+                                            [disabled]="submitDisabled()">
+                                        {{ action.label }}
+                                    </button>
+                                }
                             }
                         </div>
                     } @else {
@@ -199,15 +212,34 @@ export class DynamicFormComponent implements OnInit {
             .subscribe(() => this.formChanged.emit());
     }
 
-    submit(): void {
+    submit(chosen: Readonly<Record<string, string>> = {}): void {
         if (this.formGroup().invalid) {
             this.formGroup().markAllAsTouched();
             return;
         }
         this.saving.set(true);
         this.serverError.set(null);
-        const value = { ...this.asDeclaredTypes(this.formGroup().getRawValue()), ...this.extraPayload() };
+        const value = { ...this.asDeclaredTypes(this.formGroup().getRawValue()), ...this.extraPayload(), ...chosen };
         this.submitted.emit(value);
+    }
+
+    /** An action's menu as the split button's items. */
+    menuOf(action: FormAction): SplitButtonItem[] {
+        return (action.menu ?? []).map((item) => ({ id: item.id, label: item.label }));
+    }
+
+    /**
+     * A split button pressed: its primary does what the action's own button does (submit sends the form, reset
+     * clears it); a menu item sends the form with the action's name set to the item's id, the pair a native form
+     * posts for the button pressed.
+     */
+    runAction(action: FormAction, itemId: string | null): void {
+        if (itemId !== null) {
+            this.submit({ [action.name]: itemId });
+            return;
+        }
+        if (action.type === 'submit') this.submit();
+        if (action.type === 'reset') this.formGroup().reset();
     }
 
     /** Call from parent on server error after submit. */

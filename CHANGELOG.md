@@ -9,6 +9,14 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
+## Unreleased
+
+- **A form's action menu and Dual Listbox field** (the dynamic form): an action that carries a menu is drawn as the
+  split button, its further actions behind the arrow; a menu item sends the form with the action's name set to the
+  item's id, the pair a native form posts. A `dualListbox` field is drawn as the Dual Listbox: its options from the
+  data source (inline, or read from its route; a lazy source shows its first page), its value the list chosen in each
+  option's own type. Needs @coolms/core-angular 2.0.0-alpha.11 or later.
+
 ## 2.0.0-alpha.7 - 2026-12-14
 
 - **Split button** (`cms-split-button`, the design contract's `split-button`): the primary action, one press, and an
