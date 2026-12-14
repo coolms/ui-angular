@@ -83,6 +83,7 @@ export * from './ui/dual-listbox/cms-dual-listbox.component';
 export * from './ui/split-button/cms-split-button.component';
 export * from './ui/editor-bar/cms-editor-bar.component';
 export * from './ui/editor-host/editor-host';
+export * from './ui/auto-grow/cms-auto-grow.directive';
 export * from './ui/pane-toolbar/cms-pane-toolbar.component';
 export * from './ui/pane-toolbar/cms-pane-toolbar.types';
 export * from './ui/pane-toolbar/pane-toolbar-layout';
