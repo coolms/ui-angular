@@ -11,6 +11,10 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **An editor's bar** (`cms-editor-bar`): the file's name, why it is read only when it is, the switch between
+  reading and editing where the person may edit, Save as a split button (Save and close and Save as behind its
+  arrow, each refusal with its reason) and Close; Esc closes unless something inside the editor took it first. It
+  draws the editor shell's state (`@coolms/ui-client`) and hands each press to its host as an `EditorBarCommand`.
 - **A form's action menu and Dual Listbox field** (the dynamic form): an action that carries a menu is drawn as the
   split button, its further actions behind the arrow; a menu item sends the form with the action's name set to the
   item's id, the pair a native form posts. A `dualListbox` field is drawn as the Dual Listbox: its options from the
