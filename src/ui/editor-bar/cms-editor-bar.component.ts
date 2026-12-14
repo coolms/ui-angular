@@ -26,19 +26,19 @@ export type EditorBarCommand = 'save' | 'save-and-close' | 'save-as' | 'close' |
             @if (state().canEdit) {
                 <div class="cms-editor-bar__mode" role="group" aria-label="Mode">
                     <button type="button" class="cms-btn cms-btn-sm" data-test="cms-editor-bar-read"
-                            [attr.aria-pressed]="state().mode === 'view'" (click)="command.emit({ mode: 'view' })">Read</button>
+                            [attr.aria-pressed]="state().mode === 'view'" (click)="pressed.emit({ mode: 'view' })">Read</button>
                     <button type="button" class="cms-btn cms-btn-sm" data-test="cms-editor-bar-edit"
-                            [attr.aria-pressed]="state().mode === 'edit'" (click)="command.emit({ mode: 'edit' })">Edit</button>
+                            [attr.aria-pressed]="state().mode === 'edit'" (click)="pressed.emit({ mode: 'edit' })">Edit</button>
                 </div>
             }
             @if (state().mode !== 'refused') {
                 <cms-split-button label="Save" variant="primary" menuLabel="More ways to save"
                                   data-test="cms-editor-bar-save"
                                   [items]="saveItems()" [primaryReason]="blocked()" [busy]="state().saving"
-                                  (primary)="command.emit('save')" (chosen)="onChosen($event)" />
+                                  (primary)="pressed.emit('save')" (chosen)="onChosen($event)" />
             }
             <button type="button" class="cms-btn cms-btn-sm cms-editor-bar__close" data-test="cms-editor-bar-close"
-                    aria-label="Close" title="Close" (click)="command.emit('close')">
+                    aria-label="Close" title="Close" (click)="pressed.emit('close')">
                 <i class="bi bi-x-lg" aria-hidden="true"></i>
             </button>
         </header>
@@ -59,7 +59,7 @@ export class CmsEditorBarComponent {
     readonly state = input.required<EditorShellState>();
     /** Why Save as cannot run with this editor, or null when it can. */
     readonly saveAsReason = input<string | null>(null);
-    readonly command = output<EditorBarCommand>();
+    readonly pressed = output<EditorBarCommand>();
 
     /** Why Save cannot run now (the split button's reason), or null. */
     protected readonly blocked = computed(() => saveBlocked(this.state()));
@@ -70,8 +70,8 @@ export class CmsEditorBarComponent {
     ]);
 
     protected onChosen(id: string): void {
-        if (id === 'save-close') this.command.emit('save-and-close');
-        if (id === 'save-as') this.command.emit('save-as');
+        if (id === 'save-close') this.pressed.emit('save-and-close');
+        if (id === 'save-as') this.pressed.emit('save-as');
     }
 
     /** Esc closes, unless something inside took it first (a menu or popup marks the key handled). */
@@ -79,6 +79,6 @@ export class CmsEditorBarComponent {
     protected onEscape(event: Event): void {
         if (event.defaultPrevented) return;
         event.preventDefault();
-        this.command.emit('close');
+        this.pressed.emit('close');
     }
 }

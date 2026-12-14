@@ -11,7 +11,7 @@ const FACTS: EditorFacts = {
 @Component({
     standalone: true,
     imports: [CmsEditorBarComponent],
-    template: `<cms-editor-bar [state]="state()" (command)="got.push($event)" />`,
+    template: `<cms-editor-bar [state]="state()" (pressed)="got.push($event)" />`,
 })
 class HostComponent {
     readonly state = signal<EditorShellState>(openEditor(FACTS));
