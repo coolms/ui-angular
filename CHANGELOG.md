@@ -9,7 +9,7 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
-## Unreleased
+## 2.0.0-alpha.10 - 2026-12-14
 
 - **The date-time range field reads the period** (`@coolms/ui-client` 0.1.0-alpha.15, now required): compact, in
   the person's profile formats, never the device's ("9-11 Nov 2026", "9 Nov, 10:00-11:00"; a numeric profile shows each
