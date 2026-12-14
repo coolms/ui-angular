@@ -23,4 +23,14 @@ export interface SpaceDto {
      * and Document have no publishing flow that needs a site.
      */
     readonly siteSlug?:  string | null;
+    /**
+     * Whose space it is, where the server says: personal, shared or section. A section's space is shown as
+     * "Section: " and the section's own label; absent (an older server, another producer), the label is shown as is.
+     */
+    readonly kind?:      string | null;
+}
+
+/** What a space is called on screen: a section's space prefixed "Section: ", every other one by its own label. */
+export function spaceTitle(space: Pick<SpaceDto, 'label' | 'kind'>): string {
+    return space.kind === 'section' ? `Section: ${space.label}` : space.label;
 }
