@@ -12,7 +12,7 @@ import {
     untracked,
 } from '@angular/core';
 import { UserPreferencesService } from '@coolms/core-angular';
-import { SpaceDto } from './space-dto';
+import { SpaceDto, spaceTitle } from './space-dto';
 
 /**
  * Generic accordion shell for library "spaces" (Media, Document, ...).
@@ -50,7 +50,7 @@ import { SpaceDto } from './space-dto';
                             {{ showsBody(space.key) ? '▾' : '▸' }}
                         </span>
                         <i class="bi bi-folder2 accordion-icon"></i>
-                        <span class="accordion-label text-truncate">{{ space.label }}</span>
+                        <span class="accordion-label text-truncate">{{ title(space) }}</span>
                         @if (space.badge) {
                             <span class="accordion-badge">{{ space.badge }}</span>
                         }
@@ -112,6 +112,8 @@ import { SpaceDto } from './space-dto';
     `],
 })
 export class ExplorerAccordionComponent implements OnInit {
+    /** A space as it is called on screen (a section's prefixed "Section: "). */
+    protected readonly title = spaceTitle;
     private readonly prefs = inject(UserPreferencesService);
 
     /** Namespace under `accordion.{persistKey}.expanded`. */
