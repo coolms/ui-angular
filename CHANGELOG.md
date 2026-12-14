@@ -9,6 +9,14 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
+## Unreleased
+
+- **An editor drawn in a host page** (`EDITOR_HOST`, `HostedEditor`, `HostedSaveRefused`): a page that draws the
+  editor bar can draw an editor in place of its dialog. The editor draws only its body, tells the host of each change
+  and of a file it cannot edit, and hands it a save over the version the host names. The code editor is the first:
+  hosted, it saves over the version named (If-Match), answers the version written or the server's refusal (412,
+  404), and follows the host's read only in place. As a dialog it is unchanged.
+
 ## 2.0.0-alpha.8 - 2026-12-14
 
 - **An editor's bar** (`cms-editor-bar`): the file's name, why it is read only when it is, the switch between
