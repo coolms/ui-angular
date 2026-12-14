@@ -9,6 +9,12 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
+## Unreleased
+
+- **A text box that grows with its text** (`cmsAutoGrow` on a textarea): it starts at one line, grows as text is
+  typed or set from code, shrinks back as text is removed, and stops at `cmsAutoGrowMax` lines when given (then it
+  scrolls).
+
 ## 2.0.0-alpha.9 - 2026-12-14
 
 - **An editor drawn in a host page** (`EDITOR_HOST`, `HostedEditor`, `HostedSaveRefused`): a page that draws the
