@@ -1,4 +1,4 @@
-import { Directive, ElementRef, afterNextRender, inject, input } from '@angular/core';
+import { Directive, ElementRef, afterEveryRender, afterNextRender, inject, input } from '@angular/core';
 
 /**
  * A textarea that starts at one line and grows with its text, up to `cmsAutoGrowMax` lines when given (then it
@@ -21,26 +21,21 @@ export class CmsAutoGrowDirective {
     protected scrolls = false;
     private readonly element = inject<ElementRef<HTMLTextAreaElement>>(ElementRef).nativeElement;
 
+    /** The text last fitted: a value set from code (a model bound later, a reset) fires no input event. */
+    private fitted: string | null = null;
+
     constructor() {
         afterNextRender(() => this.fit());
-        // A value set from code (a model bound later, a reset) fires no input event: follow it as well.
-        const descriptor = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
-        if (descriptor?.set && descriptor.get) {
-            const { get, set } = descriptor;
-            Object.defineProperty(this.element, 'value', {
-                configurable: true,
-                get: () => get.call(this.element),
-                set: (v: string) => {
-                    set.call(this.element, v);
-                    this.fit();
-                },
-            });
-        }
+        // After every render, a value that changed without an input event is fitted too.
+        afterEveryRender(() => {
+            if (this.element.value !== this.fitted) this.fit();
+        });
     }
 
     /** The height of the text, within the limit. */
     fit(): void {
         const el = this.element;
+        this.fitted = el.value;
         el.style.height = 'auto';
         const style = getComputedStyle(el);
         const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4;

@@ -45,6 +45,7 @@ describe('CmsAutoGrowDirective', () => {
     it('follows a value set from code', () => {
         const one = type('one');
         area().value = 'a\nb\nc';
+        fixture.detectChanges();
         expect(area().getBoundingClientRect().height).toBeGreaterThan(one + 30);
     });
 
