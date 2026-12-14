@@ -9,7 +9,7 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
-## Unreleased
+## 2.0.0-alpha.7 - 2026-12-14
 
 - **Split button** (`cms-split-button`, the design contract's `split-button`): the primary action, one press, and an
   arrow opening a menu of the further actions in the overlay layer (Save, with Save and close and Save as). Its state
