@@ -11,6 +11,11 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **The date-time range field reads the period** (`@coolms/ui-client` 0.1.0-alpha.15, now required): compact, in
+  the person's profile formats, never the device's ("9-11 Nov 2026", "9 Nov, 10:00-11:00"; a numeric profile shows each
+  end in it), and named for a screen reader with the same period spoken. The profile date and time helpers the
+  pickers use now come from the period, so every drawing shares one set of rules.
+
 - **A text box that grows with its text** (`cmsAutoGrow` on a textarea): it starts at one line, grows as text is
   typed or set from code, shrinks back as text is removed, and stops at `cmsAutoGrowMax` lines when given (then it
   scrolls).

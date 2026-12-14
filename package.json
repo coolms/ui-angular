@@ -24,7 +24,7 @@
     "@codemirror/view": "^6.40.0",
     "@coolms/core-angular": "^2.0.0-alpha.11",
     "@coolms/editor-angular": "^2.0.0-alpha.1",
-    "@coolms/ui-client": "^0.1.0-alpha.12",
+    "@coolms/ui-client": "^0.1.0-alpha.15",
     "@ngxs/store": "^22.0.0",
     "centrifuge": "^5.5.3",
     "codemirror": "^6.0.2",

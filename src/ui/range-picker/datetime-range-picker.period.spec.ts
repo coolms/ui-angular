@@ -1,0 +1,69 @@
+import { Component, signal } from '@angular/core';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { UserCalendarPreferencesService } from '../../util/user-calendar-preferences.service';
+import { DateTimeRangePickerComponent, type DateTimeRangeValue } from './datetime-range-picker.component';
+
+const PREFS = {
+    tz: signal('Europe/Berlin'),
+    dateFormat: signal('dd MMM yyyy'),
+    timeFormat: signal<'12h' | '24h'>('24h'),
+    firstDay: signal<0 | 1>(1),
+    ensureLoaded: () => Promise.resolve(),
+};
+
+@Component({
+    standalone: true,
+    imports: [DateTimeRangePickerComponent],
+    template: `<app-datetime-range-picker [value]="value()" label="When" />`,
+})
+class HostComponent {
+    readonly value = signal<DateTimeRangeValue | null>(null);
+}
+
+/**
+ * The range picker's field reads the period compactly in the person's profile formats ("9-11 Nov 2026",
+ * "9 Nov, 10:00-11:00"), never the device's, and is named for a screen reader with the same period spoken.
+ */
+describe('the date-time range field reads the period', () => {
+    let fixture: ComponentFixture<HostComponent>;
+    const trigger = (): HTMLButtonElement => (fixture.nativeElement as HTMLElement).querySelector('.picker__trigger')!;
+    const text = (): string => trigger().querySelector('.picker__value')!.textContent!.trim();
+    const show = (value: DateTimeRangeValue | null): void => {
+        fixture.componentInstance.value.set(value);
+        fixture.detectChanges();
+    };
+
+    beforeEach(() => {
+        PREFS.dateFormat.set('dd MMM yyyy');
+        PREFS.timeFormat.set('24h');
+        TestBed.configureTestingModule({
+            imports: [HostComponent],
+            providers: [{ provide: UserCalendarPreferencesService, useValue: PREFS }],
+        });
+        fixture = TestBed.createComponent(HostComponent);
+        fixture.detectChanges();
+    });
+
+    it('all day across days, compact, with its spoken name', () => {
+        show({ start: '2026-11-09', end: '2026-11-11', allDay: true });
+        expect(text()).toBe('9-11 Nov 2026');
+        expect(trigger().getAttribute('aria-label')).toBe('When: 9 to 11 Nov 2026');
+    });
+
+    it('one day with times', () => {
+        show({ start: '2026-11-09T10:00:00', end: '2026-11-09T11:00:00', allDay: false });
+        expect(text()).toBe('9 Nov, 10:00-11:00');
+    });
+
+    it("a numeric profile shows each end in it, never the device's format", () => {
+        PREFS.dateFormat.set('yyyy-MM-dd');
+        show({ start: '2026-11-09T00:00:00.000Z', end: '2026-11-11T00:00:00.000Z', allDay: true });
+        expect(text()).toBe('2026-11-09 → 2026-11-11');
+    });
+
+    it('empty, it says so', () => {
+        show(null);
+        expect(text()).toBe('Select datetime range');
+        expect(trigger().getAttribute('aria-label')).toBe('When: No period chosen');
+    });
+});
