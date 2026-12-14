@@ -11,6 +11,11 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **Split button** (`cms-split-button`, the design contract's `split-button`): the primary action, one press, and an
+  arrow opening a menu of the further actions in the overlay layer (Save, with Save and close and Save as). Its state
+  and keys are @coolms/ui-client's split button core; a refused primary or item stays pressable and reachable, says its
+  reason and runs nothing, and a refused item keeps the menu open; busy says it is running and takes no second press.
+  Needs @coolms/ui-client 0.1.0-alpha.12 or later.
 - **No meta tone** (as decided on 2026-12-03 by the product owner): each colour has one meaning, and the purple meta tokens are not one. The kit uses none of them; a new check, `npm run lint:meta` (a CI job), fails on any use.
 - **No dash as a separator in the words a person sees** (as decided on 2026-11-27 by the product owner): an empty choice reads as its words ("Select", "None", "Any", "Country"), not between dashes; a datagrid filter that holds nothing reads "Any module" (the column's label in sentence case, an abbreviation kept); the pane toolbar's refused action reads "Label: reason"; the empty states and hints say it in two sentences or with a colon. A new check, `npm run lint:ui-text`, reads the templates, their bound read attributes and the label-like inputs' defaults, and runs in CI.
 - **A date in a list is drawn whole**: a `date`, `datetime` or `time` cell no longer truncates ("2026-07-30 …"), so its column takes the date's width. A column that sets `truncate` itself still decides.
