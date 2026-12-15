@@ -1,13 +1,17 @@
+import { CdkDrag, CdkDragPlaceholder, CdkDragPreview, CdkDropList, CdkDropListGroup, type CdkDragDrop, type CdkDragStart } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import {
     createDualListbox,
     chosenIds,
+    dragged,
+    drop,
     key,
     moveAll,
     moveOne,
     moveSelected,
     movable,
     pick,
+    reorder,
     setSearch,
     sideOf,
     visible,
@@ -31,6 +35,8 @@ export interface DualListboxLabels {
     readonly emptyAvailable: string;
     readonly emptyChosen: string;
     readonly noMatch: string;
+    readonly moveUp: string;
+    readonly moveDown: string;
 }
 
 export const DUAL_LISTBOX_LABELS: DualListboxLabels = {
@@ -45,6 +51,8 @@ export const DUAL_LISTBOX_LABELS: DualListboxLabels = {
     emptyAvailable: 'Nothing left to add',
     emptyChosen: 'Nothing chosen yet',
     noMatch: 'Nothing matches',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
 };
 
 let nextId = 0;
@@ -64,9 +72,10 @@ let nextId = 0;
 @Component({
     selector: 'cms-dual-listbox',
     standalone: true,
+    imports: [CdkDropListGroup, CdkDropList, CdkDrag, CdkDragPlaceholder, CdkDragPreview],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <div class="cms-dual-listbox" role="group" [attr.aria-label]="words().available + ', ' + words().chosen">
+        <div class="cms-dual-listbox" role="group" [attr.aria-label]="words().available + ', ' + words().chosen" cdkDropListGroup>
             @for (side of sides; track side) {
                 @let here = sideState(side);
                 @let shown = shownOn(side);
@@ -82,7 +91,9 @@ let nextId = 0;
                     <ul class="cms-dual-listbox__list" role="listbox" aria-multiselectable="true" tabindex="0"
                         [id]="uid + '-' + side" [attr.aria-labelledby]="uid + '-' + side + '-title'"
                         [attr.aria-activedescendant]="here.active ? optionId(side, here.active) : null"
-                        (keydown)="onKey(side, $event)">
+                        (keydown)="onKey(side, $event)"
+                        cdkDropList [cdkDropListData]="side" [cdkDropListSortingDisabled]="side === 'available' || !orderable()"
+                        (cdkDropListDropped)="onDrop($event)">
                         @for (item of shown; track item.id) {
                             <li role="option" class="cms-dual-listbox__item" [id]="optionId(side, item.id)"
                                 [attr.aria-selected]="here.selected.has(item.id)"
@@ -90,7 +101,18 @@ let nextId = 0;
                                 [class.is-selected]="here.selected.has(item.id)"
                                 [class.is-active]="here.active === item.id"
                                 [class.is-fixed]="item.fixed"
+                                [class.is-carried]="carried().includes(item.id)"
+                                cdkDrag [cdkDragData]="item.id" [cdkDragDisabled]="item.fixed === true"
+                                [cdkDragStartDelay]="dragDelay" (cdkDragStarted)="onDragStart(side, $event)"
+                                (cdkDragEnded)="carried.set([])"
                                 (click)="onPick(side, item, $event)" (dblclick)="onMoveOne(side, item)">
+                                <div *cdkDragPlaceholder class="cms-dual-listbox__drop-line" aria-hidden="true"></div>
+                                <div *cdkDragPreview class="cms-dual-listbox__preview">
+                                    {{ item.label }}
+                                    @if (carried().length > 1) {
+                                        <span class="cms-dual-listbox__preview-count">{{ carried().length }}</span>
+                                    }
+                                </div>
                                 <span class="cms-dual-listbox__label">{{ item.label }}</span>
                                 @if (item.description) {
                                     <span class="cms-dual-listbox__description">{{ item.description }}</span>
@@ -100,6 +122,18 @@ let nextId = 0;
                             <li class="cms-dual-listbox__empty" role="presentation">{{ emptyOn(side) }}</li>
                         }
                     </ul>
+                    @if (side === 'chosen' && orderable()) {
+                        <div class="cms-dual-listbox__order">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-move="up"
+                                    [disabled]="movableOn('chosen') === 0" (click)="onReorder('up')">
+                                {{ words().moveUp }}
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-move="down"
+                                    [disabled]="movableOn('chosen') === 0" (click)="onReorder('down')">
+                                {{ words().moveDown }}
+                            </button>
+                        </div>
+                    }
                 </section>
                 @if (side === 'available') {
                     <div class="cms-dual-listbox__moves">
@@ -159,6 +193,21 @@ let nextId = 0;
             display: flex; flex-direction: column; gap: var(--cms-space-2, 8px);
             align-self: center; padding-top: var(--cms-space-5, 24px);
         }
+        .cms-dual-listbox__item.is-carried { opacity: .4; }
+        .cms-dual-listbox__order { display: flex; gap: var(--cms-space-2, 8px); margin-top: var(--cms-space-2, 8px); }
+        .cms-dual-listbox__drop-line {
+            height: 2px; margin: -1px 0; background: var(--cms-focus-ring); pointer-events: none;
+        }
+        .cms-dual-listbox__preview {
+            padding: var(--cms-space-2, 8px) var(--cms-space-3, 12px); border-radius: var(--cms-radius-sm, 4px);
+            background: var(--cms-surface); color: var(--cms-text); box-shadow: var(--cms-shadow-md);
+            display: inline-flex; gap: var(--cms-space-2, 8px); align-items: center;
+        }
+        .cms-dual-listbox__preview-count {
+            min-width: 1.5em; padding: 0 .4em; border-radius: 999px; text-align: center;
+            background: var(--cms-primary); color: var(--cms-text-inverse); font-size: var(--cms-font-size-meta, .8rem);
+        }
+        .cdk-drop-list-dragging .cms-dual-listbox__item:not(.cdk-drag-placeholder) { transition: transform 150ms ease; }
         .cms-dual-listbox__said {
             position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
             clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -172,7 +221,9 @@ export class CmsDualListboxComponent {
     readonly chosen = input<readonly string[]>([]);
     /** The page's own words, over the defaults. */
     readonly labels = input<Partial<DualListboxLabels>>({});
-    /** The chosen ids after a move, in the items' order. */
+    /** The chosen list keeps the order the person sets by dragging (where order means priority); off by default. */
+    readonly orderable = input(false);
+    /** The chosen ids after a move, in the chosen list's order (the items' order unless orderable). */
     readonly chosenChange = output<string[]>();
     /** What a move did, for a page that acts on it. */
     readonly moved = output<MoveEvent>();
@@ -182,14 +233,24 @@ export class CmsDualListboxComponent {
     protected readonly words = computed<DualListboxLabels>(() => ({ ...DUAL_LISTBOX_LABELS, ...this.labels() }));
     protected readonly state = signal<DualListboxState>(createDualListbox([], []));
     protected readonly said = signal('');
+    /** The rows a drag carries, drawn faded in their lists while it lasts. */
+    protected readonly carried = signal<readonly string[]>([]);
+    /** A touch drag starts on a long press, so it never fights scrolling; a mouse drag at once. */
+    protected readonly dragDelay = { touch: 400, mouse: 0 };
 
     /** The items or the chosen ids given anew start the lists again from them; the searches are kept. */
     private readonly fromInputs = effect(() => {
         const items = this.items();
         const chosen = this.chosen();
+        const orderable = this.orderable();
         untracked(() => {
             const before = this.state();
-            let next = createDualListbox(items, chosen);
+            // Its own value given back through the two-way binding: the selection and the keyboard place are kept.
+            const mine = chosenIds(before);
+            if (before.items === items && before.orderable === orderable && mine.length === chosen.length && mine.every((id, i) => id === chosen[i])) {
+                return;
+            }
+            let next = createDualListbox(items, chosen, { orderable });
             if (before.available.search !== '') {
                 next = setSearch(next, 'available', before.available.search);
             }
@@ -257,7 +318,7 @@ export class CmsDualListboxComponent {
     }
 
     protected onKey(side: Side, event: KeyboardEvent): void {
-        const step = key(this.state(), side, { key: event.key, shift: event.shiftKey, mod: event.ctrlKey || event.metaKey });
+        const step = key(this.state(), side, { key: event.key, shift: event.shiftKey, mod: event.ctrlKey || event.metaKey, alt: event.altKey });
         if (!step.handled) {
             return;
         }
@@ -269,6 +330,28 @@ export class CmsDualListboxComponent {
         }
     }
 
+    protected onReorder(where: 'up' | 'down'): void {
+        this.apply(reorder(this.state(), where));
+    }
+
+    protected onDragStart(side: Side, event: CdkDragStart<string>): void {
+        this.carried.set(dragged(this.state(), side, event.source.data));
+    }
+
+    /**
+     * A drop: the carried rows go to the list let go on, the drop line before the row now at the drop index of that
+     * list (the dragged row itself left out when the list is its own).
+     */
+    protected onDrop(event: CdkDragDrop<Side, Side, string>): void {
+        const from = event.previousContainer.data;
+        const to = event.container.data;
+        const ids = this.carried().length > 0 ? [...this.carried()] : dragged(this.state(), from, event.item.data);
+        this.carried.set([]);
+        const rows = visible(this.state(), to).filter(i => from !== to || i.id !== event.item.data);
+        const before = rows[event.currentIndex]?.id ?? null;
+        this.apply(drop(this.state(), from, ids, to, before));
+    }
+
     private apply(step: Step): void {
         this.state.set(step.state);
         if (step.event === null || step.event.moved.length === 0) {
@@ -277,7 +360,9 @@ export class CmsDualListboxComponent {
         const event = step.event;
         const labels = new Map(this.state().items.map(i => [i.id, i.label] as const));
         const what = event.moved.length === 1 ? (labels.get(event.moved[0]) ?? '') : `${event.moved.length} items`;
-        this.said.set(`${what} moved to ${event.to === 'chosen' ? this.words().chosen : this.words().available}`);
+        this.said.set(event.reordered === true
+            ? `${what} moved in ${this.words().chosen}`
+            : `${what} moved to ${event.to === 'chosen' ? this.words().chosen : this.words().available}`);
         this.moved.emit(event);
         this.chosenChange.emit(chosenIds(this.state()));
     }

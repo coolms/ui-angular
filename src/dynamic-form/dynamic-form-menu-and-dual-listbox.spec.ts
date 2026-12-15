@@ -80,6 +80,21 @@ describe('DynamicFormComponent: an action menu and a Dual Listbox', () => {
         expect(form.getControl('groups')!.value).toEqual(['sales', 7]);
     });
 
+    it('a Dual Listbox the server says is orderable offers Move up and Move down; one it does not, none', () => {
+        mount([save]);
+        expect(el().querySelector('[data-field="groups"] [data-move="up"]')).toBeNull();
+        fixture.destroy();
+        TestBed.resetTestingModule();
+        const source = groups.dataSource as unknown as { widgetOptions?: Record<string, unknown> };
+        source.widgetOptions = { orderable: true };
+        try {
+            mount([save]);
+            expect(el().querySelector('[data-field="groups"] [data-move="up"]')).not.toBeNull();
+        } finally {
+            delete source.widgetOptions;
+        }
+    });
+
     it('nothing chosen in a required Dual Listbox: the form is not sent', () => {
         const form = mount([save]);
         form.runAction(save, null);

@@ -11,6 +11,13 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **Drag and drop in the dual listbox** (`@coolms/ui-client` 0.1.0-alpha.19, now required): rows drag between the two
+  lists, several selected at once (the preview counts them), the drop place drawn as a line; a touch drag starts on a
+  long press so it never fights scrolling; a fixed row never drags. Click, buttons and keys stay as they were.
+- **An orderable dual listbox** (`orderable`, off by default; a dynamic form takes it from the field's
+  `widgetOptions.orderable`): the chosen list keeps the order the person sets, by dragging, by Move up and Move down,
+  or by Alt with the arrows, Home and End; `chosenChange` gives it back in that order.
+- The dual listbox keeps its selection when its own value comes back through the two-way binding.
 - **The date-time range picker keeps the period's length when the start time moves**: the end moves by the same
   amount, into the next day past midnight, by the period core's own rule (`pickerReduce` of `@coolms/ui-client`
   0.1.0-alpha.18), so the admin's picker behaves as every other drawing of the period.
