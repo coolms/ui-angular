@@ -1,4 +1,4 @@
-import { Component, DestroyRef, input, output, inject, OnInit, signal, computed, effect, untracked, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, input, output, inject, OnInit, signal, computed, effect, untracked, ChangeDetectionStrategy, type TemplateRef } from '@angular/core';
 import { CmsLoaderComponent } from '@coolms/core-angular';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -30,6 +30,7 @@ import { CmsSplitButtonComponent, type SplitButtonItem } from '../ui/split-butto
                     [formGroup]="formGroup()"
                     [formId]="formId()"
                     [context]="context()"
+                    [tabEnds]="tabEnds()"
                 />
                 <!-- Slot for dialog-supplied extra fields that need host context
                      (e.g. the NaviNode template picker, which needs the tree's
@@ -116,6 +117,11 @@ export class DynamicFormComponent implements OnInit {
      *  the public SSR site will) instead of the host Cancel/Save footer. Off by
      *  default so admin CRUD dialogs keep their Cancel/Save footer unchanged. */
     declaredActions = input<boolean>(false);
+    /**
+     * What the host draws at the end of a tab, keyed by the tab's declared name: a section that belongs to one tab
+     * but is not a declared field (Edit User's Account status at the end of Profile). Empty for every other form.
+     */
+    tabEnds         = input<Readonly<Record<string, TemplateRef<unknown>>>>({});
     /**
      * Render no footer at all, because the host owns one.
      *
