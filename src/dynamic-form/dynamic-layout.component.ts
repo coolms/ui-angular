@@ -1,4 +1,5 @@
-import { Component, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, input, signal, ChangeDetectionStrategy, type TemplateRef } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 
 import { FormGroup } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -15,7 +16,7 @@ import { KeepTallestDirective } from '../ui/keep-tallest.directive';
 @Component({
     selector: 'app-dynamic-layout',
     standalone: true,
-    imports: [DynamicFieldComponent, KeepTallestDirective],
+    imports: [DynamicFieldComponent, KeepTallestDirective, NgTemplateOutlet],
     template: `
         @for (node of nodes(); track node.type + (node.name ?? '')) {
             @if (isVisible(node)) {
@@ -101,7 +102,10 @@ import { KeepTallestDirective } from '../ui/keep-tallest.directive';
                                             [nodes]="tab.children ?? []"
                                             [itemsMap]="itemsMap()"
                                             [formGroup]="formGroup()"
-                                            [formId]="formId()" [context]="context()" />
+                                            [formId]="formId()" [context]="context()" [tabEnds]="tabEnds()" />
+                                        @if (tab.name && tabEnds()[tab.name]; as end) {
+                                            <ng-container [ngTemplateOutlet]="end" />
+                                        }
                                     </div>
                                 }
                             </div>
@@ -263,6 +267,8 @@ export class DynamicLayoutComponent {
      * instant client check. Null in contexts without a form id -> client-only gate.
      */
     formId  = input<string | null>(null);
+    /** What a host draws at the end of a tab, by the tab's name (a section the form itself does not declare). */
+    tabEnds = input<Readonly<Record<string, TemplateRef<unknown>>>>({});
     context = input<'create' | 'edit'>('create');
 
     /** Active tab index for this layout instance (used when type === 'tabs'). */

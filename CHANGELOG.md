@@ -11,6 +11,9 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **A section at the end of a tab**: the dynamic form takes `tabEnds`, templates by tab name, and draws each at the end
+  of its tab, after the declared fields (a section that belongs to one tab but is no declared field).
+
 - **The dual listbox's moves are chevrons**: add selected, add all, remove selected, remove all as single and
   double chevrons, each named by its words as tooltip and accessible name (the defaults now say "Add selected" and
   "Remove selected"); the lists take the width freed. In a narrow box (520px or less) the lists stack, the moves sit
