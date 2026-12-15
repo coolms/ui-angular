@@ -42,6 +42,11 @@ export interface DateTimeRangeValue {
     readonly allDay: boolean;
 }
 
+/** The zone this device keeps its clock in. */
+function deviceZone(): string {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
 @Component({
     selector: 'app-datetime-range-picker',
     standalone: true,
@@ -518,9 +523,13 @@ export class DateTimeRangePickerComponent implements OnDestroy {
         return formatLocalDate(d, this.userPrefs.dateFormat()) + t;
     });
 
+    /**
+     * Said only when the profile's zone differs from this device's: times here are always the profile's, and a person
+     * whose device is in that zone needs no line.
+     */
     readonly tzHint = computed<string | null>(() => {
         const tz = this.userPrefs.tz();
-        return tz && tz !== 'UTC' ? `Times shown in ${tz}` : null;
+        return tz && tz !== deviceZone() ? `Times are shown in ${tz}, as set in your profile.` : null;
     });
 
     readonly error = computed<string | null>(() => {

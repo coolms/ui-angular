@@ -9,6 +9,11 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
+## Unreleased
+
+- **The zone line says the profile's zone only when it differs from the device's**: the date-time range picker's line
+  reads "Times are shown in {zone}, as set in your profile.", and is left out when the device keeps the same zone.
+
 ## 2.0.0-alpha.13 - 2026-12-15
 
 - **A section at the end of a tab**: the dynamic form takes `tabEnds`, templates by tab name, and draws each at the end
