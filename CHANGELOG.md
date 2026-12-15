@@ -9,7 +9,7 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
-## Unreleased
+## 2.0.0-alpha.13 - 2026-12-15
 
 - **A section at the end of a tab**: the dynamic form takes `tabEnds`, templates by tab name, and draws each at the end
   of its tab, after the declared fields (a section that belongs to one tab but is no declared field).
@@ -19,7 +19,7 @@ predate this file would be a worse record than not having them.
   "Remove selected"); the lists take the width freed. In a narrow box (520px or less) the lists stack, the moves sit
   between them in a row, and the chevrons turn down and up.
 
-## 2.0.0-alpha.12 - 2026-12-14
+## 2.0.0-alpha.12 - 2026-12-15
 
 - **Drag and drop in the dual listbox** (`@coolms/ui-client` 0.1.0-alpha.19, now required): rows drag between the two
   lists, several selected at once (the preview counts them), the drop place drawn as a line; a touch drag starts on a
@@ -32,7 +32,7 @@ predate this file would be a worse record than not having them.
   amount, into the next day past midnight, by the period core's own rule (`pickerReduce` of `@coolms/ui-client`
   0.1.0-alpha.18), so the admin's picker behaves as every other drawing of the period.
 
-## 2.0.0-alpha.11 - 2026-12-14
+## 2.0.0-alpha.11 - 2026-12-15
 
 - **A split layout action** (`@coolms/core-angular` 2.0.0-alpha.12, now required): an action a layout declares `split`, with
   `entries`, is drawn by the detail footer as the split button (Save, with Save and close behind its arrow); each
