@@ -68,6 +68,33 @@ describe('the date-time range field reads the period', () => {
     });
 });
 
+/** The zone line is said only when the profile's zone differs from the device's, in the words ruled for it. */
+describe("the date-time range picker says the zone only when it differs from the device's", () => {
+    let picker: DateTimeRangePickerComponent;
+    const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            imports: [DateTimeRangePickerComponent],
+            providers: [{ provide: UserCalendarPreferencesService, useValue: PREFS }],
+        });
+        picker = TestBed.createComponent(DateTimeRangePickerComponent).componentInstance;
+    });
+
+    afterEach(() => PREFS.tz.set('Europe/Berlin'));
+
+    it("says nothing when the profile keeps the device's zone", () => {
+        PREFS.tz.set(device);
+        expect(picker.tzHint()).toBeNull();
+    });
+
+    it("says the profile's zone in the ruled words when it differs", () => {
+        const other = device === 'Pacific/Auckland' ? 'America/New_York' : 'Pacific/Auckland';
+        PREFS.tz.set(other);
+        expect(picker.tzHint()).toBe(`Times are shown in ${other}, as set in your profile.`);
+    });
+});
+
 /** A moved start time moves the end with it, keeping the length: the same rule as every other drawing of the period. */
 describe('the date-time range picker keeps the length when the start time moves', () => {
     let picker: DateTimeRangePickerComponent;
