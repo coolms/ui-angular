@@ -55,10 +55,10 @@ describe('the date-time range field reads the period', () => {
         expect(text()).toBe('9 Nov, 10:00-11:00');
     });
 
-    it("a numeric profile shows each end in it, never the device's format", () => {
+    it("a numeric profile shows both ends whole joined by the word, never the device's format", () => {
         PREFS.dateFormat.set('yyyy-MM-dd');
         show({ start: '2026-11-09T00:00:00.000Z', end: '2026-11-11T00:00:00.000Z', allDay: true });
-        expect(text()).toBe('2026-11-09 → 2026-11-11');
+        expect(text()).toBe('2026-11-09 to 2026-11-11');
     });
 
     it('empty, it says so', () => {
