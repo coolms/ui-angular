@@ -49,6 +49,11 @@ export interface ToolbarAction {
     refusal?: string;
     /** A menu button's entries (New): its node's children this context shows, each with its own state. */
     entries?: ToolbarAction[];
+    /**
+     * Drawn as a split button where the bar draws one (the detail footer): the action on its face, its entries behind
+     * the arrow. Where a bar does not, the face acts and the entries are not offered -- never a menu in its place.
+     */
+    split?: boolean;
     /** The node's giving-way priority in a header (meta.overflow): 0 kept in More at every width; lower gives way first. */
     overflow?: number;
 }
@@ -89,8 +94,8 @@ let toolbarCount = 0;
                                     [title]="tooltip(action)"
                                     [attr.aria-label]="action.label ? null : nameOf(action)"
                                     [attr.aria-describedby]="action.locked || action.refusal ? reasonId(action) : null"
-                                    [attr.aria-haspopup]="action.entries?.length ? 'menu' : null"
-                                    [attr.aria-expanded]="action.entries?.length ? openEntriesOf() === action.id : null"
+                                    [attr.aria-haspopup]="action.entries?.length && !action.split ? 'menu' : null"
+                                    [attr.aria-expanded]="action.entries?.length && !action.split ? openEntriesOf() === action.id : null"
                                     (click)="press($event, action)">
                                 <span class="toolbar-btn__icon">
                                     <i class="bi" [ngClass]="'bi-' + action.icon" [attr.data-part]="action.icon ? 'icon' : null" aria-hidden="true"></i>
@@ -104,7 +109,7 @@ let toolbarCount = 0;
                                 @if (action.locked) {
                                     <i class="bi bi-lock-fill toolbar-btn__lock" aria-hidden="true"></i>
                                 }
-                                @if (action.entries?.length) {
+                                @if (action.entries?.length && !action.split) {
                                     <i class="bi bi-chevron-down toolbar-btn__caret" aria-hidden="true"></i>
                                 }
                                 @if (action.locked || action.refusal) {
@@ -156,8 +161,8 @@ let toolbarCount = 0;
                                     [title]="tooltip(action)"
                                     [attr.aria-label]="action.label && !iconsOnly() ? null : nameOf(action)"
                                     [attr.aria-describedby]="action.locked || action.refusal ? reasonId(action) : null"
-                                    [attr.aria-haspopup]="action.entries?.length ? 'menu' : null"
-                                    [attr.aria-expanded]="action.entries?.length ? openEntriesOf() === action.id : null"
+                                    [attr.aria-haspopup]="action.entries?.length && !action.split ? 'menu' : null"
+                                    [attr.aria-expanded]="action.entries?.length && !action.split ? openEntriesOf() === action.id : null"
                                     (click)="press($event, action)">
                                 <span class="toolbar-btn__icon">
                                     <i class="bi" [ngClass]="'bi-' + action.icon" aria-hidden="true"></i>
@@ -171,7 +176,7 @@ let toolbarCount = 0;
                                 @if (action.locked && action.label && !iconsOnly()) {
                                     <i class="bi bi-lock-fill toolbar-btn__lock" aria-hidden="true"></i>
                                 }
-                                @if (action.entries?.length) {
+                                @if (action.entries?.length && !action.split) {
                                     <i class="bi bi-chevron-down toolbar-btn__caret" aria-hidden="true"></i>
                                 }
                                 @if (action.locked || action.refusal) {
@@ -701,7 +706,8 @@ export class PageToolbarComponent {
     /** A press: a menu button opens its entries under it; any other action is emitted; one off with a reason, nothing. */
     protected press(event: MouseEvent, action: ToolbarAction): void {
         if (this.offWithReason(action)) return;
-        const entries = action.entries ?? [];
+        // A split action's face always acts; its entries are the split button's, never a menu here.
+        const entries = action.split ? [] : action.entries ?? [];
         if (entries.length === 0) {
             this.actionClick.emit(action.id);
             return;
