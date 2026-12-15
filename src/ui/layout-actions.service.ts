@@ -80,6 +80,16 @@ export class LayoutActionsService {
             ...(undefined !== a.activeWhen
                 ? { active: this.navi.matchesShowWhen(a.activeWhen, context) }
                 : {}),
+            // A split action's further actions, each resolved with its own conditions; entries come only with split, so
+            // a bar never meets a menu it was not asked for.
+            ...(true === a.split && (a.entries?.length ?? 0) > 0
+                ? {
+                      split: true,
+                      entries: (a.entries ?? [])
+                          .filter(e => this.navi.matchesShowWhen(e.showWhen, context))
+                          .map(e => this.toToolbarAction(e, context)),
+                  }
+                : {}),
         };
     }
 }

@@ -9,6 +9,13 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
+## Unreleased
+
+- **A split layout action** (`@coolms/core-angular` 2.0.0-alpha.12, now required): an action a layout declares `split`, with
+  `entries`, is drawn by the detail footer as the split button (Save, with Save and close behind its arrow); each
+  entry is resolved with its own conditions and acts with its own id. Entries come through only with split, and a
+  bar that does not draw a split (the page toolbar) lets its face act and offers no menu in its place.
+
 ## 2.0.0-alpha.10 - 2026-12-14
 
 - **The date-time range field reads the period** (`@coolms/ui-client` 0.1.0-alpha.15, now required): compact, in

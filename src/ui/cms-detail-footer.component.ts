@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { ToolbarAction } from './page-toolbar.component';
+import { CmsSplitButtonComponent, type SplitButtonItem } from './split-button/cms-split-button.component';
 
 /**
  * Fixed bottom action bar for detail pages.
@@ -23,12 +24,24 @@ import { ToolbarAction } from './page-toolbar.component';
     selector: 'cms-detail-footer',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [CmsSplitButtonComponent],
     template: `
         @if (visibleActions().length > 0) {
             <footer class="cms-detail-footer">
                 @for (a of visibleActions(); track a.id) {
                     @if (a.divider) {
                         <div class="cms-detail-footer__sep"></div>
+                    } @else if (a.split && a.entries?.length) {
+                        <cms-split-button
+                            [label]="a.label ?? a.id"
+                            [variant]="a.primary ? 'primary' : 'secondary'"
+                            [menuLabel]="'More ways to ' + (a.label ?? a.id).toLowerCase()"
+                            [items]="splitItems().get(a.id) ?? []"
+                            [primaryReason]="a.disabled ? (a.refusal ?? a.title ?? NOT_NOW) : null"
+                            [attr.data-action-id]="a.id"
+                            (primary)="actionClick.emit(a.id)"
+                            (chosen)="actionClick.emit($event)"
+                        />
                     } @else {
                         <button
                             type="button"
@@ -80,4 +93,19 @@ export class CmsDetailFooterComponent {
     protected readonly visibleActions = computed(() =>
         this.actions().filter((a) => !a.hidden),
     );
+
+    /** Said for a split action or entry that is off with no reason of its own. */
+    protected readonly NOT_NOW = 'Not available now.';
+
+    /**
+     * Each split action's entries as the split button's items, each off with its reason: made once per change of the
+     * actions, so the button keeps its menu open across renders.
+     */
+    protected readonly splitItems = computed(() => new Map<string, SplitButtonItem[]>(
+        this.visibleActions().filter(a => a.split).map(a => [a.id, (a.entries ?? []).filter(e => !e.hidden).map(e => ({
+            id: e.id,
+            label: e.label ?? e.id,
+            disabledReason: e.disabled ? (e.refusal ?? e.title ?? this.NOT_NOW) : null,
+        }))]),
+    ));
 }
