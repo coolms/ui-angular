@@ -44,9 +44,9 @@ export const DUAL_LISTBOX_LABELS: DualListboxLabels = {
     chosen: 'Chosen',
     searchAvailable: 'Find in available',
     searchChosen: 'Find in chosen',
-    add: 'Add',
+    add: 'Add selected',
     addAll: 'Add all',
-    remove: 'Remove',
+    remove: 'Remove selected',
     removeAll: 'Remove all',
     emptyAvailable: 'Nothing left to add',
     emptyChosen: 'Nothing chosen yet',
@@ -137,21 +137,25 @@ let nextId = 0;
                 </section>
                 @if (side === 'available') {
                     <div class="cms-dual-listbox__moves">
-                        <button type="button" class="btn btn-sm btn-outline-secondary" data-move="add"
-                                [disabled]="sideState('available').selected.size === 0" (click)="onMoveSelected('available')">
-                            {{ words().add }}
+                        <button type="button" class="btn btn-sm btn-outline-secondary cms-dual-listbox__move" data-move="add"
+                                [disabled]="sideState('available').selected.size === 0" (click)="onMoveSelected('available')"
+                                [title]="words().add" [attr.aria-label]="words().add">
+                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" data-move="add-all"
-                                [disabled]="movableOn('available') === 0" (click)="onMoveAll('available')">
-                            {{ words().addAll }}
+                        <button type="button" class="btn btn-sm btn-outline-secondary cms-dual-listbox__move" data-move="add-all"
+                                [disabled]="movableOn('available') === 0" (click)="onMoveAll('available')"
+                                [title]="words().addAll" [attr.aria-label]="words().addAll">
+                            <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" data-move="remove"
-                                [disabled]="sideState('chosen').selected.size === 0" (click)="onMoveSelected('chosen')">
-                            {{ words().remove }}
+                        <button type="button" class="btn btn-sm btn-outline-secondary cms-dual-listbox__move" data-move="remove"
+                                [disabled]="sideState('chosen').selected.size === 0" (click)="onMoveSelected('chosen')"
+                                [title]="words().remove" [attr.aria-label]="words().remove">
+                            <i class="bi bi-chevron-left" aria-hidden="true"></i>
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" data-move="remove-all"
-                                [disabled]="movableOn('chosen') === 0" (click)="onMoveAll('chosen')">
-                            {{ words().removeAll }}
+                        <button type="button" class="btn btn-sm btn-outline-secondary cms-dual-listbox__move" data-move="remove-all"
+                                [disabled]="movableOn('chosen') === 0" (click)="onMoveAll('chosen')"
+                                [title]="words().removeAll" [attr.aria-label]="words().removeAll">
+                            <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
                         </button>
                     </div>
                 }
@@ -160,7 +164,7 @@ let nextId = 0;
         </div>
     `,
     styles: [`
-        :host { display: block; --cms-dual-listbox-height: 280px; }
+        :host { display: block; --cms-dual-listbox-height: 280px; container: dual-listbox / inline-size; }
         .cms-dual-listbox {
             display: grid;
             grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -192,6 +196,14 @@ let nextId = 0;
         .cms-dual-listbox__moves {
             display: flex; flex-direction: column; gap: var(--cms-space-2, 8px);
             align-self: center; padding-top: var(--cms-space-5, 24px);
+        }
+        .cms-dual-listbox__move { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; padding: 0; }
+        .cms-dual-listbox__move .bi { transition: transform 150ms ease; }
+        /* A narrow box: the lists stack, the moves sit between them in a row, and the chevrons turn down and up. */
+        @container dual-listbox (max-width: 520px) {
+            .cms-dual-listbox { grid-template-columns: minmax(0, 1fr); }
+            .cms-dual-listbox__moves { flex-direction: row; justify-content: center; padding-top: 0; }
+            .cms-dual-listbox__move .bi { transform: rotate(90deg); }
         }
         .cms-dual-listbox__item.is-carried { opacity: .4; }
         .cms-dual-listbox__order { display: flex; gap: var(--cms-space-2, 8px); margin-top: var(--cms-space-2, 8px); }

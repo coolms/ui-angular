@@ -171,3 +171,49 @@ describe('CmsDualListboxComponent: drag and drop and an order', () => {
     });
 });
 
+@Component({
+    standalone: true,
+    imports: [CmsDualListboxComponent],
+    template: `<div [style.width.px]="width()"><cms-dual-listbox [items]="items" [chosen]="[]" /></div>`,
+})
+class WidthHostComponent {
+    readonly items = ITEMS;
+    readonly width = signal(900);
+}
+
+/** The moves are chevrons, each named; on a narrow box the lists stack and the chevrons turn down and up. */
+describe('CmsDualListboxComponent: the moves as chevrons', () => {
+    let fixture: ComponentFixture<WidthHostComponent>;
+    const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
+    const move = (m: string): HTMLButtonElement => el().querySelector(`[data-move="${m}"]`)!;
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ imports: [WidthHostComponent] });
+        fixture = TestBed.createComponent(WidthHostComponent);
+        fixture.detectChanges();
+    });
+
+    it('draws each move as its chevron, with its name as tooltip and accessible name, and no words', () => {
+        const expected: [string, string, string][] = [
+            ['add', 'bi-chevron-right', 'Add selected'], ['add-all', 'bi-chevron-double-right', 'Add all'],
+            ['remove', 'bi-chevron-left', 'Remove selected'], ['remove-all', 'bi-chevron-double-left', 'Remove all'],
+        ];
+        for (const [m, icon, name] of expected) {
+            const b = move(m);
+            expect(b.querySelector(`i.${icon}`), m).not.toBeNull();
+            expect([b.title, b.getAttribute('aria-label'), b.textContent!.trim()], m).toEqual([name, name, '']);
+        }
+    });
+
+    it('side by side when wide; stacked with the chevrons turned when narrow', () => {
+        const grid = (): string => getComputedStyle(el().querySelector('.cms-dual-listbox')!).gridTemplateColumns.split(' ').length.toString();
+        const turned = (): string => getComputedStyle(move('add').querySelector('i')!).transform;
+        expect(grid()).toBe('3');
+        expect(turned()).toBe('none');
+        fixture.componentInstance.width.set(360);
+        fixture.detectChanges();
+        expect(grid()).toBe('1');
+        expect(turned()).not.toBe('none');
+    });
+});
+

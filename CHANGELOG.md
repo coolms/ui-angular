@@ -9,6 +9,13 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
+## Unreleased
+
+- **The dual listbox's moves are chevrons**: add selected, add all, remove selected, remove all as single and
+  double chevrons, each named by its words as tooltip and accessible name (the defaults now say "Add selected" and
+  "Remove selected"); the lists take the width freed. In a narrow box (520px or less) the lists stack, the moves sit
+  between them in a row, and the chevrons turn down and up.
+
 ## 2.0.0-alpha.12 - 2026-12-14
 
 - **Drag and drop in the dual listbox** (`@coolms/ui-client` 0.1.0-alpha.19, now required): rows drag between the two
