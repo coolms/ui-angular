@@ -9,6 +9,12 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
+## Unreleased
+
+- **The date-time range picker keeps the period's length when the start time moves**: the end moves by the same
+  amount, into the next day past midnight, by the period core's own rule (`pickerReduce` of `@coolms/ui-client`
+  0.1.0-alpha.18), so the admin's picker behaves as every other drawing of the period.
+
 ## 2.0.0-alpha.11 - 2026-12-14
 
 - **A split layout action** (`@coolms/core-angular` 2.0.0-alpha.12, now required): an action a layout declares `split`, with
