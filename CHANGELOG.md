@@ -9,7 +9,7 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
-## Unreleased
+## 2.0.0-alpha.12 - 2026-12-14
 
 - **Drag and drop in the dual listbox** (`@coolms/ui-client` 0.1.0-alpha.19, now required): rows drag between the two
   lists, several selected at once (the preview counts them), the drop place drawn as a line; a touch drag starts on a
