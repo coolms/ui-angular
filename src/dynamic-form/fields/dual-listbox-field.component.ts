@@ -29,6 +29,7 @@ import { trackControl } from './track-control';
             } @else {
                 <cms-dual-listbox [items]="rows()"
                                   [chosen]="chosenIds()"
+                                  [orderable]="orderable()"
                                   [labels]="{ chosen: item().label }"
                                   (chosenChange)="choose($event)" />
             }
@@ -57,6 +58,8 @@ export class DualListboxFieldComponent implements OnInit {
     protected readonly control = trackControl(computed(() => this.formGroup().get(this.item().alias) as any));
 
     protected readonly labelId = computed(() => `dlb-${this.item().alias}`);
+    /** The field declares an order (`orderable` in its widget options, said by the server): the value keeps it. */
+    protected readonly orderable = computed(() => this.item().dataSource?.widgetOptions?.['orderable'] === true);
     protected readonly help = computed(() => {
         const h = (this.item() as { help?: unknown }).help;
         return typeof h === 'string' && h.trim() !== '' ? h : null;
