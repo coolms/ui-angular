@@ -18,7 +18,7 @@ import { FLOATING_BELOW_THEN_ABOVE } from '../overlay/floating-positions';
 import { UserCalendarPreferencesService } from '../../util/user-calendar-preferences.service';
 import { MonthGridComponent } from './month-grid.component';
 import { TimeOfDayPickerComponent } from './time-of-day-picker.component';
-import { periodLabel, periodText, type PeriodProfile } from '@coolms/ui-client';
+import { periodLabel, periodText, pickerReduce, type PeriodProfile } from '@coolms/ui-client';
 import { formatLocalDate, formatLocalTime } from './prefs-format';
 
 /**
@@ -154,7 +154,7 @@ export interface DateTimeRangeValue {
                                         <span class="overlay__time-label">Start time</span>
                                         <cms-time-of-day-picker
                                             [value]="pendingStartTime()"
-                                            (valueChange)="pendingStartTime.set($event)" />
+                                            (valueChange)="onStartTime($event)" />
                                     </div>
                                     <span class="overlay__time-sep" aria-hidden="true">→</span>
                                     <div class="overlay__time-cell">
@@ -631,6 +631,23 @@ export class DateTimeRangePickerComponent implements OnDestroy {
         this.pendingEndTime.set('17:00');
         this.pendingAllDay.set(false);
         this.hoverEnd.set(null);
+    }
+
+    /** The start time moved: the end moves with it, keeping the period's length (the period core's rule). */
+    onStartTime(time: string): void {
+        const start = this.pendingStartDate(), end = this.pendingEndDate();
+        if (!start || !end) {
+            this.pendingStartTime.set(time);
+            return;
+        }
+        const moved = pickerReduce({
+            month: start.slice(0, 7), start, end,
+            startTime: this.pendingStartTime(), endTime: this.pendingEndTime(), allDay: this.pendingAllDay(),
+            choosingEnd: false, hover: null, focus: start, startRefusal: null, endRefusal: null,
+        }, { type: 'time', side: 'start', raw: time });
+        this.pendingStartTime.set(moved.startTime);
+        this.pendingEndDate.set(moved.end);
+        this.pendingEndTime.set(moved.endTime);
     }
 
     onApply(): void {

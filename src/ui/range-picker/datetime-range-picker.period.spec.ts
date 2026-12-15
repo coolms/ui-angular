@@ -67,3 +67,38 @@ describe('the date-time range field reads the period', () => {
         expect(trigger().getAttribute('aria-label')).toBe('When: No period chosen');
     });
 });
+
+/** A moved start time moves the end with it, keeping the length: the same rule as every other drawing of the period. */
+describe('the date-time range picker keeps the length when the start time moves', () => {
+    let picker: DateTimeRangePickerComponent;
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            imports: [DateTimeRangePickerComponent],
+            providers: [{ provide: UserCalendarPreferencesService, useValue: PREFS }],
+        });
+        picker = TestBed.createComponent(DateTimeRangePickerComponent).componentInstance;
+    });
+
+    const pend = (start: string, startTime: string, end: string, endTime: string): void => {
+        picker.pendingStartDate.set(start);
+        picker.pendingStartTime.set(startTime);
+        picker.pendingEndDate.set(end);
+        picker.pendingEndTime.set(endTime);
+    };
+    const pending = (): string[] => [picker.pendingStartTime(), picker.pendingEndDate()!, picker.pendingEndTime()];
+
+    it('moves the end by the same amount, into the next day past midnight', () => {
+        pend('2026-11-09', '10:00', '2026-11-09', '11:00');
+        picker.onStartTime('15:30');
+        expect(pending()).toEqual(['15:30', '2026-11-09', '16:30']);
+        picker.onStartTime('23:30');
+        expect(pending()).toEqual(['23:30', '2026-11-10', '00:30']);
+    });
+
+    it('moves the start alone when no days are chosen yet', () => {
+        picker.pendingEndTime.set('17:00');
+        picker.onStartTime('15:30');
+        expect([picker.pendingStartTime(), picker.pendingEndDate(), picker.pendingEndTime()]).toEqual(['15:30', null, '17:00']);
+    });
+});
