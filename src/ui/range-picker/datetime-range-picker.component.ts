@@ -10,6 +10,7 @@ import {
     input,
     output,
     signal,
+    untracked,
 } from '@angular/core';
 import { FloatingMenus } from '@coolms/core-angular';
 
@@ -552,7 +553,8 @@ export class DateTimeRangePickerComponent implements OnDestroy {
         effect(() => {
             const v = this.value();
             this._value.set(v ?? null);
-            if (v) this.seedPending(v);
+            // Untracked: the seeding reads the days being chosen, and a day clicked must not seed them again.
+            if (v) untracked(() => this.seedPending(v));
         });
     }
 
