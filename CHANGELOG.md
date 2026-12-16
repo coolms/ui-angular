@@ -11,6 +11,9 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **A list page's actions follow the session's elevation**: after elevating, or after the elevation ends, the bar and the header
+  ask the server for their actions again, so a lock does not stay on an action that is open now. `PageToolbarComponent` has
+  `reloadTree()` for a page that draws the bar itself.
 - **The zone line says the profile's zone only when it differs from the device's**: the date-time range picker's line
   reads "Times are shown in {zone}, as set in your profile.", and is left out when the device keeps the same zone.
 

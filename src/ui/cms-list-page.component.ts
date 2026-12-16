@@ -3,11 +3,15 @@ import {
     Component,
     computed,
     DestroyRef,
+    effect,
     inject,
     input,
     output,
     signal,
+    untracked,
+    viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CmsPageHeaderComponent } from './cms-page-header.component';
 import { PageToolbarComponent, type ToolbarAction } from './page-toolbar.component';
 import { PAGE_CLOSURE } from './state/page-closure';
@@ -21,6 +25,9 @@ import { HttpClient } from '@angular/common/http';
 import { ElevationService, ErrorHandlerService, isElevationRefusal, naviAccessOf } from '@coolms/core-angular';
 import { firstValueFrom, timeout } from 'rxjs';
 import type { NaviGraphNode } from '@coolms/core-angular';
+
+/** For each bar's tree, whether the session was elevated when it was last read: the trees are kept between pages. */
+const barReadWhileElevated = new Map<string, boolean>();
 
 /**
  * `<cms-list-page>` -- the single, blessed shell for admin list pages.
@@ -300,7 +307,34 @@ export class CmsListPageComponent implements RowMenuSource {
     private bulkRunning = false;
     /** The page is gone: a run in progress sends nothing more and opens no summary. */
     private gone = false;
-    private readonly whenGone = inject(DestroyRef).onDestroy(() => { this.gone = true; });
+    private readonly destroyRef = inject(DestroyRef);
+    private readonly whenGone = this.destroyRef.onDestroy(() => { this.gone = true; });
+
+    private readonly bar = viewChild(PageToolbarComponent);
+
+    constructor() {
+        // The server locks an action for a session that is not elevated, so the bar asks again when that changes, and on
+        // opening when its tree was last read in the other state.
+        (this.elevation as Partial<ElevationService>).changes$
+            ?.pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => this.rereadBar());
+        effect(() => {
+            const slug = this.toolbarTreeSlug();
+            if (this.bar() === undefined || slug === null) return;
+            untracked(() => {
+                const before = barReadWhileElevated.get(slug);
+                if (before === undefined) barReadWhileElevated.set(slug, this.elevation.elevated());
+                else if (before !== this.elevation.elevated()) this.rereadBar();
+            });
+        });
+    }
+
+    private rereadBar(): void {
+        const slug = this.toolbarTreeSlug();
+        if (slug === null) return;
+        barReadWhileElevated.set(slug, this.elevation.elevated());
+        this.bar()?.reloadTree();
+    }
 
     /** RowMenuSource: the bound grid, for the actions run once per row. */
     attachGrid(grid: BoundGrid | null): void {
