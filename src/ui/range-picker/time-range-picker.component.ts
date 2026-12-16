@@ -259,7 +259,7 @@ export class TimeRangePickerComponent implements OnDestroy {
         const v = this._value();
         if (!v) return 'Select time range';
         const fmt = this.userPrefs.timeFormat();
-        return `${formatLocalTime(v.start, fmt)} → ${formatLocalTime(v.end, fmt)}`;
+        return `${formatLocalTime(v.start, fmt)} to ${formatLocalTime(v.end, fmt)}`;
     });
 
     readonly error = computed<string | null>(() => {

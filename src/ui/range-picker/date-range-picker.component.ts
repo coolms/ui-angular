@@ -239,7 +239,7 @@ export class DateRangePickerComponent implements OnDestroy {
         const v = this._value();
         if (!v) return 'Select date range';
         const fmt = this.userPrefs.dateFormat();
-        return `${formatLocalDate(v.start, fmt)} → ${formatLocalDate(v.end, fmt)}`;
+        return `${formatLocalDate(v.start, fmt)} to ${formatLocalDate(v.end, fmt)}`;
     });
 
     readonly ariaLabel = computed(() => {
