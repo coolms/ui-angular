@@ -122,5 +122,10 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "overrides": {
+    "@angular-eslint/schematics": {
+      "semver": "7.8.6"
+    }
   }
 }
