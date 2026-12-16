@@ -11,6 +11,9 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **Days can be chosen again in a date-time range that has a value**: each day clicked was put back at once to the days the
+  field held.
+
 - **A range reads with "to", never an arrow**: the date, the time and the date-time range pickers join their two ends with the
   word, in the field and in the open panel, where a screen reader now reads it too.
 
