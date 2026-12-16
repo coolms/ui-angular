@@ -450,14 +450,7 @@ export class PageToolbarComponent {
                 untracked(() => { this.toolbarNodes.set([]); this.nodesChanged.emit([]); });
                 return;
             }
-            const pattern = this.store.selectSnapshot(AppConfigState.manifest)?.navi?.graphBySlug;
-            if (!pattern) return;
-            const url = pattern.replace('{slug}', slug);
-            untracked(() => {
-                this.naviGraph.loadTree(url)
-                    .pipe(takeUntilDestroyed(this.destroyRef))
-                    .subscribe(nodes => { this.toolbarNodes.set(nodes); this.nodesChanged.emit(nodes); });
-            });
+            untracked(() => this.loadNodes(slug, false));
         });
 
         // Notify consumers whenever the header-slot actions change so they can
@@ -730,6 +723,23 @@ export class PageToolbarComponent {
 
     /** One id per bar, so a reason's element is named for its button alone. */
     private readonly uid = 'cms-toolbar-' + String(++toolbarCount);
+
+    /**
+     * Asks the server for the bar's tree again: an action it served locked may be open once the session is elevated, and
+     * the other way round. The bar stays as it is until the answer, and when none comes.
+     */
+    reloadTree(): void {
+        const slug = this.treeSlug();
+        if (slug) this.loadNodes(slug, true);
+    }
+
+    private loadNodes(slug: string, fresh: boolean): void {
+        const pattern = this.store.selectSnapshot(AppConfigState.manifest)?.navi?.graphBySlug;
+        if (!pattern) return;
+        this.naviGraph.loadTree(pattern.replace('{slug}', slug), fresh)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(nodes => { this.toolbarNodes.set(nodes); this.nodesChanged.emit(nodes); });
+    }
 
     /** The id of the element that describes why an action is locked or refused. */
     protected reasonId(action: ToolbarAction): string {
