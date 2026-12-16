@@ -11,6 +11,9 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **A range reads with "to", never an arrow**: the date, the time and the date-time range pickers join their two ends with the
+  word, in the field and in the open panel, where a screen reader now reads it too.
+
 - **A list page's actions follow the session's elevation**: after elevating, or after the elevation ends, the bar and the header
   ask the server for their actions again, so a lock does not stay on an action that is open now. `PageToolbarComponent` has
   `reloadTree()` for a page that draws the bar itself.

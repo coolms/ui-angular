@@ -56,7 +56,7 @@ export interface DateRangeOverlayResult {
                     } @else {
                         <span class="overlay__placeholder">Start date</span>
                     }
-                    <span class="overlay__arrow" aria-hidden="true">→</span>
+                    <span class="overlay__arrow">to</span>
                     @if (pendingEnd()) {
                         <span class="overlay__chip">{{ pendingEndDisplay() }}</span>
                     } @else {

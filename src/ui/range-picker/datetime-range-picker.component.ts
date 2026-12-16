@@ -100,7 +100,7 @@ function deviceZone(): string {
                             } @else {
                                 <span class="overlay__placeholder">Start</span>
                             }
-                            <span class="overlay__arrow" aria-hidden="true">→</span>
+                            <span class="overlay__arrow">to</span>
                             @if (pendingEndDate()) {
                                 <span class="overlay__chip">
                                     {{ pendingEndDisplay() }}
@@ -161,7 +161,7 @@ function deviceZone(): string {
                                             [value]="pendingStartTime()"
                                             (valueChange)="onStartTime($event)" />
                                     </div>
-                                    <span class="overlay__time-sep" aria-hidden="true">→</span>
+                                    <span class="overlay__time-sep">to</span>
                                     <div class="overlay__time-cell">
                                         <span class="overlay__time-label">End time</span>
                                         <cms-time-of-day-picker
