@@ -11,6 +11,9 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **The primary split button is filled as every primary button is**: with the accent and the text that reads on it. It was
+  the only one in blue.
+
 - **Days can be chosen again in a date-time range that has a value**: each day clicked was put back at once to the days the
   field held.
 

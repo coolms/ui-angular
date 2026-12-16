@@ -146,12 +146,12 @@ let nextId = 0;
             border-radius: 0 var(--cms-radius, 6px) var(--cms-radius, 6px) 0;
         }
         .sb--primary .sb-primary, .sb--primary .sb-arrow {
-            background: var(--cms-primary, #2563eb); border-color: var(--cms-primary, #2563eb);
-            color: var(--cms-text-inverse, #fff);
+            background: var(--cms-accent); border-color: var(--cms-accent);
+            color: var(--cms-accent-fg);
         }
-        .sb--primary .sb-arrow { border-left-color: var(--cms-primary-hover, #1d4ed8); }
+        .sb--primary .sb-arrow { border-left-color: var(--cms-accent-hover); }
         .sb-primary:hover, .sb-arrow:hover { background: var(--cms-border-light, #f0f2f5); }
-        .sb--primary .sb-primary:hover, .sb--primary .sb-arrow:hover { background: var(--cms-primary-hover, #1d4ed8); }
+        .sb--primary .sb-primary:hover, .sb--primary .sb-arrow:hover { background: var(--cms-accent-hover); }
         .sb-primary[aria-disabled='true'] { opacity: .55; cursor: default; }
         .sb-primary[aria-busy='true'] { cursor: progress; }
         .sb-primary:focus-visible, .sb-arrow:focus-visible {
