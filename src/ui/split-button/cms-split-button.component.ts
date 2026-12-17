@@ -133,7 +133,7 @@ let nextId = 0;
         .sb { display: inline-flex; align-items: stretch; }
         .sb-primary, .sb-arrow {
             display: inline-flex; align-items: center; gap: 6px;
-            border: 1px solid var(--cms-border, #d1d5db);
+            border: 1px solid var(--cms-border, #e5e7eb);
             background: var(--cms-surface, #fff);
             color: var(--cms-text, #111827);
             font: inherit; font-size: .875rem; line-height: 1.25;
@@ -155,7 +155,7 @@ let nextId = 0;
         .sb-primary[aria-disabled='true'] { opacity: .55; cursor: default; }
         .sb-primary[aria-busy='true'] { cursor: progress; }
         .sb-primary:focus-visible, .sb-arrow:focus-visible {
-            outline: 2px solid var(--cms-focus-ring, #2563eb); outline-offset: 1px; position: relative;
+            outline: 2px solid var(--cms-focus-ring, #7C4D00); outline-offset: 1px; position: relative;
         }
         .sb-spinner {
             width: 12px; height: 12px; border-radius: 50%;
