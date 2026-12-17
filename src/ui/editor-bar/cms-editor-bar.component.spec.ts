@@ -51,7 +51,7 @@ describe('CmsEditorBarComponent', () => {
     it('a file read only says why and has no switch', () => {
         host.state.set(openEditor({ ...FACTS, rights: { read: true, write: false } }));
         fixture.detectChanges();
-        expect(q('cms-editor-bar-reason')!.textContent!.trim()).toBe('You can read this file.');
+        expect(q('cms-editor-bar-reason')!.textContent!.trim()).toBe('View only: you can\'t edit this file.');
         expect(q('cms-editor-bar-edit')).toBeNull();
     });
 
@@ -70,5 +70,22 @@ describe('CmsEditorBarComponent', () => {
         fixture.detectChanges();
         expect(q('cms-editor-bar-save')).toBeNull();
         expect(q('cms-editor-bar-close')).not.toBeNull();
+    });
+
+    it('as wide as a phone: the name, Save and Close on one line inside it, and why it is read only on the next', () => {
+        const root = fixture.nativeElement as HTMLElement;
+        root.style.cssText = 'display:block;width:360px';
+        document.body.appendChild(root);
+        host.state.set(openEditor({ ...FACTS, name: 'A very long name of a document that nobody shortened.docx', rights: { read: true, write: false } }));
+        fixture.detectChanges();
+        const box = (t: string): DOMRect => q(t)!.getBoundingClientRect();
+        const edge = root.getBoundingClientRect().right;
+        expect(box('cms-editor-bar-close').right).toBeLessThanOrEqual(edge);
+        expect(box('cms-editor-bar-close').width).toBeGreaterThanOrEqual(40);
+        expect(box('cms-editor-bar-name').right).toBeLessThanOrEqual(box('cms-editor-bar-save').left);
+        const reason = q('cms-editor-bar-reason')!;
+        expect(reason.textContent!.trim()).toBe('View only: you can\'t edit this file.');
+        expect(reason.getBoundingClientRect().top).toBeGreaterThanOrEqual(box('cms-editor-bar-close').bottom - 1);
+        expect(reason.getBoundingClientRect().right).toBeLessThanOrEqual(edge);
     });
 });

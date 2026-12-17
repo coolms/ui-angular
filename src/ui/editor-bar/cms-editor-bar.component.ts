@@ -48,6 +48,15 @@ export type EditorBarCommand = 'save' | 'save-and-close' | 'save-as' | 'close' |
             display: flex; align-items: center; gap: 8px; padding: 8px 12px;
             border-bottom: 1px solid var(--cms-border); background: var(--cms-surface);
         }
+        /* Where the bar is as narrow as a phone, why the file is read only stands on a line of its own under it. */
+        :host { display: block; container-type: inline-size; }
+        @container (max-width: 639px) {
+            .cms-editor-bar { flex-wrap: wrap; padding: 4px 8px; }
+            .cms-editor-bar__name { flex: 1 1 0; min-width: 0; }
+            .cms-editor-bar__space { display: none; }
+            .cms-editor-bar__reason { order: 1; flex: 1 0 100%; }
+            .cms-editor-bar__mode .cms-btn, .cms-editor-bar__close { min-width: 40px; min-height: 40px; }
+        }
         .cms-editor-bar__name { font-weight: 600; color: var(--cms-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .cms-editor-bar__reason { color: var(--cms-text-secondary); font-size: .875rem; }
         .cms-editor-bar__space { flex: 1; }
