@@ -11,6 +11,9 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **A table's filter fields stay while its definition is read again**: the field, its words and the caret were lost each
+  time, since the columns were drawn anew.
+
 - **An action run per selected row can ask a question** (`bulk.ask` in its node: `field`, `label`, `labels`, `hint`,
   `maxLength`, `required`): the confirmation asks it once, and the answer is sent with every item in the request's body.
   `ConfirmDialogService.ask` is the same confirmation for a page of its own.

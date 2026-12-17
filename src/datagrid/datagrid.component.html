@@ -62,7 +62,7 @@
  header. The row also carries a leading drag cell
           and a trailing chooser cell, so counting positions
           mis-aligns fields to the wrong `th`. -->
-          @for (col of visibleColumns(); track col; let lastCol = $last) {
+          @for (col of visibleColumns(); track col.field; let lastCol = $last) {
             <th
               [attr.data-field]="col.field"
               [style.width.px]="columnWidth(col.field)"
@@ -124,7 +124,7 @@
             @if (cfg.draggable) {
               <th></th>
             }
-            @for (col of visibleColumns(); track col) {
+            @for (col of visibleColumns(); track col.field) {
               <th style="vertical-align:top; padding:4px 6px">
                 <!-- Declared filter widget (registry) — wins over the type-driven
                 inputs. The host resolves col.filterWidget.kind → component and
@@ -316,7 +316,7 @@
       }
       <!-- Data cells — truncation is ON by default (.data-cell CSS);
       set truncate: false on the column definition to allow wrapping. -->
-      @for (col of visibleColumns(); track col; let colIndex = $index) {
+      @for (col of visibleColumns(); track col.field; let colIndex = $index) {
         <td
           class="data-cell"
           [class.no-truncate]="!cellTruncates(col)"
@@ -498,7 +498,7 @@
         @if (cfg.draggable) {
           <td></td>
         }
-        @for (col of visibleColumns(); track col) {
+        @for (col of visibleColumns(); track col.field) {
           <td>
             <span class="cms-skeleton-bar"></span>
           </td>
