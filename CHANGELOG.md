@@ -11,6 +11,9 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **A lock says what elevating is for**: a locked Edit reads "Elevate to edit", in the bar and the row menu, where the
+  server gives no sentence of its own.
+
 - **The editor bar fits a phone**: the name is cut where it must be, the buttons stay on one line, large enough for a
   finger, and why a file is read only stands on a line of its own. On `@coolms/ui-client` 0.1.0-alpha.27.
 

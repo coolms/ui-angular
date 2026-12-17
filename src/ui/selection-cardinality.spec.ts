@@ -1,4 +1,4 @@
-import { cardinalityRefusal, UNWORDED_SINGLE } from './selection-cardinality';
+import { cardinalityRefusal, UNWORDED_SINGLE, lockTitle, lockWords } from './selection-cardinality';
 
 const SELECTED = { field: '_selected', op: 'eq', value: true };
 
@@ -24,5 +24,18 @@ describe('an action\'s selection cardinality', () => {
     it("a multiple without a route to run per row counts as single: the page's handler would act on one row only", () => {
         expect(cardinalityRefusal({ action: 'delete', selection: 'multiple', showWhen: SELECTED }, { _selectionCount: 3 })).toBe(UNWORDED_SINGLE);
         expect(cardinalityRefusal({ action: 'delete', selection: 'multiple', showWhen: SELECTED }, { _selectionCount: 1 })).toBeNull();
+    });
+});
+
+/** A locked action says what elevating is for, in the action's own word. */
+describe('the words of a lock', () => {
+    it('an action named by a verb says it: Elevate to edit', () => {
+        expect(lockTitle('Edit', 'needs an elevated session')).toBe('Elevate to edit');
+        expect(lockTitle('Save as template', null)).toBe('Elevate to save as template');
+        expect(lockWords('Delete', undefined)).toBe('Elevate to delete');
+    });
+    it('the server\'s sentence stays, after the name; a name that is no verb keeps the general words', () => {
+        expect(lockTitle('Edit', 'Only administrators edit this.')).toBe('Edit: Only administrators edit this.');
+        expect(lockTitle('Permissions', null)).toBe('Permissions: needs an elevated session');
     });
 });

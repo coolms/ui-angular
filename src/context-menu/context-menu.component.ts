@@ -13,6 +13,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ContextMenuService, type ContextMenuFocus, type ContextMenuItem } from './context-menu.service';
 import { EscCoordinatorService } from '../ui/esc-coordinator/esc-coordinator.service';
 import { KeyboardScopeService } from '../ui/keyboard-scope/keyboard-scope.service';
+import { lockTitle, lockWords } from '../ui/selection-cardinality';
 
 /**
  * Generic right-click context menu rendered at a fixed screen position.
@@ -80,7 +81,7 @@ import { KeyboardScopeService } from '../ui/keyboard-scope/keyboard-scope.servic
                             [attr.aria-haspopup]="item.children ? 'menu' : null"
                             [attr.aria-expanded]="item.children ? openSub() === item.id : null"
                             [disabled]="item.disabled ?? false"
-                            [attr.title]="item.locked ? item.label + ': ' + (item.lockReason || 'needs an elevated session')
+                            [attr.title]="item.locked ? lockTitle(item.label ?? '', item.lockReason)
                                 : (item.refusal ? item.label + ': ' + item.refusal : null)"
                             (click)="choose(item, top)">
                         @if (item.checked !== undefined) {
@@ -98,7 +99,7 @@ import { KeyboardScopeService } from '../ui/keyboard-scope/keyboard-scope.servic
                         </span>
                         @if (item.locked) {
                             <i class="bi bi-lock-fill ctx-lock" aria-hidden="true"></i>
-                            <span class="ctx-sr"> ({{ item.lockReason || 'needs an elevated session' }})</span>
+                            <span class="ctx-sr"> ({{ lockWords(item.label ?? '', item.lockReason) }})</span>
                         } @else if (item.refusal && sharedRefusal() !== null) {
                             <span class="ctx-sr"> ({{ item.refusal }})</span>
                         }
@@ -218,6 +219,9 @@ import { KeyboardScopeService } from '../ui/keyboard-scope/keyboard-scope.servic
     `],
 })
 export class ContextMenuComponent {
+    protected readonly lockTitle = lockTitle;
+    protected readonly lockWords = lockWords;
+
     protected readonly svc = inject(ContextMenuService);
     private readonly esc = inject(EscCoordinatorService);
     private readonly keyboardScope = inject(KeyboardScopeService);

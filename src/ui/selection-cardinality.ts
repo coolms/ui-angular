@@ -20,6 +20,24 @@ export function lockReasonOf(node: { readonly accessReason?: unknown }): string 
     return typeof said === 'string' && said.trim() !== '' ? said : UNWORDED_LOCK;
 }
 
+/** The first words of an action's name that can follow "Elevate to". */
+const VERBS: ReadonlySet<string> = new Set([
+    'add', 'change', 'convert', 'copy', 'create', 'cut', 'delete', 'disable', 'download', 'edit', 'enable', 'export', 'hide', 'import',
+    'move', 'publish', 'remove', 'rename', 'replace', 'restore', 'run', 'save', 'send', 'show', 'upload',
+]);
+
+/** Why an action is locked, beside its name: the server's sentence where it gives one, else what elevating is for ("Elevate to edit"). */
+export function lockWords(name: string, reason: string | null | undefined): string {
+    if (reason && reason !== UNWORDED_LOCK) return reason;
+    return VERBS.has(name.trim().split(/\s+/)[0].toLowerCase()) ? `Elevate to ${name.trim().charAt(0).toLowerCase()}${name.trim().slice(1)}` : UNWORDED_LOCK;
+}
+
+/** A locked action's tooltip: its name and why, or the sentence alone where that names the action itself. */
+export function lockTitle(name: string, reason: string | null | undefined): string {
+    const words = lockWords(name, reason);
+    return words.startsWith('Elevate to ') ? words : `${name}: ${words}`;
+}
+
 /** A row action: one that declares its cardinality, or one a selection brings (its showWhen reads `_selected`). */
 function isRowAction(meta: Readonly<Record<string, unknown>>): boolean {
     if (meta['selection'] !== undefined) return true;
