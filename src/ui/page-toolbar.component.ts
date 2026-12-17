@@ -18,7 +18,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngxs/store';
 import { AppConfigState, NaviGraphService, NaviGraphNode, naviAccessOf } from '@coolms/core-angular';
 import { capabilityStateOf, refusalPhraseOf } from './capability-state';
-import { lockReasonOf, UNWORDED_LOCK } from './selection-cardinality';
+import { lockReasonOf, lockTitle, lockWords } from './selection-cardinality';
 import { nodeAvailability } from './node-availability';
 import { ContextMenuService, UNWORDED_REASON, type ContextMenuItem } from '../context-menu/context-menu.service';
 import { givingWayUnits } from './section-head/cms-section-actions.component';
@@ -757,7 +757,7 @@ export class PageToolbarComponent {
     protected tooltip(action: ToolbarAction): string {
         const name = action.title ?? action.label ?? '';
         if (true === action.locked) {
-            return name + ': ' + (action.lockReason ?? UNWORDED_LOCK);
+            return lockTitle(name, action.lockReason);
         }
 
         return undefined !== action.refusal ? name + ': ' + action.refusal : name;
@@ -765,7 +765,7 @@ export class PageToolbarComponent {
 
     /** Why a locked or refused action is so: the button's description, the same words as its tooltip's. */
     protected reasonPhrase(action: ToolbarAction): string {
-        return true === action.locked ? (action.lockReason ?? UNWORDED_LOCK) : (action.refusal ?? '');
+        return true === action.locked ? lockWords(action.title ?? action.label ?? '', action.lockReason) : (action.refusal ?? '');
     }
 
     /** Converts a NaviGraphNode to a ToolbarAction for rendering. */
