@@ -11,6 +11,8 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **The split button's edge and focus ring fall back to the tokens' own values** where no theme is loaded.
+
 - **The primary split button is filled as every primary button is**: with the accent and the text that reads on it. It was
   the only one in blue.
 
