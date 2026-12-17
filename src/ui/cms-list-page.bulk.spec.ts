@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 import { ELEVATION_REQUIRED_PROBLEM_TYPE, ElevationService, ErrorHandlerService, type NaviGraphNode } from '@coolms/core-angular';
 import { CmsListPageComponent } from './cms-list-page.component';
 import { ConfirmDialogService, type ConfirmDialogData } from './confirm-dialog.service';
+import type { ConfirmQuestion } from './dialog/native-dialog.service';
 import { ToastService } from './toast.service';
 import type { BoundGrid } from './row-menu-source';
 import { capabilityStateOf, refusalPhraseOf } from './capability-state';
@@ -20,6 +21,9 @@ describe('cms-list-page: an action run once per selected row', () => {
     let page: CmsListPageComponent;
     let http: HttpTestingController;
     let asked: ConfirmDialogData[];
+    let questions: ConfirmQuestion[];
+    /** What the person answers to a question; null when they cancel. */
+    let answer: string | null;
     let toasts: string[];
     let selected: string[] | null;
     let reloads: number;
@@ -36,11 +40,14 @@ describe('cms-list-page: an action run once per selected row', () => {
     };
 
     beforeEach(() => {
-        asked = []; toasts = []; selected = null; reloads = 0; elevated = false; offers = 0; grantOnOffer = true;
+        asked = []; questions = []; answer = 'The contract ended.'; toasts = []; selected = null; reloads = 0; elevated = false; offers = 0; grantOnOffer = true;
         TestBed.configureTestingModule({
             providers: [
                 provideHttpClient(), provideHttpClientTesting(),
-                { provide: ConfirmDialogService, useValue: { open: (d: ConfirmDialogData) => { asked.push(d); return of(true); } } },
+                { provide: ConfirmDialogService, useValue: {
+                    open: (d: ConfirmDialogData) => { asked.push(d); return of(true); },
+                    ask: (d: ConfirmDialogData, q: ConfirmQuestion) => { asked.push(d); questions.push(q); return of(answer); },
+                } },
                 { provide: ToastService, useValue: { success: (t: string) => toasts.push(t), error: (): void => {} } },
                 { provide: ElevationService, useValue: {
                     offerFor: () => { offers++; elevated = grantOnOffer; return of(false); },
@@ -77,6 +84,50 @@ describe('cms-list-page: an action run once per selected row', () => {
             } },
         }]);
     }
+
+    const withQuestion = (ask: unknown): void => {
+        (page as unknown as { treeNodes: { set: (n: NaviGraphNode[]) => void } }).treeNodes.set([{
+            ...DELETE, meta: { ...DELETE.meta, bulk: { ...(DELETE.meta['bulk'] as Record<string, unknown>), ask } },
+        }]);
+    };
+    const WHY = { field: 'reason', label: 'Why is the group deleted?', labels: 'Why are the groups deleted?', hint: 'Say why, not who.', maxLength: 200 };
+
+    it('a declared question is asked once and its answer sent with every item', async () => {
+        withQuestion(WHY);
+        page.onAction('delete');
+        await settle();
+
+        expect(asked.length).toBe(1);
+        expect(asked[0]).toMatchObject({ title: 'Delete 3 groups?', danger: true });
+        expect(questions).toEqual([{ label: 'Why are the groups deleted?', hint: 'Say why, not who.', maxLength: 200, required: true }]);
+        for (const row of ROWS) {
+            const req = http.expectOne(`/api/v1/auth/groups/${row.id}`);
+            expect([req.request.method, req.request.body]).toEqual(['DELETE', { reason: 'The contract ended.' }]);
+            req.flush(null, { status: 204, statusText: 'No Content' });
+            await settle();
+        }
+    });
+
+    it('a question not answered: nothing is sent; one declared without words or with no field is not asked', async () => {
+        withQuestion(WHY);
+        answer = null;
+        page.onAction('delete');
+        await settle();
+        http.expectNone(() => true);
+
+        for (const half of [{ ...WHY, label: ' ' }, { ...WHY, field: 'a-b' }, 'why?']) {
+            withQuestion(half);
+            page.onAction('delete');
+            await settle();
+            for (const row of ROWS) {
+                const req = http.expectOne(`/api/v1/auth/groups/${row.id}`);
+                expect(req.request.body).toBeNull();
+                req.flush(null, { status: 204, statusText: 'No Content' });
+                await settle();
+            }
+        }
+        expect(questions.length).toBe(1);
+    });
 
     it('a note the server fills: asked when the confirmation opens, said under the names', async () => {
         withServerNote();

@@ -1,10 +1,11 @@
 import { inject, Injectable } from '@angular/core';
 import { Dialog } from '@angular/cdk/dialog';
-import { ConfirmDialogComponent } from './confirm-dialog.component';
+import { ConfirmDialogComponent, type ConfirmQuestion } from './confirm-dialog.component';
 import { InputDialogComponent }   from './input-dialog.component';
 import type { InputDialogChoice, InputDialogResult } from './input-dialog.component';
 
 export type { InputDialogChoice } from './input-dialog.component';
+export type { ConfirmQuestion } from './confirm-dialog.component';
 
 export interface ConfirmOptions {
     title?:        string;
@@ -71,18 +72,28 @@ export class NativeDialogService {
      * X / backdrop / Esc all close with `undefined`, which resolves false.
      */
     confirm(options: ConfirmOptions): Promise<boolean> {
-        const ref = this.dialog.open<boolean>(ConfirmDialogComponent, {
+        return this.openConfirm(options).then(result => result === true);
+    }
+
+    /** A confirmation that asks a question too: resolves the answer, trimmed, or null if cancelled or dismissed. */
+    confirmWithAnswer(options: ConfirmOptions, question: ConfirmQuestion): Promise<string | null> {
+        return this.openConfirm(options, question).then(result => typeof result === 'string' ? result : null);
+    }
+
+    private openConfirm(options: ConfirmOptions, question?: ConfirmQuestion): Promise<boolean | string | undefined> {
+        const ref = this.dialog.open<boolean | string>(ConfirmDialogComponent, {
             data: {
                 title:        options.title        ?? 'Confirm',
                 message:      options.message,
                 confirmLabel: options.confirmLabel ?? 'Confirm',
                 cancelLabel:  options.cancelLabel  ?? 'Cancel',
                 danger:       options.danger       ?? false,
+                question,
             },
             backdropClass: 'cdk-overlay-dark-backdrop',
         });
         return new Promise(resolve => {
-            ref.closed.subscribe(result => resolve(result === true));
+            ref.closed.subscribe(result => resolve(result));
         });
     }
 

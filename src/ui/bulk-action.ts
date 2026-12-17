@@ -38,6 +38,40 @@ export interface BulkSpec {
      * is then as it always was).
      */
     readonly action: string;
+    /** The question the confirmation asks, declared in `bulk.ask`; null when the node declares none. */
+    readonly ask: BulkQuestion | null;
+}
+
+/**
+ * What an action asks the person once for all its items (why an account is deleted): the answer is sent with each item,
+ * in the request's body under `field`.
+ */
+export interface BulkQuestion {
+    readonly field: string;
+    /** The question for one item, and for several. */
+    readonly label: string;
+    readonly labels: string;
+    readonly hint: string;
+    readonly maxLength: number;
+    readonly required: boolean;
+}
+
+/** The node's `bulk.ask`, or null when it names no field or no words: a question is never asked half. */
+function questionOf(value: unknown): BulkQuestion | null {
+    if (value === null || typeof value !== 'object') return null;
+    const ask = value as Record<string, unknown>;
+    const words = (name: string): string => (typeof ask[name] === 'string' ? ask[name].trim() : '');
+    const label = words('label');
+    if (!/^[a-z][A-Za-z0-9_]*$/.test(words('field')) || label === '') return null;
+    const most = ask['maxLength'];
+    return {
+        field: words('field'),
+        label,
+        labels: words('labels') || label,
+        hint: words('hint'),
+        maxLength: typeof most === 'number' && Number.isInteger(most) && most > 0 ? most : 500,
+        required: ask['required'] !== false,
+    };
 }
 
 /** A declared note with its `{field}`s filled from the server's answer; '' when one of them has no value there. */
@@ -90,6 +124,7 @@ export function bulkSpecOf(node: NaviGraphNode): BulkSpec | null {
         notes: declaredMany !== '' ? declaredMany : declared !== '' ? declared : fallback,
         noteFrom,
         action,
+        ask: questionOf(b['ask']),
     };
 }
 

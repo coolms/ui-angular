@@ -412,10 +412,17 @@ export class CmsListPageComponent implements RowMenuSource {
             }
         }
         const words = confirmWords(spec, runs, facts, excluded);
-        const ok = await firstValueFrom(this.confirmSvc.open({
-            title: words.title, message: words.message, confirmLabel: spec.verb, danger: true,
-        }));
-        if (!ok) return;
+        const confirmation = { title: words.title, message: words.message, confirmLabel: spec.verb, danger: true };
+        // A declared question is answered once and sent with each item.
+        let body: Record<string, string> | undefined;
+        if (spec.ask === null) {
+            if (!(await firstValueFrom(this.confirmSvc.open(confirmation)))) return;
+        } else {
+            const { field, label, labels, hint, maxLength, required } = spec.ask;
+            const answer = await firstValueFrom(this.confirmSvc.ask(confirmation, { label: runs.length === 1 ? label : labels, hint, maxLength, required }));
+            if (answer === null) return;
+            if (answer !== '') body = { [field]: answer };
+        }
         // Elevation is asked once for the run, never once per item: before it when the action is known to need it
         // (its node is locked), else on the first item refused for want of it. Declined, nothing more is sent.
         let asked = false;
@@ -436,7 +443,7 @@ export class CmsListPageComponent implements RowMenuSource {
             const url = itemUrl(spec.path, row);
             if (url === null) { notDone.push({ row, reason: UNSENDABLE }); continue; }
             try {
-                await firstValueFrom(this.http.request(spec.method, url));
+                await firstValueFrom(this.http.request(spec.method, url, { body }));
                 done++;
             } catch (err: unknown) {
                 if (isElevationRefusal(err) && !asked) {
