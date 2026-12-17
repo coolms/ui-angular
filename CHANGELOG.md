@@ -9,7 +9,7 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
-## Unreleased
+## 2.0.0-alpha.14 - 2026-12-18
 
 - An editor drawn in a host page hands the host its own commands (`EditorHost.offer`), and the editor bar draws them: a Download menu beside the mode and Save; on a narrow screen one menu beside Close holds the downloads, the editor's further commands and the further ways to save.
 - A split button can be a menu alone (`menuOnly`), with its own icon (`menuIcon`).
