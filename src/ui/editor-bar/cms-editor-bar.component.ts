@@ -1,6 +1,10 @@
-import { ChangeDetectionStrategy, Component, HostListener, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 import { saveBlocked, type EditorMode, type EditorShellState } from '@coolms/ui-client';
+import type { HostedCommand } from '../editor-host/editor-host';
 import { CmsSplitButtonComponent, type SplitButtonItem } from '../split-button/cms-split-button.component';
+
+/** Below this width the bar keeps one menu, beside Close, for everything but the mode and Save. */
+const NARROW_PX = 640;
 
 /** What a press in the bar asks of its host; the host runs the editor shell core with it. */
 export type EditorBarCommand = 'save' | 'save-and-close' | 'save-as' | 'close' | { readonly mode: EditorMode };
@@ -8,7 +12,8 @@ export type EditorBarCommand = 'save' | 'save-and-close' | 'save-as' | 'close' |
 /**
  * An editor's bar: the file's name, why it is read-only when it is, the switch between reading and editing
  * (where the person may edit), Save as a split button (Save and close, Save as behind its arrow, each refusal with
- * its reason), and Close. Esc closes, unless a menu or popup inside the editor takes it first. It draws the editor
+ * its reason), the editor's downloads in a menu, and Close. Narrow, one menu beside Close holds the downloads, the
+ * editor's further commands and the further ways to save. Esc closes, unless a menu or popup inside the editor takes it first. It draws the editor
  * shell's state and hands every press to its host.
  */
 @Component({
@@ -31,11 +36,19 @@ export type EditorBarCommand = 'save' | 'save-and-close' | 'save-as' | 'close' |
                             [attr.aria-pressed]="state().mode === 'edit'" (click)="pressed.emit({ mode: 'edit' })">Edit</button>
                 </div>
             }
+            @if (!narrow() && downloads().length > 0) {
+                <cms-split-button label="Download" menuLabel="Download" [menuOnly]="true" data-test="cms-editor-bar-download"
+                                  [items]="downloads()" (chosen)="onChosen($event)" />
+            }
             @if (state().mode !== 'refused') {
                 <cms-split-button label="Save" variant="primary" menuLabel="More ways to save"
                                   data-test="cms-editor-bar-save"
-                                  [items]="saveItems()" [primaryReason]="blocked()" [busy]="state().saving"
+                                  [items]="narrow() ? none : saveItems()" [primaryReason]="blocked()" [busy]="state().saving"
                                   (primary)="pressed.emit('save')" (chosen)="onChosen($event)" />
+            }
+            @if (narrow() && moreItems().length > 0) {
+                <cms-split-button class="cms-editor-bar__more" label="" menuLabel="More" menuIcon="bi-three-dots" [menuOnly]="true"
+                                  data-test="cms-editor-bar-more" [items]="moreItems()" (chosen)="onChosen($event)" />
             }
             <button type="button" class="cms-btn cms-btn-sm cms-editor-bar__close" data-test="cms-editor-bar-close"
                     aria-label="Close" title="Close" (click)="pressed.emit('close')">
@@ -56,6 +69,7 @@ export type EditorBarCommand = 'save' | 'save-and-close' | 'save-as' | 'close' |
             .cms-editor-bar__space { display: none; }
             .cms-editor-bar__reason { order: 1; flex: 1 0 100%; }
             .cms-editor-bar__mode .cms-btn, .cms-editor-bar__close { min-width: 40px; min-height: 40px; }
+            :host ::ng-deep :is(.sb-primary, .sb-arrow) { min-width: 40px; min-height: 40px; }
         }
         .cms-editor-bar__name { font-weight: 600; color: var(--cms-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .cms-editor-bar__reason { color: var(--cms-text-secondary); font-size: .875rem; }
@@ -68,7 +82,12 @@ export class CmsEditorBarComponent {
     readonly state = input.required<EditorShellState>();
     /** Why Save as cannot run with this editor, or null when it can. */
     readonly saveAsReason = input<string | null>(null);
+    /** The hosted editor's own commands, drawn in the bar's menus; a chosen one is run here. */
+    readonly commands = input<readonly HostedCommand[]>([]);
     readonly pressed = output<EditorBarCommand>();
+
+    protected readonly narrow = signal(false);
+    protected readonly none: readonly SplitButtonItem[] = [];
 
     /** Why Save cannot run now (the split button's reason), or null. */
     protected readonly blocked = computed(() => saveBlocked(this.state()));
@@ -78,7 +97,29 @@ export class CmsEditorBarComponent {
         { id: 'save-as', label: 'Save as...', disabledReason: this.state().saving ? 'Saving...' : this.saveAsReason() },
     ]);
 
+    protected readonly downloads = computed(() => this.commands().filter(c => c.place === 'download').map(itemOf));
+    protected readonly moreItems = computed((): SplitButtonItem[] => [
+        ...this.downloads(),
+        ...this.commands().filter(c => c.place === 'more').map(itemOf),
+        ...(this.state().mode === 'refused' ? [] : this.saveItems()),
+    ]);
+
+    constructor() {
+        const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+        const destroyed = inject(DestroyRef);
+        afterNextRender(() => {
+            if (typeof ResizeObserver !== 'function') return;
+            const observer = new ResizeObserver(entries => {
+                const width = entries.at(-1)?.contentRect.width ?? 0;
+                if (width > 0) this.narrow.set(width < NARROW_PX);
+            });
+            observer.observe(element);
+            destroyed.onDestroy(() => observer.disconnect());
+        });
+    }
+
     protected onChosen(id: string): void {
+        this.commands().find(c => c.id === id)?.run();
         if (id === 'save-close') this.pressed.emit('save-and-close');
         if (id === 'save-as') this.pressed.emit('save-as');
     }
@@ -90,4 +131,8 @@ export class CmsEditorBarComponent {
         event.preventDefault();
         this.pressed.emit('close');
     }
+}
+
+function itemOf(command: HostedCommand): SplitButtonItem {
+    return { id: command.id, label: command.label, disabledReason: command.disabledReason ?? null };
 }
