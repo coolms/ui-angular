@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { from, Observable } from 'rxjs';
-import { NativeDialogService } from './dialog/native-dialog.service';
+import { NativeDialogService, type ConfirmQuestion } from './dialog/native-dialog.service';
 
 export interface ConfirmDialogData {
     title:         string;
@@ -22,6 +22,17 @@ export class ConfirmDialogService {
             cancelLabel:  data.cancelLabel,
             danger:       data.danger,
         }));
+    }
+
+    /** The same confirmation with a question in it: the answer in the person's words, or null when they did not confirm. */
+    ask(data: ConfirmDialogData, question: ConfirmQuestion): Observable<string | null> {
+        return from(this.nativeDialog.confirmWithAnswer({
+            title:        data.title,
+            message:      data.message ?? '',
+            confirmLabel: data.confirmLabel,
+            cancelLabel:  data.cancelLabel,
+            danger:       data.danger,
+        }, question));
     }
 
     confirmDelete(name: string): Observable<boolean> {

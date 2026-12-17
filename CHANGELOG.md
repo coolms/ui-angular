@@ -11,6 +11,10 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **An action run per selected row can ask a question** (`bulk.ask` in its node: `field`, `label`, `labels`, `hint`,
+  `maxLength`, `required`): the confirmation asks it once, and the answer is sent with every item in the request's body.
+  `ConfirmDialogService.ask` is the same confirmation for a page of its own.
+
 - **The primary split button is filled as every primary button is**: with the accent and the text that reads on it. It was
   the only one in blue.
 

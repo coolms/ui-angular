@@ -15,7 +15,7 @@ describe('an action run once per selected row', () => {
     it('reads its route and its nouns from the tree node; a node without them is the page\'s', () => {
         expect(GROUPS).toEqual({
             verb: 'Delete', method: 'DELETE', path: '/api/v1/auth/groups/{id}', noun: 'group', nouns: 'groups', labelField: 'label',
-            note: CANNOT_BE_UNDONE, notes: CANNOT_BE_UNDONE, noteFrom: '', action: '',
+            note: CANNOT_BE_UNDONE, notes: CANNOT_BE_UNDONE, noteFrom: '', action: '', ask: null,
         });
         expect(bulkSpecOf(node({ action: 'delete' }))).toBeNull();
         expect(bulkSpecOf(node({ action: 'delete', bulk: { noun: 'x', resource: 'not a route' } }))).toBeNull();
