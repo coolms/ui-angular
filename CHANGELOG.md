@@ -11,6 +11,9 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- An editor drawn in a host page hands the host its own commands (`EditorHost.offer`), and the editor bar draws them: a Download menu beside the mode and Save; on a narrow screen one menu beside Close holds the downloads, the editor's further commands and the further ways to save.
+- A split button can be a menu alone (`menuOnly`), with its own icon (`menuIcon`).
+
 - **A lock says what elevating is for**: a locked Edit reads "Elevate to edit", in the bar and the row menu, where the
   server gives no sentence of its own.
 

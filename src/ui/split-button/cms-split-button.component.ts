@@ -61,7 +61,8 @@ let nextId = 0;
     imports: [CdkConnectedOverlay, CdkOverlayOrigin],
     template: `
         <div class="sb" [class.sb--primary]="variant() === 'primary'" [class.sb--with-menu]="withMenu()"
-             role="group" [attr.aria-label]="label()" cdkOverlayOrigin #origin="cdkOverlayOrigin">
+             role="group" [attr.aria-label]="label() || menuLabel()" cdkOverlayOrigin #origin="cdkOverlayOrigin">
+            @if (!menuOnly()) {
             <button #primaryBtn type="button" class="sb-primary"
                     data-test="split-primary"
                     [attr.aria-disabled]="refusedPrimary() ? 'true' : null"
@@ -74,11 +75,12 @@ let nextId = 0;
                 }
                 <span class="sb-label">{{ label() }}</span>
             </button>
-            @if (refusedPrimary()) {
+            }
+            @if (!menuOnly() && refusedPrimary()) {
                 <span class="sb-sr" [id]="id + '-primary-reason'">{{ primaryReason() }}</span>
             }
             @if (withMenu()) {
-                <button #arrowBtn type="button" class="sb-arrow"
+                <button #arrowBtn type="button" class="sb-arrow" [class.sb-arrow--alone]="menuOnly()"
                         data-test="split-arrow"
                         aria-haspopup="menu"
                         [attr.aria-expanded]="state().open"
@@ -87,7 +89,8 @@ let nextId = 0;
                         [attr.title]="menuLabel()"
                         (click)="onArrow()"
                         (keydown)="onKey($event)">
-                    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                    @if (menuOnly() && label() !== '') { <span class="sb-label">{{ label() }}</span> }
+                    <i class="bi" [class]="menuIcon()" aria-hidden="true"></i>
                 </button>
             }
         </div>
@@ -145,6 +148,7 @@ let nextId = 0;
             padding: 6px 8px; margin-left: -1px;
             border-radius: 0 var(--cms-radius, 6px) var(--cms-radius, 6px) 0;
         }
+        .sb-arrow--alone { justify-content: center; margin-left: 0; padding: 6px 10px; border-radius: var(--cms-radius, 6px); }
         .sb--primary .sb-primary, .sb--primary .sb-arrow {
             background: var(--cms-accent); border-color: var(--cms-accent);
             color: var(--cms-accent-fg);
@@ -202,6 +206,10 @@ export class CmsSplitButtonComponent {
     /** The arrow's accessible name and the menu's. */
     readonly menuLabel = input('More actions');
     readonly variant = input<'primary' | 'secondary'>('secondary');
+    /** A menu alone: no primary action, the arrow carries the words. */
+    readonly menuOnly = input(false);
+    /** The icon class of the button that opens the menu. */
+    readonly menuIcon = input('bi-chevron-down');
 
     /** The primary pressed, when it may run. */
     readonly primary = output<void>();

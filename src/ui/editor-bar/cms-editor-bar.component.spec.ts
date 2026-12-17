@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { changed, openEditor, type EditorFacts, type EditorShellState } from '@coolms/ui-client';
+import type { HostedCommand } from '../editor-host/editor-host';
 import { CmsEditorBarComponent, type EditorBarCommand } from './cms-editor-bar.component';
 
 const FACTS: EditorFacts = {
@@ -11,10 +12,11 @@ const FACTS: EditorFacts = {
 @Component({
     standalone: true,
     imports: [CmsEditorBarComponent],
-    template: `<cms-editor-bar [state]="state()" (pressed)="got.push($event)" />`,
+    template: `<cms-editor-bar [state]="state()" [commands]="commands()" (pressed)="got.push($event)" />`,
 })
 class HostComponent {
     readonly state = signal<EditorShellState>(openEditor(FACTS));
+    readonly commands = signal<readonly HostedCommand[]>([]);
     readonly got: EditorBarCommand[] = [];
 }
 
@@ -63,6 +65,66 @@ describe('CmsEditorBarComponent', () => {
         taken.preventDefault();
         document.dispatchEvent(taken);
         expect(host.got).toEqual([{ mode: 'view' }, 'close', 'close']);
+    });
+
+    describe("the editor's own commands", () => {
+        const ran: string[] = [];
+        const COMMANDS: readonly HostedCommand[] = [
+            { id: 'word', label: 'Download as Word', place: 'download', run: () => ran.push('word') },
+            { id: 'pdf', label: 'Download as PDF', place: 'download', disabledReason: 'The file is being prepared.', run: () => ran.push('pdf') },
+            { id: 'setup', label: 'Page setup', place: 'more', run: () => ran.push('setup') },
+        ];
+        const items = (): string[] => [...document.querySelectorAll('[data-test="split-menu"] .sb-item-label')].map(i => i.textContent!.trim());
+        async function wide(px: number): Promise<void> {
+            (fixture.nativeElement as HTMLElement).style.cssText = `display:block;width:${px}px`;
+            for (let i = 0; i < 3; i++) {
+                await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+                fixture.detectChanges();
+            }
+        }
+        async function open(menu: string): Promise<void> {
+            q(menu)!.querySelector<HTMLElement>('[data-test="split-arrow"]')!.click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+        }
+        beforeEach(() => {
+            ran.length = 0;
+            document.body.appendChild(fixture.nativeElement as HTMLElement);
+            host.commands.set(COMMANDS);
+        });
+
+        it('wide: the downloads in a menu of their own, nothing behind three dots', async () => {
+            await wide(1000);
+            expect(q('cms-editor-bar-more')).toBeNull();
+            await open('cms-editor-bar-download');
+            expect(items()).toEqual(['Download as Word', 'Download as PDF']);
+            document.querySelector<HTMLElement>('[data-test="split-item-pdf"]')!.click();
+            expect(ran, 'refused while it is being prepared').toEqual([]);
+            document.querySelector<HTMLElement>('[data-test="split-item-word"]')!.click();
+            expect(ran).toEqual(['word']);
+            expect(host.got).toEqual([]);
+        });
+
+        it('narrow: one menu beside Close with everything, inside the width of a phone', async () => {
+            await wide(360);
+            expect(q('cms-editor-bar-download')).toBeNull();
+            const root = fixture.nativeElement as HTMLElement;
+            expect(q('cms-editor-bar-more')!.nextElementSibling).toBe(q('cms-editor-bar-close'));
+            expect(root.querySelectorAll('.bi-three-dots, .bi-three-dots-vertical')).toHaveLength(1);
+            expect(q('cms-editor-bar-close')!.getBoundingClientRect().right).toBeLessThanOrEqual(root.getBoundingClientRect().right);
+            expect(q('cms-editor-bar-name')!.getBoundingClientRect().width, 'room for the name').toBeGreaterThan(40);
+            expect(q('cms-editor-bar')!.getBoundingClientRect().height, 'one row').toBeLessThan(60);
+            await open('cms-editor-bar-more');
+            expect(items()).toEqual(['Download as Word', 'Download as PDF', 'Page setup', 'Save and close', 'Save as...']);
+            document.querySelector<HTMLElement>('[data-test="split-item-setup"]')!.click();
+            expect(ran).toEqual(['setup']);
+        });
+
+        it('an editor without commands has no Download menu', async () => {
+            host.commands.set([]);
+            await wide(1000);
+            expect(q('cms-editor-bar-download')).toBeNull();
+        });
     });
 
     it('a file nothing opens has no Save, only Close', () => {
