@@ -654,7 +654,7 @@ export class DateTimeRangePickerComponent implements OnDestroy {
         const moved = pickerReduce({
             month: start.slice(0, 7), start, end,
             startTime: this.pendingStartTime(), endTime: this.pendingEndTime(), allDay: this.pendingAllDay(),
-            choosingEnd: false, hover: null, focus: start, startRefusal: null, endRefusal: null,
+            choosingEnd: false, hover: null, focus: start, startRefusal: null, endRefusal: null, offered: null,
         }, { type: 'time', side: 'start', raw: time });
         this.pendingStartTime.set(moved.startTime);
         this.pendingEndDate.set(moved.end);

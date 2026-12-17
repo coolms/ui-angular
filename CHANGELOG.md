@@ -11,6 +11,9 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **The editor bar fits a phone**: the name is cut where it must be, the buttons stay on one line, large enough for a
+  finger, and why a file is read only stands on a line of its own. On `@coolms/ui-client` 0.1.0-alpha.27.
+
 - **A table's filter fields stay while its definition is read again**: the field, its words and the caret were lost each
   time, since the columns were drawn anew.
 
