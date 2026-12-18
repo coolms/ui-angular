@@ -136,7 +136,7 @@ let nextId = 0;
         .sb { display: inline-flex; align-items: stretch; }
         .sb-primary, .sb-arrow {
             display: inline-flex; align-items: center; gap: 6px;
-            border: 1px solid var(--cms-border, #e5e7eb);
+            border: 1px solid var(--cms-btn-border, #868c96);
             background: var(--cms-surface, #fff);
             color: var(--cms-text, #111827);
             font: inherit; font-size: .875rem; line-height: 1.25;
