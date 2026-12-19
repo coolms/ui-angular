@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { changed, openEditor, type EditorFacts, type EditorShellState } from '@coolms/ui-client';
 import type { HostedCommand } from '../editor-host/editor-host';
-import { CmsEditorBarComponent, type EditorBarCommand } from './cms-editor-bar.component';
+import { CmsEditorBarComponent, type EditorBarCommand, type EditorOpening } from './cms-editor-bar.component';
 
 const FACTS: EditorFacts = {
     path: '/home/u/Offer.docx', name: 'Offer.docx',
@@ -12,10 +12,11 @@ const FACTS: EditorFacts = {
 @Component({
     standalone: true,
     imports: [CmsEditorBarComponent],
-    template: `<cms-editor-bar [state]="state()" [commands]="commands()" (pressed)="got.push($event)" />`,
+    template: `<cms-editor-bar [state]="state()" [commands]="commands()" [opening]="opening()" (pressed)="got.push($event)" />`,
 })
 class HostComponent {
     readonly state = signal<EditorShellState>(openEditor(FACTS));
+    readonly opening = signal<EditorOpening | null>(null);
     readonly commands = signal<readonly HostedCommand[]>([]);
     readonly got: EditorBarCommand[] = [];
 }
@@ -65,6 +66,19 @@ describe('CmsEditorBarComponent', () => {
         taken.preventDefault();
         document.dispatchEvent(taken);
         expect(host.got).toEqual([{ mode: 'view' }, 'close', 'close']);
+    });
+
+    it('moves the editor between a window and the page where the host says where it is, and draws nothing otherwise', () => {
+        expect(q('cms-editor-bar-opening')).toBeNull();
+        host.opening.set('content');
+        fixture.detectChanges();
+        const button = q('cms-editor-bar-opening') as HTMLButtonElement;
+        expect([button.getAttribute('aria-pressed'), button.getAttribute('aria-label')]).toEqual(['false', 'Open in a window']);
+        button.click();
+        host.opening.set('window');
+        fixture.detectChanges();
+        expect([button.getAttribute('aria-pressed'), button.getAttribute('aria-label')]).toEqual(['true', 'Back into the page']);
+        expect(host.got).toEqual(['toggle-opening']);
     });
 
     describe("the editor's own commands", () => {
