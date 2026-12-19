@@ -6,8 +6,11 @@ import { CmsSplitButtonComponent, type SplitButtonItem } from '../split-button/c
 /** Below this width the bar keeps one menu, beside Close, for everything but the mode and Save. */
 const NARROW_PX = 640;
 
+/** Where an editor is open: in a window over the page, or in the page's content area. */
+export type EditorOpening = 'window' | 'content';
+
 /** What a press in the bar asks of its host; the host runs the editor shell core with it. */
-export type EditorBarCommand = 'save' | 'save-and-close' | 'save-as' | 'close' | { readonly mode: EditorMode };
+export type EditorBarCommand = 'save' | 'save-and-close' | 'save-as' | 'close' | 'toggle-opening' | { readonly mode: EditorMode };
 
 /**
  * An editor's bar: the file's name, why it is read-only when it is, the switch between reading and editing
@@ -50,6 +53,14 @@ export type EditorBarCommand = 'save' | 'save-and-close' | 'save-as' | 'close' |
                 <cms-split-button class="cms-editor-bar__more" label="" menuLabel="More" menuIcon="bi-three-dots" [menuOnly]="true"
                                   data-test="cms-editor-bar-more" [items]="moreItems()" (chosen)="onChosen($event)" />
             }
+            @if (opening(); as opening) {
+                <button type="button" class="cms-btn cms-btn-sm" data-test="cms-editor-bar-opening"
+                        [attr.aria-pressed]="opening === 'window'"
+                        [attr.aria-label]="opening === 'window' ? 'Back into the page' : 'Open in a window'"
+                        [title]="opening === 'window' ? 'Back into the page' : 'Open in a window'" (click)="pressed.emit('toggle-opening')">
+                    <i class="bi" [class.bi-arrows-angle-contract]="opening === 'window'" [class.bi-arrows-angle-expand]="opening !== 'window'" aria-hidden="true"></i>
+                </button>
+            }
             <button type="button" class="cms-btn cms-btn-sm cms-editor-bar__close" data-test="cms-editor-bar-close"
                     aria-label="Close" title="Close" (click)="pressed.emit('close')">
                 <i class="bi bi-x-lg" aria-hidden="true"></i>
@@ -84,6 +95,8 @@ export class CmsEditorBarComponent {
     readonly saveAsReason = input<string | null>(null);
     /** The hosted editor's own commands, drawn in the bar's menus; a chosen one is run here. */
     readonly commands = input<readonly HostedCommand[]>([]);
+    /** Where the editor is open, for the button that moves it between a window and the page; null draws no button. */
+    readonly opening = input<EditorOpening | null>(null);
     readonly pressed = output<EditorBarCommand>();
 
     protected readonly narrow = signal(false);
