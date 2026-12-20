@@ -58,6 +58,7 @@ describe('CmsEditorBarComponent', () => {
         fixture.detectChanges();
         expect(q('cms-editor-bar-reason')!.textContent!.trim()).toBe('View only: you can\'t edit this file.');
         expect(q('cms-editor-bar-edit')).toBeNull();
+        expect(q('cms-editor-bar-save'), 'no Save at all in view only').toBeNull();
     });
 
     it('the switch, Close and Esc are handed to the host; Esc taken by something inside is not', () => {
@@ -179,7 +180,7 @@ describe('CmsEditorBarComponent', () => {
         expect(q('cms-editor-bar-close')).not.toBeNull();
     });
 
-    it('as wide as a phone: the name, Save and Close on one line inside it, and why it is read only on the next', () => {
+    it('as wide as a phone: the name and Close on one line inside it (no Save in view only), and why it is read only on the next', () => {
         const root = fixture.nativeElement as HTMLElement;
         root.style.cssText = 'display:block;width:360px';
         document.body.appendChild(root);
@@ -189,7 +190,8 @@ describe('CmsEditorBarComponent', () => {
         const edge = root.getBoundingClientRect().right;
         expect(box('cms-editor-bar-close').right).toBeLessThanOrEqual(edge);
         expect(box('cms-editor-bar-close').width).toBeGreaterThanOrEqual(40);
-        expect(box('cms-editor-bar-name').right).toBeLessThanOrEqual(box('cms-editor-bar-save').left);
+        expect(box('cms-editor-bar-name').right).toBeLessThanOrEqual(box('cms-editor-bar-close').left);
+        expect(q('cms-editor-bar-save')).toBeNull();
         const reason = q('cms-editor-bar-reason')!;
         expect(reason.textContent!.trim()).toBe('View only: you can\'t edit this file.');
         expect(reason.getBoundingClientRect().top).toBeGreaterThanOrEqual(box('cms-editor-bar-close').bottom - 1);
