@@ -18,7 +18,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngxs/store';
 import { AppConfigState, NaviGraphService, NaviGraphNode, naviAccessOf } from '@coolms/core-angular';
 import { capabilityStateOf, refusalPhraseOf } from './capability-state';
-import { lockReasonOf, lockTitle, lockWords } from './selection-cardinality';
+import { lockReasonOf, lockTitle, lockWords, selectedCountOf } from './selection-cardinality';
+import { selectedCountLabel, selectionNeedOf, shownForSelectionOnly } from '@coolms/ui-client';
 import { nodeAvailability } from './node-availability';
 import { ContextMenuService, UNWORDED_REASON, type ContextMenuItem } from '../context-menu/context-menu.service';
 import { givingWayUnits } from './section-head/cms-section-actions.component';
@@ -118,6 +119,10 @@ let toolbarCount = 0;
                             </button>
                         }
                     }
+                }
+                @if (selectedLabel(); as said) {
+                    <span class="toolbar-selected" data-test="toolbar-selected" aria-live="polite">{{ said }}</span>
+                    <button type="button" class="toolbar-btn toolbar-btn--clear" data-action="clear-selection" (click)="clearSelection.emit()">Clear</button>
                 }
                 @if (mayHaveMore()) {
                     <button #moreBtn type="button" class="toolbar-btn toolbar-btn--more" data-action="more"
@@ -347,6 +352,8 @@ let toolbarCount = 0;
         .page-toolbar[data-menu] .toolbar-btn--more,
         .page-toolbar[data-lone] .toolbar-btn--lone { display: inline-flex; }
         .toolbar-btn--more { padding-inline: 8px; }
+        /* The count beside a list's row actions, and its Clear. */
+        .toolbar-selected { margin-inline: 8px 2px; color: var(--cms-text-secondary); font-size: .8125rem; white-space: nowrap; }
         .toolbar-sep {
             width: 1px;
             height: 20px;
@@ -397,6 +404,16 @@ export class PageToolbarComponent {
      * consumer keeps the collapse-when-empty behaviour.
      */
     alwaysShow   = input<boolean>(false);
+    /**
+     * A list's bar (Dmitry 2026-12-20): drawn always, the row actions on the left always (disabled with why until the
+     * count of rows selected fits), "N selected" and Clear beside them, and on the right the list actions (`selection:
+     * none`) with the list's own ({@link listActions}). Selecting a row never moves the table under it.
+     */
+    readonly list        = input<boolean>(false);
+    /** The list's own actions at the right end, after the tree's: Reload, Columns. */
+    readonly listActions = input<ToolbarAction[]>([]);
+    /** Clear was pressed beside "N selected". */
+    readonly clearSelection = output<void>();
     /**
      * Draw the view controls at the row's end (the right group) as icons alone. The row's actions no longer take it:
      * one rule for every row of actions (the components contract, pane-toolbar), each showing its icon and label while
@@ -585,7 +602,8 @@ export class PageToolbarComponent {
         return this.trimDividers(this.toolbarNodes()
             .filter(n => {
                 const pos = n.meta['position'] as string | undefined;
-                return this.naviGraph.isVisible(n, ctx) &&
+                if (this.list() && n.meta['type'] !== 'separator' && selectionNeedOf(n.meta) === 'none' && pos !== 'header') return false;
+                return this.drawnFor(n, ctx) &&
                     (n.meta['surface'] as string | undefined) !== 'context' &&
                     pos !== 'right' &&
                     pos !== 'header';
@@ -628,20 +646,40 @@ export class PageToolbarComponent {
         if (!this.usesNaviGraph()) return this.rightActions();
         const ctx = this.context();
         return this.toolbarNodes()
-            .filter(n =>
-                this.naviGraph.isVisible(n, ctx) &&
-                (n.meta['surface'] as string | undefined) !== 'context' &&
-                (n.meta['position'] as string | undefined) === 'right',
-            )
+            .filter(n => {
+                const pos = n.meta['position'] as string | undefined;
+                const right = pos === 'right'
+                    || (this.list() && pos !== 'header' && n.meta['type'] !== 'separator' && selectionNeedOf(n.meta) === 'none');
+                return right && this.naviGraph.isVisible(n, ctx) && (n.meta['surface'] as string | undefined) !== 'context';
+            })
             .map(n => this.nodeToAction(n, ctx));
     });
+
+    /**
+     * Whether a node is drawn for this context. A list's bar draws a row action whose only condition is the selection
+     * always (its count enables it or not, so the row stays still); anything else as its showWhen says.
+     */
+    private drawnFor(n: NaviGraphNode, ctx: Record<string, unknown>): boolean {
+        if (this.list() && n.meta['type'] === 'separator') return true;
+        if (this.list() && shownForSelectionOnly(n.meta)) {
+            const meta = { ...n.meta };
+            delete meta['showWhen'];
+            return this.naviGraph.isVisible({ ...n, meta }, ctx);
+        }
+        return this.naviGraph.isVisible(n, ctx);
+    }
+
+    /** "3 selected" beside the row actions on a list's bar; null with none selected or on another bar. */
+    protected readonly selectedLabel = computed(() => (this.list() ? selectedCountLabel(selectedCountOf(this.context())) : null));
 
     /**
      * Right-side actions as drawn: a divider left with nothing to separate goes, as on the left. The row itself
      * stays while the tree gives the right side anything, so it does not come and go under the page with a selection.
      */
-    readonly resolvedRight = computed((): ToolbarAction[] =>
-        this.usesNaviGraph() ? this.trimDividers(this.rightNodes()) : this.rightActions());
+    readonly resolvedRight = computed((): ToolbarAction[] => {
+        const tree = this.usesNaviGraph() ? this.trimDividers(this.rightNodes()) : this.rightActions();
+        return this.list() ? [...tree, ...this.listActions()] : tree;
+    });
 
     /** True when at least one right action is visible -- drives the separator between filters and view buttons. */
     readonly hasRightActions = computed(() => this.resolvedRight().some(a => !a.hidden && !a.divider));
@@ -670,7 +708,7 @@ export class PageToolbarComponent {
      * stray divider.
      */
     readonly hasToolbar = computed(() =>
-        this.alwaysShow() ||
+        this.alwaysShow() || this.list() ||
         (this.treeSlug() !== null && this.hasAnyAction()) ||
         this.leftActions().length > 0 ||
         this.rightActions().length > 0,

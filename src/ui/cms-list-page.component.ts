@@ -94,6 +94,9 @@ const barReadWhileElevated = new Map<string, boolean>();
  * Omit it and the page collapses to content height -- the footer floats up
  * with empty space below instead of pinning to the bottom of the viewport.
  */
+/** The list's own Reload, at the bar's right end. */
+export const LIST_RELOAD = 'list-reload';
+
 @Component({
     selector: 'cms-list-page',
     // The title input is drawn as the component's heading; a title attribute left on the host would be a tooltip
@@ -119,6 +122,9 @@ const barReadWhileElevated = new Map<string, boolean>();
                     [context]="barContext()"
                     [leftActions]="toolbarLeftActions()"
                     [rightActions]="toolbarRightActions()"
+                    [list]="toolbarTreeSlug() !== null"
+                    [listActions]="listActions()"
+                    (clearSelection)="clearSelection()"
                     (actionClick)="onAction($event)"
                     (headerActionsChanged)="naviHeaderActions.set($event)"
                     (nodesChanged)="treeNodes.set($event)">
@@ -303,6 +309,17 @@ export class CmsListPageComponent implements RowMenuSource {
     private readonly errors = inject(ErrorHandlerService);
     private readonly elevation = inject(ElevationService);
     private grid: BoundGrid | null = null;
+    /** Whether a grid is bound: the list's own actions (Reload) are its. */
+    private readonly gridBound = signal(false);
+
+    /** The list's own actions at the bar's right end, with a bound grid: Reload. */
+    protected readonly listActions = computed((): ToolbarAction[] =>
+        (this.gridBound() ? [{ id: LIST_RELOAD, icon: 'arrow-clockwise', label: 'Reload', title: 'Reload' }] : []));
+
+    /** Clear beside "N selected": the bound grid selects nothing. */
+    protected clearSelection(): void {
+        this.grid?.select([]);
+    }
     /** A run over the selection is going: another (Delete again, the button again) is refused until it ends. */
     private bulkRunning = false;
     /** The page is gone: a run in progress sends nothing more and opens no summary. */
@@ -339,6 +356,7 @@ export class CmsListPageComponent implements RowMenuSource {
     /** RowMenuSource: the bound grid, for the actions run once per row. */
     attachGrid(grid: BoundGrid | null): void {
         this.grid = grid;
+        this.gridBound.set(grid !== null);
     }
 
     /**
@@ -346,6 +364,10 @@ export class CmsListPageComponent implements RowMenuSource {
      * kit runs over the selection; any other goes to the page's handler.
      */
     onAction(actionId: string): void {
+        if (actionId === LIST_RELOAD) {
+            this.grid?.reload();
+            return;
+        }
         const node = this.nodes().find(n => actionIdOf(n) === actionId);
         // A locked action (served as access: elevate, or its subjects answering elevate) asks for elevation first, then
         // runs as the button would; declined, nothing runs.

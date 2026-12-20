@@ -1,3 +1,5 @@
+import { offeredInRowMenu } from '@coolms/ui-client';
+import { selectedCountOf } from './selection-cardinality';
 import type { NaviGraphNode } from '@coolms/core-angular';
 
 /**
@@ -58,7 +60,9 @@ function brought(nodes: readonly NaviGraphNode[], context: Record<string, unknow
  * (Delete) come last, after a separator.
  */
 export function rowMenuNodes(nodes: readonly NaviGraphNode[], context: Record<string, unknown>, visible: Visible): NaviGraphNode[] {
-    const picked = brought(nodes, context, visible);
+    // With several rows selected the menu offers what works on several (one or more) and nothing for one row alone.
+    const count = selectedCountOf(context);
+    const picked = brought(nodes, context, visible).filter(n => count < 2 || offeredInRowMenu(n.meta, count));
     const plain = picked.filter(n => !n.meta['danger']);
     const danger = picked.filter(n => Boolean(n.meta['danger']));
 

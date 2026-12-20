@@ -24,7 +24,7 @@ function tree(withDefault: boolean): NaviGraphNode[] {
         node('/sep-row-actions', { type: 'separator', showWhen: SELECTED }),
         node('/edit', { action: 'edit', showWhen: SELECTED, ...(withDefault ? { defaultAction: true } : {}) }),
         node('/members', { action: 'members', showWhen: SELECTED }),
-        node('/delete', { action: 'delete', danger: true, showWhen: SELECTED }),
+        node('/delete', { action: 'delete', danger: true, selection: 'multiple', bulk: { resource: 'DELETE /api/v1/segments/{id}' }, showWhen: SELECTED }),
     ];
 }
 
@@ -280,12 +280,14 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
             // What the selection brings to the bar: drawn with this selection, not with nothing selected.
             const brought = new Set([...barIds(page.context())].filter(id => !nothing.has(id)));
 
-            expect([...menu].sort(), `${ids.length} selected: the menu's set is the bar's`).toEqual([...brought].sort());
+            const several = (id: string): boolean => TREE.some(n => String(n.meta['action']) === id && n.meta['selection'] === 'multiple');
+            const expected = ids.length > 1 ? [...brought].filter(several) : [...brought];
+            expect([...menu].sort(), `${ids.length} selected: the menu's set is the bar's (one-or-more only, with several)`).toEqual(expected.sort());
             expect(brought.size, 'the control: the selection brings actions at all').toBeGreaterThan(0);
         }
     });
 
-    it('with 2+ rows selected, a single-row action is in the menu but off, with its reason; a multiple one stays on', () => {
+    it('with 2+ rows selected, the menu offers what works on several and leaves a one-row action out', () => {
         const page = new Page([
             node('/edit', { action: 'edit', selection: 'single', selectionRefusalText: 'Select one group', showWhen: SELECTED }),
             node('/delete', { action: 'delete', danger: true, selection: 'multiple', bulk: { resource: 'DELETE /api/v1/auth/groups/{id}', noun: 'group', nouns: 'groups', labelField: 'label' }, showWhen: SELECTED }),
@@ -299,8 +301,7 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
 
         const edit = opened[0].items.find(i => i.id === 'edit');
         const del = opened[0].items.find(i => i.id === 'delete');
-        expect(edit?.disabled).toBe(true);
-        expect(edit?.refusal).toBe('Select one group');
+        expect(edit, 'a one-row action is not offered for several').toBeUndefined();
         expect(del?.disabled).toBe(false);
     });
 

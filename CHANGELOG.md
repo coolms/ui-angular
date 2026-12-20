@@ -9,6 +9,14 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
+## Unreleased
+
+- **One list toolbar for every admin table** (a list page's bar): always drawn and always the same height, so selecting a
+  row never moves the table; the row actions on the left always, off with why until the count fits ("Select a group",
+  "Select one group"), with "N selected" and Clear beside them; the list actions (`selection: none`) and Reload on the
+  right. With several rows selected the row menu offers one-or-more actions only. The rules are @coolms/ui-client's
+  (`list-selection`, 0.1.0-alpha.30).
+
 ## 2.0.0-alpha.16 - 2026-12-20
 
 - **An editor's bar can show where the file lives** (`trail`: Home, the section, each folder, as links before the
