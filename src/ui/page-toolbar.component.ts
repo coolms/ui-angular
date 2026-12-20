@@ -16,7 +16,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngxs/store';
-import { AppConfigState, NaviGraphService, NaviGraphNode, naviAccessOf } from '@coolms/core-angular';
+import { AppConfigState, ElevationService, NaviGraphService, NaviGraphNode, naviAccessOf } from '@coolms/core-angular';
 import { capabilityStateOf, refusalPhraseOf } from './capability-state';
 import { lockReasonOf, lockTitle, lockWords } from './selection-cardinality';
 import { nodeAvailability } from './node-availability';
@@ -429,6 +429,21 @@ export class PageToolbarComponent {
     private readonly store      = inject(Store);
     private readonly menus      = inject(ContextMenuService);
     private readonly naviGraph  = inject(NaviGraphService);
+    private readonly elevation  = inject(ElevationService);
+
+    /**
+     * The tree is asked again whenever elevation starts or ends, from the same signal the side menu and "Elevated until"
+     * follow: the server answers a node's lock per elevation state, so a lock never outlives a grant and comes back as
+     * soon as the elevation ends, with no reload.
+     */
+    private elevatedSeen: boolean | null = null;
+    private readonly reaskOnElevation = effect(() => {
+        const now = this.elevation.elevated();
+        untracked(() => {
+            if (this.elevatedSeen !== null && this.elevatedSeen !== now) this.reloadTree();
+            this.elevatedSeen = now;
+        });
+    });
     private readonly destroyRef = inject(DestroyRef);
     private readonly fit        = inject(SectionRowFit);
     private readonly hostEl     = inject<ElementRef<HTMLElement>>(ElementRef);
