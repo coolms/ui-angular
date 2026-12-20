@@ -51,7 +51,8 @@ export type EditorBarCommand = 'save' | 'save-and-close' | 'save-as' | 'close' |
                 <cms-split-button label="Download" menuLabel="Download" [menuOnly]="true" data-test="cms-editor-bar-download"
                                   [items]="downloads()" (chosen)="onChosen($event)" />
             }
-            @if (state().mode !== 'refused') {
+            <!-- No Save at all on a file the person may only read (view only): there is nothing of theirs to save. -->
+            @if (state().mode !== 'refused' && state().canEdit) {
                 <cms-split-button label="Save" variant="primary" menuLabel="More ways to save"
                                   data-test="cms-editor-bar-save"
                                   [items]="narrow() ? none : saveItems()" [primaryReason]="blocked()" [busy]="state().saving"
@@ -138,7 +139,7 @@ export class CmsEditorBarComponent {
     protected readonly moreItems = computed((): SplitButtonItem[] => [
         ...this.downloads(),
         ...this.commands().filter(c => c.place === 'more').map(itemOf),
-        ...(this.state().mode === 'refused' ? [] : this.saveItems()),
+        ...(this.state().mode === 'refused' || !this.state().canEdit ? [] : this.saveItems()),
     ]);
 
     constructor() {

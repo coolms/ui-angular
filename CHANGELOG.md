@@ -9,6 +9,11 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
+## Unreleased
+
+- **No Save on a file the person may only read**: the editor bar draws no Save, Save and close or Save as in view only
+  (no write right), in the bar or in its narrow menu; there is nothing of theirs to save.
+
 ## 2.0.0-alpha.16 - 2026-12-20
 
 - **An editor's bar can show where the file lives** (`trail`: Home, the section, each folder, as links before the
