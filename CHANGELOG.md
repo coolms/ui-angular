@@ -9,6 +9,12 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
+## Unreleased
+
+- **An editor's bar can show where the file lives** (`trail`: Home, the section, each folder, as links before the
+  file's name); a chosen link is handed to the host (`trailChosen`), which leaves the editor there. Hidden as narrow as a
+  phone, where the name stays.
+
 ## 2.0.0-alpha.15 - 2026-12-19
 
 - **The editor bar moves an editor between a window and the page**: `opening` ('window' or 'content') draws a button

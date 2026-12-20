@@ -12,13 +12,15 @@ const FACTS: EditorFacts = {
 @Component({
     standalone: true,
     imports: [CmsEditorBarComponent],
-    template: `<cms-editor-bar [state]="state()" [commands]="commands()" [opening]="opening()" (pressed)="got.push($event)" />`,
+    template: `<cms-editor-bar [state]="state()" [commands]="commands()" [opening]="opening()" [trail]="trail()" (pressed)="got.push($event)" (trailChosen)="chosen.push($event)" />`,
 })
 class HostComponent {
     readonly state = signal<EditorShellState>(openEditor(FACTS));
     readonly opening = signal<EditorOpening | null>(null);
     readonly commands = signal<readonly HostedCommand[]>([]);
+    readonly trail = signal<readonly { label: string; href: string }[]>([]);
     readonly got: EditorBarCommand[] = [];
+    readonly chosen: string[] = [];
 }
 
 /**
@@ -79,6 +81,35 @@ describe('CmsEditorBarComponent', () => {
         fixture.detectChanges();
         expect([button.getAttribute('aria-pressed'), button.getAttribute('aria-label')]).toEqual(['true', 'Back into the page']);
         expect(host.got).toEqual(['toggle-opening']);
+    });
+
+    it('draws where the file lives before its name, where the host gives it, and hands a chosen link to the host', () => {
+        expect(q('cms-editor-bar-trail'), 'no trail given, none drawn').toBeNull();
+        host.trail.set([{ label: 'Home', href: '/workspace' }, { label: 'Documents', href: '/workspace/documents' }, { label: 'Plans', href: '/workspace/documents/Plans' }]);
+        fixture.detectChanges();
+        const trail = q('cms-editor-bar-trail')!;
+        const links = Array.from(trail.querySelectorAll('a'));
+        expect(links.map((a) => a.textContent!.trim())).toEqual(['Home', 'Documents', 'Plans']);
+        expect(links.map((a) => a.getAttribute('href'))).toEqual(['/workspace', '/workspace/documents', '/workspace/documents/Plans']);
+        expect(trail.compareDocumentPosition(q('cms-editor-bar-name')!) & Node.DOCUMENT_POSITION_FOLLOWING, 'before the name').toBeTruthy();
+
+        const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+        links[1]!.dispatchEvent(click);
+        expect(click.defaultPrevented, 'the host follows it').toBe(true);
+        const newTab = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ctrlKey: true });
+        links[2]!.addEventListener('click', (e) => e.preventDefault());
+        links[2]!.dispatchEvent(newTab);
+        expect(host.chosen, 'a click for a new tab is left to the browser').toEqual(['/workspace/documents']);
+    });
+
+    it('as wide as a phone: no trail, the name stays', () => {
+        const root = fixture.nativeElement as HTMLElement;
+        root.style.cssText = 'display:block;width:360px';
+        document.body.appendChild(root);
+        host.trail.set([{ label: 'Home', href: '/workspace' }]);
+        fixture.detectChanges();
+        expect(getComputedStyle(q('cms-editor-bar-trail')!).display).toBe('none');
+        expect(q('cms-editor-bar-name')!.getBoundingClientRect().width).toBeGreaterThan(0);
     });
 
     describe("the editor's own commands", () => {
