@@ -64,6 +64,9 @@ describe('cms-list-page: an action run once per selected row', () => {
         const grid: BoundGrid = {
             selectedRows: () => ROWS, select: ids => { selected = [...ids]; }, reload: () => { reloads++; },
             reloadKeeping: ids => { selected = [...ids]; reloads++; },
+            columnChoice: () => null,
+            chooseColumns: () => undefined,
+            resetColumns: () => undefined,
         };
         page.attachGrid(grid);
         http = TestBed.inject(HttpTestingController);
@@ -91,6 +94,37 @@ describe('cms-list-page: an action run once per selected row', () => {
         }]);
     };
     const WHY = { field: 'reason', label: 'Why is the group deleted?', labels: 'Why are the groups deleted?', hint: 'Say why, not who.', maxLength: 200 };
+
+    it('the bar has Reload and Clear for its grid, and draws the grid column picker, so the grid draws none', () => {
+        const columns = [{ field: 'label', header: 'Name', hideable: true }, { field: 'members', header: 'Members', hideable: true }];
+        let chosen: string[] | null = null;
+        let reset = 0;
+        page.attachGrid({
+            selectedRows: () => ROWS, select: ids => { selected = [...ids]; }, reload: () => { reloads++; },
+            reloadKeeping: () => undefined,
+            columnChoice: () => ({ columns: columns as never, visibleFields: ['label'] }),
+            chooseColumns: fields => { chosen = fields; },
+            resetColumns: () => { reset++; },
+        });
+        const own = page as unknown as {
+            listActions(): { id: string }[];
+            columnChoice(): { visibleFields: string[] } | null;
+            chooseColumns(fields: string[]): void;
+            resetColumns(): void;
+            clearSelection(): void;
+        };
+        expect(own.listActions().map(a => a.id)).toEqual(['list-reload']);
+        page.onAction('list-reload');
+        expect(reloads).toBe(1);
+        own.clearSelection();
+        expect(selected).toEqual([]);
+        expect(own.columnChoice()?.visibleFields).toEqual(['label']);
+        expect(page.drawsColumns(), 'the grid leaves its header picker to the bar').toBe(true);
+        own.chooseColumns(['members', 'label']);
+        expect(chosen).toEqual(['members', 'label']);
+        own.resetColumns();
+        expect(reset).toBe(1);
+    });
 
     it('a declared question is asked once and its answer sent with every item', async () => {
         withQuestion(WHY);

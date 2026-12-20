@@ -150,6 +150,16 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
         expect(shown(opened[0].items)).toEqual(['own-edit']);
     });
 
+    it('the header draws its own column picker unless the page it is bound to draws it in its bar', () => {
+        const inHeader = (): boolean => (grid as unknown as { pickerInHeader(): boolean }).pickerInHeader();
+        expect(inHeader(), 'unbound').toBe(true);
+        bound();
+        expect(inHeader(), 'a page that draws none').toBe(true);
+        const drawing = Object.assign(new Page(tree(false), () => grid), { drawsColumns: () => true });
+        fixture.componentRef.setInput('rowMenu', drawing);
+        expect(inHeader(), 'a list page draws it in its bar').toBe(false);
+    });
+
     it('Enter runs the default action the tree marks, and with none marked does nothing', () => {
         const marked = bound(true);
         grid.selectedRowIds.set(new Set(['a']));

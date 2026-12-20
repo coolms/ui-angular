@@ -14,6 +14,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CmsPageHeaderComponent } from './cms-page-header.component';
 import { PageToolbarComponent, type ToolbarAction } from './page-toolbar.component';
+import { ColumnChooserComponent } from '../datagrid/column-chooser.component';
 import { PAGE_CLOSURE } from './state/page-closure';
 import { actionIdOf, type BoundGrid, type RowMenuSource } from './row-menu-source';
 import { bulkSpecOf, confirmWords, itemUrl, summaryWords, UNSENDABLE, type BulkSpec, type NotDone } from './bulk-action';
@@ -104,7 +105,7 @@ export const LIST_RELOAD = 'list-reload';
     host: { '[attr.title]': 'null' },
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [CmsPageHeaderComponent, PageToolbarComponent],
+    imports: [CmsPageHeaderComponent, PageToolbarComponent, ColumnChooserComponent],
     template: `
         <cms-page-header
             [title]="title()"
@@ -130,6 +131,14 @@ export const LIST_RELOAD = 'list-reload';
                     (nodesChanged)="treeNodes.set($event)">
                     <ng-content select="[toolbar-breadcrumb]" ngProjectAs="[toolbar-breadcrumb]" />
                     <ng-content select="[toolbar-filters]" ngProjectAs="[toolbar-filters]" />
+                    <!-- The grid's column picker, at the bar's right end with Reload (it left the table's header). -->
+                    @if (columnChoice(); as choice) {
+                        <coolms-column-chooser toolbar-right-extra data-test="list-columns"
+                            [columns]="choice.columns"
+                            [visibleFields]="choice.visibleFields"
+                            (columnsChange)="chooseColumns($event)"
+                            (resetAll)="resetColumns()" />
+                    }
                 </app-page-toolbar>
             }
             <ng-content />
@@ -315,6 +324,30 @@ export class CmsListPageComponent implements RowMenuSource {
     /** The list's own actions at the bar's right end, with a bound grid: Reload. */
     protected readonly listActions = computed((): ToolbarAction[] =>
         (this.gridBound() ? [{ id: LIST_RELOAD, icon: 'arrow-clockwise', label: 'Reload', title: 'Reload' }] : []));
+
+    /** Bumped when the bound grid's columns may have changed, so the bar's picker reads them again. */
+    private readonly columnsSeen = signal(0);
+
+    /** The bound grid's column choice, for the picker in the bar; null with no grid or nothing to hide. */
+    protected readonly columnChoice = computed(() => {
+        this.columnsSeen();
+        return this.gridBound() && this.showToolbar() ? this.grid?.columnChoice() ?? null : null;
+    });
+
+    /** RowMenuSource: the list page draws the grid's column picker in its bar. */
+    drawsColumns(): boolean {
+        return this.toolbarTreeSlug() !== null;
+    }
+
+    protected chooseColumns(fields: string[]): void {
+        this.grid?.chooseColumns(fields);
+        this.columnsSeen.update(n => n + 1);
+    }
+
+    protected resetColumns(): void {
+        this.grid?.resetColumns();
+        this.columnsSeen.update(n => n + 1);
+    }
 
     /** Clear beside "N selected": the bound grid selects nothing. */
     protected clearSelection(): void {
