@@ -318,12 +318,12 @@ export class CmsListPageComponent implements RowMenuSource {
     private readonly errors = inject(ErrorHandlerService);
     private readonly elevation = inject(ElevationService);
     private grid: BoundGrid | null = null;
-    /** Whether a grid is bound: the list's own actions (Reload) are its. */
-    private readonly gridBound = signal(false);
+    /** The bound grid, as a signal for what the bar draws from it (Reload, the column picker); `grid` above for the calls. */
+    private readonly boundGrid = signal<BoundGrid | null>(null);
 
     /** The list's own actions at the bar's right end, with a bound grid: Reload. */
     protected readonly listActions = computed((): ToolbarAction[] =>
-        (this.gridBound() ? [{ id: LIST_RELOAD, icon: 'arrow-clockwise', label: 'Reload', title: 'Reload' }] : []));
+        (this.boundGrid() !== null ? [{ id: LIST_RELOAD, icon: 'arrow-clockwise', label: 'Reload', title: 'Reload' }] : []));
 
     /** Bumped when the bound grid's columns may have changed, so the bar's picker reads them again. */
     private readonly columnsSeen = signal(0);
@@ -331,7 +331,8 @@ export class CmsListPageComponent implements RowMenuSource {
     /** The bound grid's column choice, for the picker in the bar; null with no grid or nothing to hide. */
     protected readonly columnChoice = computed(() => {
         this.columnsSeen();
-        return this.gridBound() && this.showToolbar() ? this.grid?.columnChoice() ?? null : null;
+        const grid = this.boundGrid();
+        return grid !== null && this.showToolbar() ? grid.columnChoice() : null;
     });
 
     /** RowMenuSource: the list page draws the grid's column picker in its bar. */
@@ -389,7 +390,7 @@ export class CmsListPageComponent implements RowMenuSource {
     /** RowMenuSource: the bound grid, for the actions run once per row. */
     attachGrid(grid: BoundGrid | null): void {
         this.grid = grid;
-        this.gridBound.set(grid !== null);
+        this.boundGrid.set(grid);
     }
 
     /**
