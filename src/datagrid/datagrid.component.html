@@ -109,7 +109,7 @@
           }
           <!-- Column chooser — always present for layout; shows chooser button only when columns are hideable -->
           <th class="col-chooser-th">
-            @if (hasHideableColumns(cfg)) {
+            @if (hasHideableColumns(cfg) && pickerInHeader()) {
               <coolms-column-chooser
                 [columns]="cfg.columns"
                 [visibleFields]="visibleColumnFields()"

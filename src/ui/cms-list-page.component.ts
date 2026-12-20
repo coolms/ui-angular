@@ -14,6 +14,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CmsPageHeaderComponent } from './cms-page-header.component';
 import { PageToolbarComponent, type ToolbarAction } from './page-toolbar.component';
+import { ColumnChooserComponent } from '../datagrid/column-chooser.component';
 import { PAGE_CLOSURE } from './state/page-closure';
 import { actionIdOf, type BoundGrid, type RowMenuSource } from './row-menu-source';
 import { bulkSpecOf, confirmWords, itemUrl, summaryWords, UNSENDABLE, type BulkSpec, type NotDone } from './bulk-action';
@@ -94,6 +95,9 @@ const barReadWhileElevated = new Map<string, boolean>();
  * Omit it and the page collapses to content height -- the footer floats up
  * with empty space below instead of pinning to the bottom of the viewport.
  */
+/** The list's own Reload, at the bar's right end. */
+export const LIST_RELOAD = 'list-reload';
+
 @Component({
     selector: 'cms-list-page',
     // The title input is drawn as the component's heading; a title attribute left on the host would be a tooltip
@@ -101,7 +105,7 @@ const barReadWhileElevated = new Map<string, boolean>();
     host: { '[attr.title]': 'null' },
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [CmsPageHeaderComponent, PageToolbarComponent],
+    imports: [CmsPageHeaderComponent, PageToolbarComponent, ColumnChooserComponent],
     template: `
         <cms-page-header
             [title]="title()"
@@ -119,11 +123,22 @@ const barReadWhileElevated = new Map<string, boolean>();
                     [context]="barContext()"
                     [leftActions]="toolbarLeftActions()"
                     [rightActions]="toolbarRightActions()"
+                    [list]="toolbarTreeSlug() !== null"
+                    [listActions]="listActions()"
+                    (clearSelection)="clearSelection()"
                     (actionClick)="onAction($event)"
                     (headerActionsChanged)="naviHeaderActions.set($event)"
                     (nodesChanged)="treeNodes.set($event)">
                     <ng-content select="[toolbar-breadcrumb]" ngProjectAs="[toolbar-breadcrumb]" />
                     <ng-content select="[toolbar-filters]" ngProjectAs="[toolbar-filters]" />
+                    <!-- The grid's column picker, at the bar's right end with Reload (it left the table's header). -->
+                    @if (columnChoice(); as choice) {
+                        <coolms-column-chooser toolbar-right-extra data-test="list-columns"
+                            [columns]="choice.columns"
+                            [visibleFields]="choice.visibleFields"
+                            (columnsChange)="chooseColumns($event)"
+                            (resetAll)="resetColumns()" />
+                    }
                 </app-page-toolbar>
             }
             <ng-content />
@@ -303,6 +318,42 @@ export class CmsListPageComponent implements RowMenuSource {
     private readonly errors = inject(ErrorHandlerService);
     private readonly elevation = inject(ElevationService);
     private grid: BoundGrid | null = null;
+    /** The bound grid, as a signal for what the bar draws from it (Reload, the column picker); `grid` above for the calls. */
+    private readonly boundGrid = signal<BoundGrid | null>(null);
+
+    /** The list's own actions at the bar's right end, with a bound grid: Reload. */
+    protected readonly listActions = computed((): ToolbarAction[] =>
+        (this.boundGrid() !== null ? [{ id: LIST_RELOAD, icon: 'arrow-clockwise', label: 'Reload', title: 'Reload' }] : []));
+
+    /** Bumped when the bound grid's columns may have changed, so the bar's picker reads them again. */
+    private readonly columnsSeen = signal(0);
+
+    /** The bound grid's column choice, for the picker in the bar; null with no grid or nothing to hide. */
+    protected readonly columnChoice = computed(() => {
+        this.columnsSeen();
+        const grid = this.boundGrid();
+        return grid !== null && this.showToolbar() ? grid.columnChoice() : null;
+    });
+
+    /** RowMenuSource: the list page draws the grid's column picker in its bar. */
+    drawsColumns(): boolean {
+        return this.toolbarTreeSlug() !== null;
+    }
+
+    protected chooseColumns(fields: string[]): void {
+        this.grid?.chooseColumns(fields);
+        this.columnsSeen.update(n => n + 1);
+    }
+
+    protected resetColumns(): void {
+        this.grid?.resetColumns();
+        this.columnsSeen.update(n => n + 1);
+    }
+
+    /** Clear beside "N selected": the bound grid selects nothing. */
+    protected clearSelection(): void {
+        this.grid?.select([]);
+    }
     /** A run over the selection is going: another (Delete again, the button again) is refused until it ends. */
     private bulkRunning = false;
     /** The page is gone: a run in progress sends nothing more and opens no summary. */
@@ -339,6 +390,7 @@ export class CmsListPageComponent implements RowMenuSource {
     /** RowMenuSource: the bound grid, for the actions run once per row. */
     attachGrid(grid: BoundGrid | null): void {
         this.grid = grid;
+        this.boundGrid.set(grid);
     }
 
     /**
@@ -346,6 +398,10 @@ export class CmsListPageComponent implements RowMenuSource {
      * kit runs over the selection; any other goes to the page's handler.
      */
     onAction(actionId: string): void {
+        if (actionId === LIST_RELOAD) {
+            this.grid?.reload();
+            return;
+        }
         const node = this.nodes().find(n => actionIdOf(n) === actionId);
         // A locked action (served as access: elevate, or its subjects answering elevate) asks for elevation first, then
         // runs as the button would; declined, nothing runs.

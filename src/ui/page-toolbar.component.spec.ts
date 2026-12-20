@@ -710,6 +710,105 @@ describe('PageToolbarComponent right side', () => {
     });
 });
 
+/**
+ * A list's bar (Dmitry 2026-12-20): always drawn and always the same height; the row actions on the left always, off
+ * with why until the count fits; "N selected" and Clear beside them; the list actions and the list's own on the right.
+ */
+describe('PageToolbarComponent as the bar of a list', () => {
+    const SELECTED = { field: '_selected', op: 'eq', value: true };
+    const row = (path: string, meta: Record<string, unknown>): NaviGraphNode => ({ ...node(path, meta), meta: { ...meta } }) as NaviGraphNode;
+    // The groups tree as served: New in the header, Edit and Members for one group, Delete for one or more.
+    const TREE = [
+        node('/new-group', { action: 'create', label: 'New group' }),
+        row('/edit', { action: 'edit', label: 'Edit', selection: 'single', selectionRefusalText: 'Select one group', showWhen: SELECTED }),
+        row('/members', { action: 'members', label: 'Members', selection: 'single', selectionRefusalText: 'Select one group', showWhen: SELECTED }),
+        row('/delete', { action: 'delete', label: 'Delete', selection: 'multiple', bulk: { resource: 'DELETE /api/v1/auth/groups/{id}' },
+            selectionRefusalText: 'Select one group', showWhen: SELECTED }),
+        row('/export', { action: 'export', label: 'Export', selection: 'none' }),
+    ];
+
+    function bar(): ReturnType<typeof TestBed.createComponent<PageToolbarComponent>> {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [PageToolbarComponent],
+            providers: [
+                { provide: HttpClient, useValue: {} },
+                { provide: Router, useValue: {} },
+                { provide: ErrorHandlerService, useValue: {} },
+                { provide: Store, useValue: { selectSnapshot: () => ({ navi: { graphBySlug: '/api/v1/navi/graph/{slug}' } }) } },
+            ],
+        });
+        vi.spyOn(TestBed.inject(NaviGraphService), 'loadTree').mockReturnValue(of(TREE));
+        const fixture = TestBed.createComponent(PageToolbarComponent);
+        fixture.componentRef.setInput('treeSlug', 'navi.toolbar.identity.groups');
+        fixture.componentRef.setInput('list', true);
+        fixture.componentRef.setInput('listActions', [{ id: 'list-reload', icon: 'arrow-clockwise', label: 'Reload' }]);
+        return fixture;
+    }
+    const select = (fixture: ReturnType<typeof bar>, count: number): void => {
+        fixture.componentRef.setInput('context', { _selected: count > 0, _selectionCount: count });
+        fixture.detectChanges();
+    };
+    const left = (fixture: ReturnType<typeof bar>) => fixture.componentInstance.resolvedLeft().filter(a => a.divider !== true)
+        .map(a => ({ id: a.id, off: a.disabled === true, why: a.refusal ?? null }));
+
+    it('with nothing selected the row actions are there, off, with why; the bar is drawn', () => {
+        const fixture = bar();
+        select(fixture, 0);
+        expect(fixture.componentInstance.hasToolbar()).toBe(true);
+        expect(left(fixture)).toEqual([
+            { id: 'edit', off: true, why: 'Select a group' },
+            { id: 'members', off: true, why: 'Select a group' },
+            { id: 'delete', off: true, why: 'Select a group' },
+        ]);
+        expect((fixture.nativeElement as HTMLElement).querySelector('[data-test="toolbar-selected"]')).toBeNull();
+    });
+
+    it('one selected: all on, and "1 selected" with Clear beside them', () => {
+        const fixture = bar();
+        select(fixture, 1);
+        expect(left(fixture).every(a => !a.off)).toBe(true);
+        const host = fixture.nativeElement as HTMLElement;
+        expect(host.querySelector('[data-test="toolbar-selected"]')?.textContent?.trim()).toBe('1 selected');
+        let cleared = 0;
+        fixture.componentInstance.clearSelection.subscribe(() => cleared++);
+        host.querySelector<HTMLButtonElement>('[data-action="clear-selection"]')!.click();
+        expect(cleared).toBe(1);
+    });
+
+    it('several selected: a one-group action is off with "Select one group"; one for one or more stays on', () => {
+        const fixture = bar();
+        select(fixture, 3);
+        expect(left(fixture)).toEqual([
+            { id: 'edit', off: true, why: 'Select one group' },
+            { id: 'members', off: true, why: 'Select one group' },
+            { id: 'delete', off: false, why: null },
+        ]);
+        expect((fixture.nativeElement as HTMLElement).querySelector('[data-test="toolbar-selected"]')?.textContent?.trim()).toBe('3 selected');
+    });
+
+    it('the list actions and the built-in ones stand on the right, always on; New stays in the header', () => {
+        const fixture = bar();
+        select(fixture, 0);
+        const right = fixture.componentInstance.resolvedRight().filter(a => a.divider !== true).map(a => a.id);
+        expect(right).toEqual(['export', 'list-reload']);
+        expect(fixture.componentInstance.resolvedHeader().map(a => a.id)).toEqual(['create']);
+    });
+
+    it('selecting a row and clearing it never moves the table: the bar keeps its height', () => {
+        const fixture = bar();
+        document.body.appendChild(fixture.nativeElement as HTMLElement);
+        select(fixture, 0);
+        const height = (): number => (fixture.nativeElement as HTMLElement).getBoundingClientRect().height;
+        const none = height();
+        select(fixture, 1);
+        expect(height()).toBe(none);
+        select(fixture, 0);
+        expect(height()).toBe(none);
+        (fixture.nativeElement as HTMLElement).remove();
+    });
+});
+
 /** A lock follows elevation (Dmitry 2026-12-20): asked again the moment it starts or ends, with no reload. */
 describe('PageToolbarComponent locks and elevation', () => {
     it('Invite user loses its lock when elevation starts and gets it back when it ends, from the same signal', () => {
@@ -745,4 +844,3 @@ describe('PageToolbarComponent locks and elevation', () => {
         expect(locked(), 'the elevation ended').toBe(true);
     });
 });
-

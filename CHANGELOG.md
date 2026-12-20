@@ -11,6 +11,13 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **One list toolbar for every admin table** (a list page's bar): always drawn and always the same height, so selecting a
+  row never moves the table; the row actions on the left always, off with why until the count fits ("Select a group",
+  "Select one group"), with "N selected" and Clear beside them; the list actions (`selection: none`) and Reload on the
+  right, with the grid's column picker, which left the table's header. With several rows selected the row menu offers
+  one-or-more actions only. The rules are @coolms/ui-client's
+  (`list-selection`, 0.1.0-alpha.30).
+
 - **A lock on a bar's action follows elevation at once**: the bar asks its tree again the moment elevation starts or ends,
   from the same signal as the side menu and "Elevated until", so Invite user's lock goes with a grant and comes back
   when it ends, with no reload.

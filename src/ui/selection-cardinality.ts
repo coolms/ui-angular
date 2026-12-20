@@ -1,3 +1,4 @@
+import { selectionRefusal, UNWORDED_SELECT_ONE } from '@coolms/ui-client';
 /**
  * How many rows an action takes: each row action declares `selection: single | multiple` in its
  * tree. A single-row action with two or more rows selected is disabled, in the bar and in the row menu alike, with
@@ -56,10 +57,26 @@ function runsOverRows(meta: Readonly<Record<string, unknown>>): boolean {
         && typeof (bulk as Record<string, unknown>)['resource'] === 'string';
 }
 
-/** Why this action is off for the selection: null when its cardinality fits (or it is not a row action). */
+/**
+ * How many rows are selected, as the context says: its count, and at least one when it says a row is selected (the page
+ * learns that a moment before the grid tells it the count).
+ */
+export function selectedCountOf(context: Readonly<Record<string, unknown>>): number {
+    const count = context[SELECTION_COUNT_KEY];
+    const said = typeof count === 'number' && Number.isFinite(count) ? count : 0;
+    return context['_selected'] === true ? Math.max(1, said) : said;
+}
+
+/**
+ * Why this action is off for the selection: null when its count fits (or it is a list action). A one-row action with
+ * none or several selected, a one-or-more action with none ("Select a group", "Select one group"): the rule of
+ * @coolms/ui-client, in the tree's words or the kit's.
+ */
 export function cardinalityRefusal(meta: Readonly<Record<string, unknown>>, context: Readonly<Record<string, unknown>>): string | null {
-    const count = Number(context[SELECTION_COUNT_KEY] ?? 0);
-    if (!(count > 1) || !isRowAction(meta) || runsOverRows(meta)) return null;
-    const said = meta['selectionRefusalText'];
-    return typeof said === 'string' && said.trim() !== '' ? said : UNWORDED_SINGLE;
+    if (!isRowAction(meta)) return null;
+    const count = selectedCountOf(context);
+    // A row action that runs over rows (bulk) is one-or-more; any other row action is one-row, as before.
+    const said = selectionRefusal(runsOverRows(meta) ? meta : { ...meta, selection: 'single' }, count);
+    if (said === null) return null;
+    return said === UNWORDED_SELECT_ONE ? UNWORDED_SINGLE : said;
 }

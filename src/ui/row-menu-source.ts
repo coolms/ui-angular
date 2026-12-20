@@ -1,3 +1,6 @@
+import type { DataGridColumnDef } from '../datagrid/datagrid.types';
+import { offeredInRowMenu } from '@coolms/ui-client';
+import { selectedCountOf } from './selection-cardinality';
 import type { NaviGraphNode } from '@coolms/core-angular';
 
 /**
@@ -17,6 +20,14 @@ export interface RowMenuSource {
     selectionChanged?(count: number): void;
     /** The bound grid hands over what an action run per row needs (bulk-action.ts): its rows, its selection, reload. */
     attachGrid?(grid: BoundGrid | null): void;
+    /** Whether the page draws the grid's column picker in its own bar: the grid then draws none in its header. */
+    drawsColumns?(): boolean;
+}
+
+/** The columns a person may show or hide in a bound grid, and which are shown. */
+export interface ColumnChoice {
+    readonly columns: readonly DataGridColumnDef[];
+    readonly visibleFields: string[];
 }
 
 /** What the list page may do with its bound grid: read the selected rows, select rows by id, reload. */
@@ -29,6 +40,12 @@ export interface BoundGrid {
      * rows at the reset, so a selection made before it would be pruned with them.
      */
     reloadKeeping(ids: readonly string[]): void;
+    /** The columns the grid lets a person choose, null where it has none to hide (yet). */
+    columnChoice(): ColumnChoice | null;
+    /** Shows these columns, in this order. */
+    chooseColumns(fields: string[]): void;
+    /** Shows the grid's columns as it declares them. */
+    resetColumns(): void;
 }
 
 /** The selection facts set to "nothing selected": what the bar shows before any row is chosen. */
@@ -58,7 +75,9 @@ function brought(nodes: readonly NaviGraphNode[], context: Record<string, unknow
  * (Delete) come last, after a separator.
  */
 export function rowMenuNodes(nodes: readonly NaviGraphNode[], context: Record<string, unknown>, visible: Visible): NaviGraphNode[] {
-    const picked = brought(nodes, context, visible);
+    // With several rows selected the menu offers what works on several (one or more) and nothing for one row alone.
+    const count = selectedCountOf(context);
+    const picked = brought(nodes, context, visible).filter(n => count < 2 || offeredInRowMenu(n.meta, count));
     const plain = picked.filter(n => !n.meta['danger']);
     const danger = picked.filter(n => Boolean(n.meta['danger']));
 

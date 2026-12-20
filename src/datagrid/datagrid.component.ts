@@ -486,6 +486,9 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
      */
     readonly rowMenu = input<RowMenuSource | null>(null);
 
+    /** Whether the header draws its own column picker: not while the page it is bound to draws it in its bar. */
+    protected readonly pickerInHeader = computed(() => this.rowMenu()?.drawsColumns?.() !== true);
+
     /** The bound page may run an action once per selected row (bulk-action.ts): it gets the rows, selection, reload. */
     private readonly attachToPage = effect((onCleanup) => {
         const source = this.rowMenu();
@@ -498,6 +501,13 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
                 this.applySelection(new Set(ids), ids[0] ?? null, ids[0] ?? null);
                 this.reload();
             },
+            columnChoice: () => {
+                const cfg = this.config();
+                return cfg !== null && cfg !== undefined && this.hasHideableColumns(cfg)
+                    ? { columns: cfg.columns, visibleFields: this.visibleColumnFields() } : null;
+            },
+            chooseColumns: fields => this.onColumnsChange(fields),
+            resetColumns: () => this.onResetAll(),
         }));
         // Unbound or destroyed, the page no longer holds this grid: no target for a run, nothing selected.
         onCleanup(() => untracked(() => {
