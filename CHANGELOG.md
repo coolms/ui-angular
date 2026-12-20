@@ -11,6 +11,10 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **A lock on a bar's action follows elevation at once**: the bar asks its tree again the moment elevation starts or ends,
+  from the same signal as the side menu and "Elevated until", so Invite user's lock goes with a grant and comes back
+  when it ends, with no reload.
+
 - **No Save on a file the person may only read**: the editor bar draws no Save, Save and close or Save as in view only
   (no write right), in the bar or in its narrow menu; there is nothing of theirs to save.
 

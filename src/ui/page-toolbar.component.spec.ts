@@ -5,7 +5,8 @@ import { Router } from '@angular/router';
 import { Store } from '@ngxs/store';
 import { of } from 'rxjs';
 import { PageToolbarComponent, ToolbarAction } from './page-toolbar.component';
-import { NaviGraphService, NaviGraphNode, ErrorHandlerService } from '@coolms/core-angular';
+import { ElevationService, NaviGraphService, NaviGraphNode, ErrorHandlerService } from '@coolms/core-angular';
+import { signal } from '@angular/core';
 import { ContextMenuService } from '../context-menu/context-menu.service';
 /**
  * Pins how a NaviGraph node becomes a ToolbarAction -- specifically the
@@ -706,6 +707,42 @@ describe('PageToolbarComponent right side', () => {
 
         // The first divider sets the view buttons apart from the filters; it is drawn whenever there are any.
         expect(right.join('')).toBe('|b|b');
+    });
+});
+
+/** A lock follows elevation (Dmitry 2026-12-20): asked again the moment it starts or ends, with no reload. */
+describe('PageToolbarComponent locks and elevation', () => {
+    it('Invite user loses its lock when elevation starts and gets it back when it ends, from the same signal', () => {
+        const elevated = signal(false);
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [PageToolbarComponent],
+            providers: [
+                { provide: HttpClient, useValue: {} },
+                { provide: Router, useValue: {} },
+                { provide: ErrorHandlerService, useValue: {} },
+                { provide: ElevationService, useValue: { elevated: () => elevated() } },
+                { provide: Store, useValue: { selectSnapshot: () => ({ navi: { graphBySlug: '/api/v1/navi/graph/{slug}' } }) } },
+            ],
+        });
+        // The server answers the lock per elevation state.
+        const invite = (access: 'elevate' | 'allowed'): NaviGraphNode => ({ ...node('/invite', { action: 'invite', label: 'Invite user' }), access }) as NaviGraphNode;
+        const load = vi.spyOn(TestBed.inject(NaviGraphService), 'loadTree')
+            .mockImplementation(() => of([invite(elevated() ? 'allowed' : 'elevate')]));
+        const fixture = TestBed.createComponent(PageToolbarComponent);
+        fixture.componentRef.setInput('treeSlug', 'navi.toolbar.identity.users');
+        fixture.detectChanges();
+        const locked = (): boolean | undefined => fixture.componentInstance.resolvedHeader().find(a => a.id === 'invite')?.locked;
+        expect(locked(), 'not elevated').toBe(true);
+
+        elevated.set(true);
+        fixture.detectChanges();
+        expect(load.mock.calls.at(-1)?.[1], 'asked again, not from the cache').toBe(true);
+        expect(locked(), 'elevated: no lock').not.toBe(true);
+
+        elevated.set(false);
+        fixture.detectChanges();
+        expect(locked(), 'the elevation ended').toBe(true);
     });
 });
 
