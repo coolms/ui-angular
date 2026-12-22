@@ -20,7 +20,7 @@ import { canStepZoom, isNamedZoom, stepZoom, zoomChoices, zoomPercent, type Zoom
         <footer class="cms-editor-statusbar" data-test="cms-editor-statusbar">
             <div class="cms-editor-statusbar__start"><ng-content select="[cmsStatusStart]" /></div>
             @if (mode()) {
-                <span class="cms-editor-statusbar__mode" aria-live="polite" data-test="cms-editor-statusbar-mode">{{ mode() }}</span>
+                <span class="cms-editor-statusbar__mode" data-test="cms-editor-statusbar-mode">{{ mode() }}</span>
             }
             <div class="cms-editor-statusbar__end">
                 <ng-content select="[cmsStatusEnd]" />

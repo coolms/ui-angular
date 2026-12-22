@@ -51,7 +51,8 @@ export class CmsToolbarEntryDirective {
     imports: [NgTemplateOutlet, CdkConnectedOverlay, CdkOverlayOrigin],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <div class="cms-toolbar-row" role="toolbar" [attr.aria-label]="label()" data-test="cms-toolbar-row" #row>
+        <div class="cms-toolbar-row" role="toolbar" [attr.aria-label]="label()" data-test="cms-toolbar-row" #row
+             (mousedown)="keepCaret($event)">
             @for (entry of entries(); track entry; let i = $index) {
                 <div class="cms-toolbar-row__entry"
                      [class.cms-toolbar-row__entry--group-start]="groupStart(i)"
@@ -82,7 +83,8 @@ export class CmsToolbarEntryDirective {
                          (overlayOutsideClick)="open.set(false)"
                          (overlayKeydown)="onMenuKey($event)"
                          (detach)="open.set(false)">
-                <div class="cms-toolbar-row__menu" role="group" [attr.aria-label]="moreLabel()" data-test="cms-toolbar-row-menu">
+                <div class="cms-toolbar-row__menu" role="group" [attr.aria-label]="moreLabel()" data-test="cms-toolbar-row-menu"
+                     (mousedown)="keepCaret($event)">
                     @for (entry of entries(); track entry; let i = $index) {
                         @if (away(i)) {
                             <div class="cms-toolbar-row__menu-entry" [attr.data-group]="entry.group()">
@@ -197,6 +199,16 @@ export class CmsToolbarRowComponent {
     protected groupStart(index: number): boolean {
         const list = this.entries();
         return index > 0 && list[index]?.group() !== list[index - 1]?.group();
+    }
+
+    /**
+     * A press on a tool leaves the caret and the selection in the document, which the tool then acts on: in the row, on
+     * "..." and in its menu, which is drawn in the overlay, out of reach of a guard on the editor's own bar. A field
+     * still takes its press: a select opens and a text field takes the caret by it.
+     */
+    protected keepCaret(event: MouseEvent): void {
+        const target = event.target instanceof Element ? event.target : null;
+        if (target?.closest('select, input, textarea, [contenteditable]:not([contenteditable="false"])') == null) event.preventDefault();
     }
 
     protected onMenuKey(event: KeyboardEvent): void {

@@ -13,8 +13,12 @@ import { CmsToolbarEntryDirective, CmsToolbarRowComponent } from './cms-toolbar-
                         <button type="button" class="tool" [attr.data-name]="entry.name" style="width: 60px; padding: 0; border: 0">{{ entry.name }}</button>
                     </ng-template>
                 }
+                <ng-template cmsToolbarEntry="view">
+                    <select class="field" style="width: 60px"><option>100%</option></select>
+                </ng-template>
             </cms-toolbar-row>
         </div>
+        <div class="document" contenteditable="true">some words</div>
     `,
 })
 class RowHostComponent {
@@ -102,6 +106,34 @@ describe('cms-toolbar-row', () => {
         expect([open.left, open.top, open.width, open.height]).toEqual([closed.left, closed.top, closed.width, closed.height]);
         expect(row.getBoundingClientRect().height, 'no second row').toBe(rowHeight);
         expect(row.contains(menu()), 'the menu is in the overlay, not in the row').toBe(false);
+    });
+
+    it('leaves the caret and the selection in the document when a tool is pressed, in the row, on "..." and in its menu', async () => {
+        fixture.componentInstance.width.set(300);
+        fixture.detectChanges();
+        await settle();
+        const doc = root().querySelector('.document') as HTMLElement;
+        doc.focus();
+        getSelection()?.setBaseAndExtent(doc.firstChild as Node, 0, doc.firstChild as Node, 4);
+        // As a browser does: a press nobody prevents takes the focus, and the selection with it, from the document.
+        const press = (on: Element): boolean => {
+            const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+            on.dispatchEvent(event);
+            if (!event.defaultPrevented) { doc.blur(); getSelection()?.removeAllRanges(); }
+            return !event.defaultPrevented;
+        };
+        const kept = (): [boolean, string] => [document.activeElement === doc, String(getSelection())];
+
+        press(root().querySelector('.tool') as Element);
+        expect(kept(), 'a tool in the row').toEqual([true, 'some']);
+        press(more().querySelector('i') as Element);
+        expect(kept(), 'the "..." button, by its icon').toEqual([true, 'some']);
+        more().click();
+        fixture.detectChanges();
+        await settle();
+        press(menu()?.querySelector('.tool') as Element);
+        expect(kept(), 'a tool in the menu').toEqual([true, 'some']);
+        expect(press(menu()?.querySelector('.field') as Element), 'a field takes its press').toBe(true);
     });
 
     it('gives every entry back when it widens again, and the menu closes', async () => {
