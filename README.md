@@ -21,7 +21,7 @@ the code editor or the realtime notification client.
 ## Use
 
 Everything public is exported from the package root. There is no deep import
-path, and that is enforced rather than encouraged — the barrel at
+path, and that is enforced rather than encouraged: the barrel at
 `src/public-api.ts` is the whole API.
 
 ```ts
@@ -32,7 +32,7 @@ import { CmsListPageComponent, DataGridComponent, ToastService } from '@coolms/u
 application names. The remaining 43 are internal: `export`ed so their
 neighbours can reach them, which is not the same as being public. If something
 you need is missing, exporting it is a deliberate decision about the API rather
-than an import detail — open an issue.
+than an import detail. Open an issue.
 
 ## Building it
 
@@ -43,13 +43,13 @@ npm run build
 
 Core is consumed as a **built peer**, not as sources. Source-consuming it would
 put core's files outside this package's `rootDir` and, worse, compile core into
-this bundle — two copies of one runtime in any application that installs both.
+this bundle, giving two copies of one runtime in any application that installs both.
 
 ## Status
 
 A pre-release: the shape is still moving and it carries no compatibility
 promise. Two dynamic-form fields import CoolmsEditorComponent from
-@coolms/editor-angular, which is a peer -- install it alongside this kit
+@coolms/editor-angular, which is a peer: install it alongside this kit
 if you use those fields.
 
 ## Licence
