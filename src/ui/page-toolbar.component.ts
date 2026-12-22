@@ -405,7 +405,7 @@ export class PageToolbarComponent {
      */
     alwaysShow   = input<boolean>(false);
     /**
-     * A list's bar (Dmitry 2026-12-20): drawn always, the row actions on the left always (disabled with why until the
+     * A list's bar: drawn always, the row actions on the left always (disabled with why until the
      * count of rows selected fits), "N selected" and Clear beside them, and on the right the list actions (`selection:
      * none`) with the list's own ({@link listActions}). Selecting a row never moves the table under it.
      */
