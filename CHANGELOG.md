@@ -11,6 +11,10 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **A grid no longer counts rows that left the list**: rows kept selected through a reload (`reloadKeeping`, after an
+  action that some rows refused) are let go when the reloaded list has none of them, an empty list included. The bar
+  said "1 selected" over an empty table, and the next list to arrive had the row selected again.
+
 - **A grid's link cell is a link only where a link may lead**: `http`, `https`, `mailto`, `tel`, or an address with no
   scheme, by the rule every client shares (`linkMayLead`, @coolms/ui-client 0.1.0-alpha.32). Any other shows its text.
 

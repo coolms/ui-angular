@@ -2805,10 +2805,10 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     /** Drop ids that are no longer present in the rows list; keeps anchor/focus in sync. */
     private reconcileSelectionWithRows(rows: ReadonlyArray<Record<string, unknown>>): void {
         const valid = new Set(rows.map(r => this.rowId(r)));
-        // Rows kept through a reload (reloadKeeping): while the reset has emptied the rows they wait; once rows are
-        // back, the ones among them are the selection, and the wait ends.
+        // Rows kept through a reload (reloadKeeping): while the reset of a grid fed by its page has emptied the rows they
+        // wait; once the answer is there, the ones in it are the selection, none of an empty one, and the wait ends.
         if (this.keepSelecting.size > 0) {
-            if (rows.length === 0) return;
+            if (rows.length === 0 && this.externalData() !== null && this.externalData()?.hasMore !== false) return;
             const back = [...this.keepSelecting].filter(id => valid.has(id));
             this.keepSelecting = new Set();
             this.applySelection(new Set(back), back[0] ?? null, back[0] ?? null);

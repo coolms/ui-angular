@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgxsModule } from '@ngxs/store';
 import { AppConfigState, type NaviGraphNode } from '@coolms/core-angular';
@@ -250,6 +250,54 @@ describe('DataGridComponent: row actions from its page\'s action bar', () => {
         TestBed.tick();
         expect(held, 'unbound: no grid for a run').toBeNull();
         expect(counts[counts.length - 1], 'and nothing selected').toBe(0);
+    });
+
+    it('rows kept through a reload are let go when the list comes back without a row', () => {
+        let held: BoundGrid | null = null;
+        const counts: number[] = [];
+        const page = Object.assign(new Page(tree(false), () => grid), {
+            attachGrid: (g: BoundGrid | null) => { held = g; },
+        });
+        page.selectionChanged = (n: number) => { counts.push(n); };
+        fixture.componentRef.setInput('rowMenu', page);
+        TestBed.tick();
+        const answer = (items: Record<string, unknown>[], hasMore?: boolean): void => {
+            fixture.componentRef.setInput('externalData',
+                { items, totalItems: items.length, page: 1, limit: 25, totalPages: 1, hasMore } as DataGridData);
+            TestBed.tick();
+        };
+
+        held!.reloadKeeping(['b']);
+        answer([], true);
+        expect([...grid.selectedRowIds()], 'the reset: they wait').toEqual(['b']);
+
+        answer([], false);
+        expect([...grid.selectedRowIds()], 'the answer: nothing is left to select').toEqual([]);
+        expect(counts[counts.length - 1], 'and the page hears so').toBe(0);
+
+        answer([A, B], false);
+        expect([...grid.selectedRowIds()], 'nor is it selected later').toEqual([]);
+    });
+
+    it('a grid that reads its own rows lets them go when the answer has none', () => {
+        let held: BoundGrid | null = null;
+        const page = Object.assign(new Page(tree(false), () => grid), {
+            attachGrid: (g: BoundGrid | null) => { held = g; },
+        });
+        fixture.componentRef.setInput('rowMenu', page);
+        fixture.componentRef.setInput('gridId', 'segments');
+        fixture.componentRef.setInput('configBaseUrl', '/grids');
+        fixture.componentRef.setInput('externalData', null);
+        TestBed.tick();
+
+        held!.reloadKeeping(['b']);
+        TestBed.tick();
+        expect([...grid.selectedRowIds()], 'until the answer they wait').toEqual(['b']);
+
+        TestBed.inject(HttpTestingController).expectOne(r => r.url === '/grids/segments/data')
+            .flush({ items: [], totalItems: 0, page: 1, limit: 25, totalPages: 0 });
+        TestBed.tick();
+        expect([...grid.selectedRowIds()]).toEqual([]);
     });
 
     it('the row menu and the action bar show the same set of selection actions', () => {
