@@ -1,10 +1,23 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { FloatingMenus } from '@coolms/core-angular';
 import { CmsToolbarEntryDirective, CmsToolbarRowComponent } from './cms-toolbar-row.component';
+
+/** A tool that opens something of its own, as a colour picker does. */
+@Component({
+    selector: 'app-palette-tool',
+    standalone: true,
+    template: `<button type="button" class="palette" [attr.data-name]="name()" [attr.aria-expanded]="open()" (click)="open.set(!open())"></button>`,
+})
+class PaletteToolComponent {
+    readonly name = input('');
+    readonly open = signal(false);
+    readonly release = inject(FloatingMenus).track(() => this.open(), () => this.open.set(false));
+}
 
 @Component({
     standalone: true,
-    imports: [CmsToolbarRowComponent, CmsToolbarEntryDirective],
+    imports: [CmsToolbarRowComponent, CmsToolbarEntryDirective, PaletteToolComponent],
     template: `
         <div [style.width.px]="width()">
             <cms-toolbar-row label="Format" moreLabel="More tools">
@@ -16,9 +29,13 @@ import { CmsToolbarEntryDirective, CmsToolbarRowComponent } from './cms-toolbar-
                 <ng-template cmsToolbarEntry="view">
                     <select class="field" style="width: 60px"><option>100%</option></select>
                 </ng-template>
+                <ng-template cmsToolbarEntry="colour">
+                    <app-palette-tool name="ink" /><app-palette-tool name="ground" />
+                </ng-template>
             </cms-toolbar-row>
         </div>
         <div class="document" contenteditable="true">some words</div>
+        <app-palette-tool name="elsewhere" />
     `,
 })
 class RowHostComponent {
@@ -134,6 +151,41 @@ describe('cms-toolbar-row', () => {
         press(menu()?.querySelector('.tool') as Element);
         expect(kept(), 'a tool in the menu').toEqual([true, 'some']);
         expect(press(menu()?.querySelector('.field') as Element), 'a field takes its press').toBe(true);
+    });
+
+    /** The palette of this name that a person can reach: in the menu, or outside the row. */
+    const palette = (name: string): HTMLButtonElement =>
+        [...document.querySelectorAll<HTMLButtonElement>(`.palette[data-name="${name}"]`)].find((b) => b.closest('[inert]') === null)!;
+    const isOpen = (name: string): boolean => palette(name).getAttribute('aria-expanded') === 'true';
+    async function press(button: HTMLElement): Promise<void> {
+        button.click();
+        fixture.detectChanges();
+        await settle();
+    }
+
+    it('is one floating menu among the app\'s: opening it closes another, and another closes it', async () => {
+        fixture.componentInstance.width.set(300);
+        fixture.detectChanges();
+        await settle();
+        await press(palette('elsewhere'));
+        expect(isOpen('elsewhere')).toBe(true);
+        await press(more());
+        expect([menu() !== null, isOpen('elsewhere')]).toEqual([true, false]);
+        await press(palette('elsewhere'));
+        expect([menu() !== null, isOpen('elsewhere')]).toEqual([false, true]);
+    });
+
+    it('stays open under what a tool in it opens, one of those at a time', async () => {
+        fixture.componentInstance.width.set(300);
+        fixture.detectChanges();
+        await settle();
+        await press(more());
+        await press(palette('ink'));
+        expect([menu() !== null, isOpen('ink')]).toEqual([true, true]);
+        await press(palette('ground'));
+        expect([menu() !== null, isOpen('ink'), isOpen('ground')]).toEqual([true, false, true]);
+        await press(palette('elsewhere'));
+        expect([menu() !== null, isOpen('elsewhere')], 'all of it closes for one elsewhere').toEqual([false, true]);
     });
 
     it('gives every entry back when it widens again, and the menu closes', async () => {
