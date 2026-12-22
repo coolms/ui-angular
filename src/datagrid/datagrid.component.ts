@@ -20,6 +20,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CmsLoaderComponent } from '@coolms/core-angular';
+import { linkMayLead } from '@coolms/ui-client';
 
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -1785,14 +1786,17 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         return this.getEnumLabel(col, value);
     }
 
-    /** href for a `link`-type cell -- `options.hrefPrefix` + (`options.hrefField`|value). */
+    /**
+     * href for a `link`-type cell -- `options.hrefPrefix` + (`options.hrefField`|value); empty when there is none, or
+     * when a link may not lead there.
+     */
     linkHref(col: DataGridColumnDef, row: Record<string, unknown>): string {
         const o = col.options ?? {};
         const field = typeof o['hrefField'] === 'string' ? o['hrefField'] : col.field;
         const raw = String(row[field] ?? '');
         if (raw === '') return '';
         const prefix = typeof o['hrefPrefix'] === 'string' ? o['hrefPrefix'] : '';
-        return prefix + raw;
+        return linkMayLead(prefix + raw) ? prefix + raw : '';
     }
 
     /** Visible text for a `link`-type cell -- `options.textField` or the cell value. */
