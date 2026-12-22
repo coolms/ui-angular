@@ -711,7 +711,7 @@ describe('PageToolbarComponent right side', () => {
 });
 
 /**
- * A list's bar (Dmitry 2026-12-20): always drawn and always the same height; the row actions on the left always, off
+ * A list's bar: always drawn and always the same height; the row actions on the left always, off
  * with why until the count fits; "N selected" and Clear beside them; the list actions and the list's own on the right.
  */
 describe('PageToolbarComponent as the bar of a list', () => {
@@ -809,7 +809,7 @@ describe('PageToolbarComponent as the bar of a list', () => {
     });
 });
 
-/** A lock follows elevation (Dmitry 2026-12-20): asked again the moment it starts or ends, with no reload. */
+/** A lock follows elevation: asked again the moment it starts or ends, with no reload. */
 describe('PageToolbarComponent locks and elevation', () => {
     it('Invite user loses its lock when elevation starts and gets it back when it ends, from the same signal', () => {
         const elevated = signal(false);
