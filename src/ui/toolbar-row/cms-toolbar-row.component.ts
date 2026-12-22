@@ -8,6 +8,7 @@ import {
     Directive,
     type ElementRef,
     inject,
+    Injector,
     input,
     signal,
     TemplateRef,
@@ -16,6 +17,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
+import { FloatingMenus } from '@coolms/core-angular';
 import { fittingEntries } from '@coolms/ui-client';
 import { FLOATING_BELOW_THEN_ABOVE_END } from '../overlay/floating-positions';
 
@@ -88,7 +90,7 @@ export class CmsToolbarEntryDirective {
                     @for (entry of entries(); track entry; let i = $index) {
                         @if (away(i)) {
                             <div class="cms-toolbar-row__menu-entry" [attr.data-group]="entry.group()">
-                                <ng-container [ngTemplateOutlet]="entry.template" />
+                                <ng-container [ngTemplateOutlet]="entry.template" [ngTemplateOutletInjector]="inMenu" />
                             </div>
                         }
                     }
@@ -163,6 +165,17 @@ export class CmsToolbarRowComponent {
     });
     protected readonly floatingPositions = FLOATING_BELOW_THEN_ABOVE_END;
     protected readonly reposition = inject(Overlay).scrollStrategies.reposition();
+    /** One floating menu open in the whole app: opening another closes this one, the focus left where it is. */
+    protected readonly releaseFloating = inject(FloatingMenus).track(
+        () => this.open() && this.overflowing(), () => this.open.set(false));
+    /**
+     * For the tools drawn in the menu: a list or a palette one of them opens stands on this menu, so it takes its turn
+     * among the menu's own, and closes neither the menu nor, with it, itself. All go when the menu closes.
+     */
+    protected readonly inMenu = Injector.create({
+        parent: inject(Injector),
+        providers: [{ provide: FloatingMenus, useFactory: () => new FloatingMenus(), deps: [] }],
+    });
 
     private readonly row = viewChild.required<ElementRef<HTMLElement>>('row');
     private readonly more = viewChild.required<ElementRef<HTMLElement>>('more');
