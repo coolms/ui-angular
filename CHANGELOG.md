@@ -11,6 +11,9 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **A grid's link cell is a link only where a link may lead**: `http`, `https`, `mailto`, `tel`, or an address with no
+  scheme, by the rule every client shares (`linkMayLead`, @coolms/ui-client 0.1.0-alpha.32). Any other shows its text.
+
 - **One toolbar row for every editor** (`cms-toolbar-row`, `cmsToolbarEntry`): entries written as templates, as many as
   fit the row's width in order, cut at the end of a group (fittingEntries in @coolms/ui-client), the rest in a "..."
   menu as the same controls. Measured on the row's own width; an entry behind the menu keeps its width out of sight,

@@ -407,6 +407,8 @@
                     [attr.target]="linkExternal(col) ? '_blank' : null"
                     [attr.rel]="linkExternal(col) ? 'noopener noreferrer' : null"
                   (click)="$event.stopPropagation()">{{ linkText(col, row) || href }}</a>
+                } @else if (linkText(col, row); as text) {
+                  <span>{{ text }}</span>
                 } @else {
                   <span class="text-muted">—</span>
                 }
