@@ -11,6 +11,14 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **One toolbar row for every editor** (`cms-toolbar-row`, `cmsToolbarEntry`): entries written as templates, as many as
+  fit the row's width in order, cut at the end of a group (fittingEntries in @coolms/ui-client), the rest in a "..."
+  menu as the same controls. Measured on the row's own width; an entry behind the menu keeps its width out of sight,
+  so a cut never changes what it measures.
+- **An editor's bottom bar** (`cms-editor-statusbar`): the editor's own start (pages, sheet tabs) and end (the view),
+  its mode (Ready, Edit), and one zoom control: a step down, the named zooms within the editor's range (and Fit where
+  offered), a step up, by @coolms/ui-client's zoom steps. Needs @coolms/ui-client 0.1.0-alpha.31, which has `fittingEntries` and the zoom steps.
+
 - **One list toolbar for every admin table** (a list page's bar): always drawn and always the same height, so selecting a
   row never moves the table; the row actions on the left always, off with why until the count fits ("Select a group",
   "Select one group"), with "N selected" and Clear beside them; the list actions (`selection: none`) and Reload on the
