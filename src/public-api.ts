@@ -87,6 +87,8 @@ export * from './ui/auto-grow/cms-auto-grow.directive';
 export * from './ui/pane-toolbar/cms-pane-toolbar.component';
 export * from './ui/pane-toolbar/cms-pane-toolbar.types';
 export * from './ui/pane-toolbar/pane-toolbar-layout';
+export * from './ui/toolbar-row/cms-toolbar-row.component';
+export * from './ui/editor-statusbar/cms-editor-statusbar.component';
 export * from './ui/icons/bootstrap-icons';
 export * from './ui/settings-shell/cms-settings-shell.component';
 export * from './ui/settings-shell/cms-settings-pane.component';
