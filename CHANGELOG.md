@@ -9,7 +9,7 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
-## Unreleased
+## 2.0.0-alpha.17 - 2026-12-24
 
 - **What is typed while a save ran is not counted as saved**: the code editor and the ordered list (`app-ordered-builder`)
   keep what was sent apart from what stands on the screen, so a later change stays unsaved and is asked about on closing.
