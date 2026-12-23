@@ -179,4 +179,56 @@ describe('CodeEditorComponent -- a save names the version it opened', () => {
         editor.save();
         http.expectNone({ method: 'PUT', url: CONTENT });
     });
+
+    describe('typed while a save runs', () => {
+        let now: string;
+
+        /** The stand-in's text, which a test types into. */
+        function typing(): void {
+            now = 'text edited';
+            (editor as unknown as { editorView: unknown }).editorView = { state: { doc: { toString: () => now } } };
+        }
+
+        it('is unsaved still when the save answers, and the next save sends it over the version written', () => {
+            opened('h1');
+            typing();
+            editor.save();
+            const put = http.expectOne({ method: 'PUT', url: CONTENT });
+            now = 'text edited, and more';
+            put.flush({ contentHash: 'h2' });
+            expect(editor.saving()).toBe(false);
+            expect(editor.dirty(), 'the words typed meanwhile are in no file').toBe(true);
+
+            editor.save();
+            const next = http.expectOne({ method: 'PUT', url: CONTENT });
+            expect(next.request.body).toEqual({ content: 'text edited, and more' });
+            expect(next.request.headers.get('If-Match')).toBe('"h2"');
+            next.flush({ contentHash: 'h3' });
+            expect(editor.dirty()).toBe(false);
+        });
+
+        it('typed and taken back again leaves nothing unsaved', () => {
+            opened('h1');
+            typing();
+            editor.save();
+            now = 'text edited, and more';
+            now = 'text edited';
+            http.expectOne({ method: 'PUT', url: CONTENT }).flush({ contentHash: 'h2' });
+            expect(editor.dirty()).toBe(false);
+        });
+
+        it('is unsaved still when a copy was written', async () => {
+            opened('h1');
+            typing();
+            changes.next({ kind: 'deleted' });
+            editor.save();
+            await Promise.resolve();
+            await Promise.resolve();
+            const post = http.expectOne({ method: 'POST', url: BINARY });
+            now = 'text edited, and more';
+            post.flush({ contentHash: 'c1' });
+            expect(editor.target().path).toBe('/docs/a (copy).txt');
+            expect(editor.dirty(), 'the copy has not got the words typed meanwhile').toBe(true);
+        });
+    });
 });

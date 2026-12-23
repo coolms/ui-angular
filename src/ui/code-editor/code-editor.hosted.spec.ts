@@ -94,4 +94,25 @@ describe('CodeEditorComponent -- drawn in a host page', () => {
         expect(host.refused).toHaveBeenCalledWith('The version of this file could not be read, so it is never saved over.');
         expect(host.register).not.toHaveBeenCalled();
     });
+
+    it('cannot be typed in while a save runs, from before its text is read until the answer, a refusal too', async () => {
+        http.expectOne({ method: 'GET', url: CONTENT }).flush({ content: 'text', contentHash: 'h1' });
+        const said: string[] = [];
+        const same = { of: (value: unknown): unknown => value };
+        Object.assign(editor as unknown as Record<string, unknown>, {
+            cm: { state: { EditorState: { readOnly: same } }, view: { EditorView: { editable: same } } },
+            editableCompartment: { reconfigure: ([readOnly]: [boolean]): string => (readOnly ? 'locked' : 'open') },
+            editorView: {
+                dispatch: ({ effects }: { effects: string }): void => void said.push(effects),
+                state: { doc: { toString: (): string => { said.push('read'); return 'text edited'; } } },
+            },
+        });
+
+        const refused = registered().save('h1');
+        expect(said.slice(0, 2)).toEqual(['locked', 'read']);
+        http.expectOne({ method: 'PUT', url: CONTENT }).flush(null, { status: 500, statusText: 'Error' });
+        await expect(refused).rejects.toMatchObject({ status: 500 });
+        TestBed.tick();
+        expect(said.at(-1), 'after a refusal the words can be changed again').toBe('open');
+    });
 });

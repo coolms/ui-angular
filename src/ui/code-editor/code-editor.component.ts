@@ -346,11 +346,27 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
             });
         });
         // Hosted: reading and editing switch in place, the same view.
-        effect(() => {
-            const readOnly = this.host?.readOnly() ?? false;
-            if (!this.cm || !this.editorView || !this.editableCompartment) return;
-            this.editorView.dispatch({ effects: this.editableCompartment.reconfigure(editableExtension(this.cm, readOnly)) });
-        });
+        effect(() => this.drawEditable());
+    }
+
+    /**
+     * Whether the text may be typed in now. Hosted, not while a save runs: its host turns to reading on the answer, so
+     * a word typed meanwhile would be on the screen, in no file, and asked about by nobody.
+     */
+    private readonly locked = computed(() => {
+        const saving = this.saving();
+        return this.host !== null && (this.host.readOnly() || saving);
+    });
+
+    private drawEditable(): void {
+        const readOnly = this.locked();
+        if (!this.cm || !this.editorView || !this.editableCompartment) return;
+        this.editorView.dispatch({ effects: this.editableCompartment.reconfigure(editableExtension(this.cm, readOnly)) });
+    }
+
+    /** A save of this text was answered: what was typed since it was sent is unsaved still. */
+    private wrote(sent: string): void {
+        this.dirty.set(this.editorView !== undefined && this.editorView.state.doc.toString() !== sent);
     }
 
     ngAfterViewInit(): void {
@@ -413,7 +429,7 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
                     EditorView.lineWrapping, // wrap long lines instead of horizontal scroll (content files have long HTML lines)
                     detectLanguage(cm, this.node.mimeType ?? ''),
                     this.themeCompartment.of(themeExtension(cm, this.theme.resolved())),
-                    this.editableCompartment.of(editableExtension(cm, this.host?.readOnly() ?? false)),
+                    this.editableCompartment.of(editableExtension(cm, this.locked())),
                     EditorView.updateListener.of(update => {
                         if (!update.docChanged) return;
                         this.dirty.set(true);
@@ -460,9 +476,10 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
         const url = this.store.selectSnapshot(AppConfigState.manifest)?.vfs?.fileContentUrl
             ?.replace('{path}', encodeURIComponent(this.target().path));
         if (!this.editorView || !url) return Promise.reject(new HostedSaveRefused(0, null));
+        this.saving.set(true);
+        this.drawEditable();
         const content = this.editorView.state.doc.toString();
         const headers = new HttpHeaders({ 'If-Match': `"${version}"` });
-        this.saving.set(true);
         return new Promise<string>((resolve, reject) => {
             this.http.put<{ contentHash?: string | null }>(url, { content }, { headers }).pipe(
                 takeUntilDestroyed(this.destroyRef),
@@ -470,7 +487,7 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
                 next: res => {
                     const written = res?.contentHash ?? version;
                     this.target.update(t => ({ ...t, version: written }));
-                    this.dirty.set(false);
+                    this.wrote(content);
                     this.saving.set(false);
                     this.releaseHeldChange();
                     resolve(written);
@@ -515,7 +532,7 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
         ).subscribe({
             next: res => {
                 this.target.update(t => ({ ...t, version: res?.contentHash ?? null }));
-                this.dirty.set(false);
+                this.wrote(content);
                 this.saving.set(false);
                 this.releaseHeldChange();
                 this.toast.success('Saved', this.target().path.split('/').pop() ?? this.node.name);
@@ -569,7 +586,7 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
             next: res => {
                 this.target.set({ path: copyPath, version: res?.contentHash ?? null });
                 this.notice.set(null);
-                this.dirty.set(false);
+                this.wrote(content);
                 this.toast.success('Saved as a copy', chosen.trim());
             },
             error: (err: unknown) => {

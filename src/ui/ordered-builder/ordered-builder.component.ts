@@ -241,9 +241,13 @@ export class OrderedBuilderComponent {
     readonly dirty = signal(false);
     readonly saving = signal(false);
 
+    /** How many changes were made, so a save can tell whether one came after it was sent. */
+    private changes = 0;
+
     /** True the consumer should call after content edits (the builder can't see
      *  inside an element, so it can't know a field changed on its own). */
     markDirty(): void {
+        this.changes++;
         this.dirty.set(true);
     }
 
@@ -331,14 +335,17 @@ export class OrderedBuilderComponent {
         if (!fn || !this.dirty() || this.saving()) return EMPTY;
         // `defer` so the flag flips and the elements are read at SUBSCRIBE
         // time -- in a sequential chain this op starts long after it was built.
+        let sent = 0;
         return defer(() => {
             this.saving.set(true);
+            sent = this.changes;
             return fn(this.elements());
         }).pipe(
             tap({
                 next: () => {
                     this.saving.set(false);
-                    this.dirty.set(false);
+                    // A change made while the save ran is in no answer: it stays unsaved.
+                    this.dirty.set(this.changes !== sent);
                     this.saved.emit();
                     this.cdr.markForCheck();
                 },

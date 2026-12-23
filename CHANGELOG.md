@@ -11,6 +11,10 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **What is typed while a save ran is not counted as saved**: the code editor and the ordered list (`app-ordered-builder`)
+  keep what was sent apart from what stands on the screen, so a later change stays unsaved and is asked about on closing.
+  Drawn in a host page, the code editor takes no typing until its save is answered.
+
 - **A grid no longer counts rows that left the list**: rows kept selected through a reload (`reloadKeeping`, after an
   action that some rows refused) are let go when the reloaded list has none of them, an empty list included. The bar
   said "1 selected" over an empty table, and the next list to arrive had the row selected again.
