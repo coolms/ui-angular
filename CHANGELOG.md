@@ -11,6 +11,9 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **Enter answers an input box once**: the box closed while the key was still down, the focus went back to the button
+  that had opened it, and the same key press opened the box again.
+
 - **One Reload on a list page**: the bar drew the list's own Reload beside the one its toolbar tree brings. The
   tree's stays, since it is the page's: on a page that feeds its grid and reads its rows only there, the list's own
   did nothing. A list whose tree has none keeps its own.

@@ -125,7 +125,7 @@ export interface InputDialogContentData {
                        [placeholder]="data.placeholder"
                        [(ngModel)]="value"
                        (ngModelChange)="onValueChange($event)"
-                       (keydown.enter)="onEnter()" />
+                       (keydown.enter)="onEnter($event)" />
             }
             @if (validationError(); as err) {
                 <div class="input-error">{{ err }}</div>
@@ -185,7 +185,12 @@ export class InputDialogComponent implements AfterViewInit {
         this.validationError.set(v && val ? v(val) : null);
     }
 
-    onEnter(): void {
+    /**
+     * The key ends here: the box closes while Enter is still down and the focus goes back to the button that opened it,
+     * which the rest of the same key press would press again.
+     */
+    onEnter(event: Event): void {
+        event.preventDefault();
         if (!this.data.required || this.value.trim()) {
             this.submit();
         }
