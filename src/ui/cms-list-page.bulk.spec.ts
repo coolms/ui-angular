@@ -126,6 +126,41 @@ describe('cms-list-page: an action run once per selected row', () => {
         expect(reset).toBe(1);
     });
 
+    it('one Reload on the bar: the tree\'s where it brings one, which is the page\'s; the list\'s own otherwise', () => {
+        const RELOAD: NaviGraphNode = {
+            id: '/reload', path: '/reload', title: 'Reload', parentId: null, sortOrder: 0, isActive: true, isVisible: true, children: [],
+            meta: { action: 'reload', icon: 'arrow-clockwise', position: 'right' },
+        };
+        const own = (...nodes: NaviGraphNode[]): string[] => {
+            (page as unknown as { treeNodes: { set: (n: NaviGraphNode[]) => void } }).treeNodes.set([DELETE, ...nodes]);
+            return (page as unknown as { listActions(): { id: string }[] }).listActions().map(a => a.id);
+        };
+        const clicked: string[] = [];
+        page.actionClick.subscribe(id => clicked.push(id));
+
+        const unread = TestBed.createComponent(CmsListPageComponent);
+        const bar = unread.componentInstance as unknown as { listActions(): unknown[] };
+        unread.componentInstance.attachGrid({} as BoundGrid);
+        expect(bar.listActions(), 'a page without a tree has the list\'s own at once').toHaveLength(1);
+        unread.componentRef.setInput('toolbarTreeSlug', 'navi.toolbar.identity.groups');
+        expect(bar.listActions(), 'none while the tree is not read').toEqual([]);
+
+        expect(own(), 'no Reload in the tree').toEqual(['list-reload']);
+        expect(own(RELOAD)).toEqual([]);
+        expect(own({ ...RELOAD, meta: { ...RELOAD.meta, action: 'refresh' } }), 'by its other name').toEqual([]);
+        page.onAction('refresh');
+        expect([clicked, reloads], 'the page reads its rows again, not the grid').toEqual([['refresh'], 0]);
+
+        for (const elsewhere of [
+            { ...RELOAD, meta: { ...RELOAD.meta, surface: 'context' } },
+            { ...RELOAD, meta: { ...RELOAD.meta, showWhen: { field: '_kind', op: 'eq', value: 'background' } } },
+            { ...RELOAD, isVisible: false },
+            { ...RELOAD, isActive: false },
+        ]) {
+            expect(own(elsewhere), JSON.stringify(elsewhere.meta)).toEqual(['list-reload']);
+        }
+    });
+
     it('a declared question is asked once and its answer sent with every item', async () => {
         withQuestion(WHY);
         page.onAction('delete');

@@ -6,6 +6,29 @@ export interface HostedEditor {
     save(version: string): Promise<string>;
     /** The text as it stands now (what Save as writes). */
     text(): string;
+    /**
+     * Saves the content as it stands as a new file called `name`, never over a file, and answers where it is; throws a
+     * {@link HostedSaveRefused} when it cannot, with 404 only for the file opened: a folder that is gone is a sentence of
+     * its own, with 0. The file lies beside the one opened, or in `folder`, a path as the server
+     * names it: for a person who may write the file and not its folder (403). The way on after a file was saved or
+     * deleted by someone else. Either way the editor stays at the file it opened with its edits unsaved: it takes no
+     * typing from before the content is read, the host none while the copy is written, and then the host ends this
+     * editor and opens the copy. An editor without this cannot make a copy, and its host offers none.
+     */
+    copy?(name: string, folder?: string): Promise<HostedCopy>;
+    /**
+     * The copy is composed from the file as it was opened: once that is deleted (404) or no longer kept (410) none can be
+     * made, and none is offered. May depend on the kind of the file: the host asks when it needs to know.
+     */
+    readonly copyNeedsOriginal?: boolean;
+}
+
+/** Where a hosted editor saved its copy. */
+export interface HostedCopy {
+    /** As the server answered it: the name may have been given an ending, or another one. */
+    readonly path: string;
+    /** What the copy left out, in finished sentences, for the host to show: the editor that knows is gone by then. */
+    readonly said?: readonly string[];
 }
 
 /** A command of a hosted editor that its host's bar draws. */

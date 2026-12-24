@@ -98,6 +98,18 @@ const barReadWhileElevated = new Map<string, boolean>();
 /** The list's own Reload, at the bar's right end. */
 export const LIST_RELOAD = 'list-reload';
 
+/** The tree of a bar that has not read it yet. */
+const NOT_READ: readonly NaviGraphNode[] = [];
+
+/** What a toolbar tree calls the action that reads its list again. */
+const RELOAD_ACTIONS: ReadonlySet<string> = new Set(['reload', 'refresh']);
+
+/** Whether a tree brings a Reload that is always there: one of a context menu or of some state only does not count. */
+function bringsReload(nodes: readonly NaviGraphNode[]): boolean {
+    return nodes.some(n => RELOAD_ACTIONS.has(actionIdOf(n)) && n.isVisible && n.isActive
+        && n.meta['showWhen'] === undefined && n.meta['surface'] !== 'context');
+}
+
 @Component({
     selector: 'cms-list-page',
     // The title input is drawn as the component's heading; a title attribute left on the host would be a tooltip
@@ -226,7 +238,7 @@ export class CmsListPageComponent implements RowMenuSource {
     protected readonly naviHeaderActions = signal<ToolbarAction[]>([]);
 
     /** The action bar's tree as loaded, for the grid's row menu. */
-    protected readonly treeNodes = signal<readonly NaviGraphNode[]>([]);
+    protected readonly treeNodes = signal(NOT_READ);
 
     /** RowMenuSource (a page binds it to its grid: `<coolms-datagrid [rowMenu]="page">`): the bar's tree, while the bar is shown. */
     nodes(): readonly NaviGraphNode[] {
@@ -321,9 +333,14 @@ export class CmsListPageComponent implements RowMenuSource {
     /** The bound grid, as a signal for what the bar draws from it (Reload, the column picker); `grid` above for the calls. */
     private readonly boundGrid = signal<BoundGrid | null>(null);
 
-    /** The list's own actions at the bar's right end, with a bound grid: Reload. */
+    /**
+     * The list's own actions at the bar's right end, with a bound grid: Reload, unless the tree brings one. The
+     * tree's is the page's: a page that feeds its grid may read its rows again only there, and the grid's own
+     * reload would then do nothing. Until the tree is read none is drawn, so no button is there and gone.
+     */
     protected readonly listActions = computed((): ToolbarAction[] =>
-        (this.boundGrid() !== null ? [{ id: LIST_RELOAD, icon: 'arrow-clockwise', label: 'Reload', title: 'Reload' }] : []));
+        (this.boundGrid() !== null && (this.toolbarTreeSlug() === null || this.treeNodes() !== NOT_READ) && !bringsReload(this.treeNodes())
+            ? [{ id: LIST_RELOAD, icon: 'arrow-clockwise', label: 'Reload', title: 'Reload' }] : []));
 
     /** Bumped when the bound grid's columns may have changed, so the bar's picker reads them again. */
     private readonly columnsSeen = signal(0);

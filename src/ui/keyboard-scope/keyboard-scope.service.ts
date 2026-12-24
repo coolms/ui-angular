@@ -39,7 +39,10 @@ interface Binding {
  * Every CDK dialog is a layer by itself (`Dialog.afterOpened`, dropped on
  * `closed`); nothing per dialog is needed. A key that starts inside the overlay
  * container but in no layer (a menu, an autocomplete) reaches no page binding
- * either. Bindings with no host are the Esc coordinator's: they keep its LIFO
+ * either, and neither does one that a control on the way up has already taken
+ * (`preventDefault`): it opened a menu or moved inside the control, and a
+ * shortcut on top would do a second thing with the same press. Bindings with no
+ * host are the Esc coordinator's: they keep its LIFO
  * contract (each handler says itself whether its overlay is open) on any layer.
  *
  * Bind in a component with {@link bindKeys}; it takes the component's element
@@ -138,11 +141,15 @@ export class KeyboardScopeService {
         // backdrop) owns the page as well, wherever focus is.
         const untrackedModal = top < 0 && document.querySelector('.cdk-overlay-backdrop-showing') !== null;
 
+        // Asked before the first binding runs: one that prevents the default and returns false still lets the next one
+        // look at the key.
+        const taken = event.defaultPrevented;
+
         for (let i = this.bindings.length - 1; i >= 0; i -= 1) {
             const b = this.bindings[i];
             if (owned && !b.inControls) continue;
             if (b.host !== null) {
-                if (inUntrackedOverlay || untrackedModal) continue;
+                if (taken || inUntrackedOverlay || untrackedModal) continue;
                 if (this.layerIndexOf(b.host) !== top) continue;
             }
             if (b.handler(event)) {

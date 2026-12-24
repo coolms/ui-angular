@@ -11,6 +11,24 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **One Reload on a list page**: the bar drew the list's own Reload beside the one its toolbar tree brings. The
+  tree's stays, since it is the page's: on a page that feeds its grid and reads its rows only there, the list's own
+  did nothing. A list whose tree has none keeps its own.
+
+- **A shortcut leaves a key alone that a control has already taken** (`KeyboardScopeService`, `bindKeys`): Arrow Down on
+  a filter's button or on "More" opened its menu, and a grid on the same page moved its selection with the same press.
+  A key whose default was prevented on its way up reaches no binding with a host any more, one bound for controls
+  included. The Esc coordinator still hears every Escape.
+
+- **A locked text of the code editor cannot be changed at all**: a suggestion picked with the mouse from a list that was
+  open when the lock came wrote its word all the same (CodeMirror asks `readOnly` for its commands, not for that).
+
+- **An editor drawn in a page can save its content as a copy**: `HostedEditor.copy(name, folder?)` writes a new file, beside
+  the one opened or in the folder given, never over a file, and answers where it is. The host offers it when someone else
+  saved or deleted the file first, and shows what the copy left out (`HostedCopy.said`); an editor whose copy is composed
+  from the file opened says so (`copyNeedsOriginal`). The code editor has it; an editor without it offers no copy, as before.
+  `copyNameOffer(name)` gives the name to offer, `notes (copy).txt` for `notes.txt`.
+
 - **"Save as a copy" of the code editor names the file the copy is made from** (`copyOf`). A server that
   does not know the field passes over it.
 
