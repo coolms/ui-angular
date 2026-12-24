@@ -181,6 +181,43 @@ describe('KeyboardScopeService', () => {
         expect(calls).toEqual(['latest, takes']);
     });
 
+    it('a key that a control on the way up has taken reaches no shortcut, one bound for controls neither', () => {
+        const menuButton = page.appendChild(document.createElement('button'));
+        const shortcut = vi.fn().mockReturnValue(true);
+        const inControls = vi.fn().mockReturnValue(true);
+        scope.bind(page, shortcut);
+        const unbind = scope.bind(page, inControls, { inControls: true });
+
+        const take = (event: Event): void => event.preventDefault();
+        menuButton.addEventListener('keydown', take);
+        press(menuButton, 'ArrowDown');
+        expect(shortcut).not.toHaveBeenCalled();
+        expect(inControls).not.toHaveBeenCalled();
+
+        menuButton.removeEventListener('keydown', take);
+        press(menuButton, 'ArrowDown');
+        expect(inControls).toHaveBeenCalledTimes(1);
+        unbind();
+        press(menuButton, 'ArrowDown');
+        expect(shortcut).toHaveBeenCalledTimes(1);
+    });
+
+    it('a binding that prevents the default and returns false lets the next one look at the key', () => {
+        const next = vi.fn().mockReturnValue(true);
+        scope.bind(page, next);
+        scope.bind(page, event => { event.preventDefault(); return false; });
+        press(page, 'Delete');
+        expect(next).toHaveBeenCalledTimes(1);
+    });
+
+    it('the Esc coordinator still hears a key that was taken', () => {
+        const esc = vi.fn().mockReturnValue(true);
+        scope.bindAnyLayer(esc);
+        page.addEventListener('keydown', event => event.preventDefault());
+        press(page, 'Escape');
+        expect(esc).toHaveBeenCalledTimes(1);
+    });
+
     it('a pushed layer owns the keyboard until it is removed; removing twice is harmless', () => {
         const handler = vi.fn().mockReturnValue(true);
         scope.bind(page, handler);

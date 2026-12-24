@@ -15,6 +15,7 @@ import { HttpClient } from '@angular/common/http';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Store } from '@ngxs/store';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { firstValueFrom, map, type Observable } from 'rxjs';
 /**
  * -- Why CodeMirror is loaded, not imported -------------------------------
  *
@@ -57,8 +58,14 @@ export function copyNameRefusal(name: string): string | null {
     if (trimmed === '.' || trimmed === '..') return 'A file name, not "." or ".."';
     return null;
 }
+
+/** The name a copy is offered: `notes (copy).txt` for `notes.txt`. */
+export function copyNameOffer(name: string): string {
+    const dot = name.lastIndexOf('.');
+    return dot > 0 ? `${name.slice(0, dot)} (copy)${name.slice(dot)}` : `${name} (copy)`;
+}
 import { NativeDialogService } from '../dialog/native-dialog.service';
-import { EDITOR_HOST, HostedSaveRefused } from '../editor-host/editor-host';
+import { EDITOR_HOST, HostedSaveRefused, type HostedCopy } from '../editor-host/editor-host';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 
 /** Everything the editor needs from CodeMirror, fetched in one go. */
@@ -140,8 +147,16 @@ const cmsLightTheme = (EditorView: typeof CmView.EditorView) => EditorView.theme
     },
 }, { dark: false });
 
-function editableExtension(cm: CodeMirrorBundle, readOnly: boolean): CmState.Extension {
-    return [cm.state.EditorState.readOnly.of(readOnly), cm.view.EditorView.editable.of(!readOnly)];
+/**
+ * Whether the text can be changed. CodeMirror's own commands ask `readOnly`, but not everything does: a suggestion picked
+ * with the mouse writes its word all the same. So nothing changes a text that is locked, whatever asks for it.
+ */
+export function editableExtension(cm: Pick<CodeMirrorBundle, 'state' | 'view'>, readOnly: boolean): CmState.Extension {
+    return [
+        cm.state.EditorState.readOnly.of(readOnly),
+        cm.view.EditorView.editable.of(!readOnly),
+        cm.state.EditorState.changeFilter.of(() => !readOnly),
+    ];
 }
 
 function themeExtension(cm: CodeMirrorBundle, theme: ResolvedTheme): CmState.Extension {
@@ -400,6 +415,7 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
                         this.host.register({
                             save: version => this.saveOver(version),
                             text: () => this.editorView?.state.doc.toString() ?? content,
+                            copy: name => this.copy(name),
                         });
                     }
                 }
@@ -560,35 +576,23 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
      */
     private async offerCopy(content: string): Promise<void> {
         const original = this.target().path;
-        const dir = original.slice(0, original.lastIndexOf('/')) || '';
-        const name = original.slice(original.lastIndexOf('/') + 1);
-        const dot = name.lastIndexOf('.');
-        const suggested = dot > 0 ? `${name.slice(0, dot)} (copy)${name.slice(dot)}` : `${name} (copy)`;
         const chosen = await this.dialogs.input({
             title:        this.notice() === 'deleted' ? 'The file was deleted'
                 : this.notice() === 'unversioned' ? 'The version of the file could not be read' : 'The file was changed',
             label:        'Save your edits as a copy named',
-            initialValue: suggested,
+            initialValue: copyNameOffer(original.slice(original.lastIndexOf('/') + 1)),
             confirmLabel: 'Save as a copy',
             cancelLabel:  'Keep editing',
             required:     true,
             validator:    copyNameRefusal,
         });
         if (chosen === null) return;
-        const binaryUrl = this.store.selectSnapshot(AppConfigState.manifest)?.vfs?.binaryWriteUrl;
-        if (!binaryUrl) return;
-        const copyPath = `${dir}/${chosen.trim()}`;
-        const form = new FormData();
-        form.append('path', copyPath);
-        form.append('overwrite', '0');
-        if (this.sourceId) form.append('copyOf', this.sourceId);
-        form.append('file', new Blob([content], { type: this.node.mimeType ?? 'text/plain' }), chosen.trim());
-        this.http.post<{ id?: string; contentHash?: string | null }>(binaryUrl, form).pipe(
+        this.writeCopy(content, chosen.trim())?.pipe(
             takeUntilDestroyed(this.destroyRef),
         ).subscribe({
             next: res => {
-                this.target.set({ path: copyPath, version: res?.contentHash ?? null });
-                this.sourceId = res?.id ?? this.sourceId;
+                this.target.set({ path: res.path, version: res.version });
+                this.sourceId = res.id ?? this.sourceId;
                 this.notice.set(null);
                 this.wrote(content);
                 this.toast.success('Saved as a copy', chosen.trim());
@@ -597,6 +601,41 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
                 this.toast.error(refusalWords(err), chosen.trim());
             },
         });
+    }
+
+    /** `content` written as a new file beside the one opened, never over a file; null where no address takes it. */
+    private writeCopy(content: string, name: string): Observable<{ id?: string; path: string; version: string | null }> | null {
+        const url = this.store.selectSnapshot(AppConfigState.manifest)?.vfs?.binaryWriteUrl;
+        if (!url) return null;
+        const original = this.target().path;
+        const path = `${original.slice(0, original.lastIndexOf('/'))}/${name}`;
+        const form = new FormData();
+        form.append('path', path);
+        form.append('overwrite', '0');
+        if (this.sourceId) form.append('copyOf', this.sourceId);
+        form.append('file', new Blob([content], { type: this.node.mimeType ?? 'text/plain' }), name);
+        return this.http.post<{ id?: string; path?: string; contentHash?: string | null }>(url, form).pipe(
+            map(res => ({ id: res?.id, path: res?.path ?? path, version: res?.contentHash ?? null })),
+        );
+    }
+
+    /** Hosted: the text as it stands saved as a new file beside this one. It stays unsaved here: this file has none of it. */
+    async copy(name: string): Promise<HostedCopy> {
+        const said = name.trim() === '' ? 'The copy needs a name.' : copyNameRefusal(name);
+        if (said !== null) throw new HostedSaveRefused(0, said);
+        const content = this.editorView?.state.doc.toString();
+        const written = content === undefined ? null : this.writeCopy(content, name.trim());
+        if (written === null) throw new HostedSaveRefused(0, null);
+        this.saving.set(true);
+        try {
+            const { path } = await firstValueFrom(written);
+            return { path };
+        } catch (err: unknown) {
+            throw new HostedSaveRefused(err instanceof HttpErrorResponse ? err.status : 0, refusalWords(err));
+        } finally {
+            this.saving.set(false);
+            this.releaseHeldChange();
+        }
     }
 
     /**

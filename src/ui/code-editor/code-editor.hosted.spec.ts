@@ -5,9 +5,11 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { DIALOG_DATA } from '@angular/cdk/dialog';
+import * as state from '@codemirror/state';
+import * as view from '@codemirror/view';
 import { Store } from '@ngxs/store';
 import { ThemeService } from '@coolms/core-angular';
-import { CodeEditorComponent } from './code-editor.component';
+import { CodeEditorComponent, editableExtension } from './code-editor.component';
 import { ToastService } from '../toast.service';
 import { NativeDialogService } from '../dialog/native-dialog.service';
 import { EDITOR_HOST, HostedSaveRefused, type HostedEditor } from '../editor-host/editor-host';
@@ -21,6 +23,7 @@ import type { VfsNodeDto } from '../../vfs/vfs.types';
  */
 describe('CodeEditorComponent -- drawn in a host page', () => {
     const CONTENT = '/api/v1/vfs/files/content?path=%2Fdocs%2Fa.txt';
+    const COPIES = '/api/v1/vfs/files/binary';
     let http: HttpTestingController;
     let host: { readOnly: WritableSignal<boolean>; changed: Mock; refused: Mock; register: Mock };
     let editor: CodeEditorComponent;
@@ -33,7 +36,7 @@ describe('CodeEditorComponent -- drawn in a host page', () => {
                 provideHttpClientTesting(),
                 { provide: DIALOG_DATA, useValue: { node: { id: 'n1', name: 'a.txt', path: '/docs/a.txt', mimeType: 'text/plain' } as VfsNodeDto } },
                 { provide: EDITOR_HOST, useValue: host },
-                { provide: Store, useValue: { selectSnapshot: () => ({ vfs: { fileContentUrl: '/api/v1/vfs/files/content?path={path}' } }) } },
+                { provide: Store, useValue: { selectSnapshot: () => ({ vfs: { fileContentUrl: '/api/v1/vfs/files/content?path={path}', binaryWriteUrl: COPIES } }) } },
                 { provide: ThemeService, useValue: { resolved: signal('light') } },
                 { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
                 { provide: NativeDialogService, useValue: { input: vi.fn() } },
@@ -83,6 +86,37 @@ describe('CodeEditorComponent -- drawn in a host page', () => {
         http.expectNone({ method: 'POST' });
     });
 
+    it('a copy is a new file beside the one opened, never over a file; the editor stays at its own', async () => {
+        http.expectOne({ method: 'GET', url: CONTENT }).flush({ content: 'text', contentHash: 'h1' });
+        editor.dirty.set(true);
+        const answer = registered().copy!(' a (copy).txt ');
+        const post = http.expectOne({ method: 'POST', url: COPIES });
+        const sent = post.request.body as FormData;
+        expect([sent.get('path'), sent.get('overwrite')]).toEqual(['/docs/a (copy).txt', '0']);
+        expect(await (sent.get('file') as File).text()).toBe('text edited');
+        post.flush({ path: '/docs/a (copy)-1.txt', contentHash: 'c1' });
+        await expect(answer, 'the path the server answered').resolves.toEqual({ path: '/docs/a (copy)-1.txt' });
+        expect(editor.dirty(), 'this file has none of the edits').toBe(true);
+        expect(editor.target(), 'still the file it opened').toEqual({ path: '/docs/a.txt', version: 'h1' });
+    });
+
+    it('a copy the server refuses, or a name that is none, leaves the edits here, unsaved, and says why', async () => {
+        http.expectOne({ method: 'GET', url: CONTENT }).flush({ content: 'text', contentHash: 'h1' });
+        editor.dirty.set(true);
+        const taken = registered().copy!('b.txt');
+        http.expectOne({ method: 'POST', url: COPIES }).flush(
+            { type: '/errors/files/already-exists', status: 409, detail: 'Something with this name is already here.' },
+            { status: 409, statusText: 'Conflict' },
+        );
+        await expect(taken).rejects.toEqual(new HostedSaveRefused(409, 'Something with this name is already here.'));
+        for (const name of ['../b.txt', '..', '  ']) {
+            await expect(registered().copy!(name)).rejects.toMatchObject({ status: 0 });
+        }
+        http.expectNone({ method: 'POST', url: COPIES });
+        expect(editor.dirty()).toBe(true);
+        expect(editor.saving()).toBe(false);
+    });
+
     it('a file it cannot read, or whose version it cannot read, is refused with its reason and never registered', () => {
         http.expectOne({ method: 'GET', url: CONTENT }).flush(null, { status: 500, statusText: 'Error' });
         expect(host.refused).toHaveBeenCalledWith('This file could not be read, so it cannot be edited here.');
@@ -100,7 +134,7 @@ describe('CodeEditorComponent -- drawn in a host page', () => {
         const said: string[] = [];
         const same = { of: (value: unknown): unknown => value };
         Object.assign(editor as unknown as Record<string, unknown>, {
-            cm: { state: { EditorState: { readOnly: same } }, view: { EditorView: { editable: same } } },
+            cm: { state: { EditorState: { readOnly: same, changeFilter: same } }, view: { EditorView: { editable: same } } },
             editableCompartment: { reconfigure: ([readOnly]: [boolean]): string => (readOnly ? 'locked' : 'open') },
             editorView: {
                 dispatch: ({ effects }: { effects: string }): void => void said.push(effects),
@@ -114,5 +148,26 @@ describe('CodeEditorComponent -- drawn in a host page', () => {
         await expect(refused).rejects.toMatchObject({ status: 500 });
         TestBed.tick();
         expect(said.at(-1), 'after a refusal the words can be changed again').toBe('open');
+    });
+});
+
+/** A locked text stays as it is, whatever asks: CodeMirror writes a picked suggestion without a question. */
+describe('A locked text of the code editor', () => {
+    const opened = (locked: boolean): state.EditorState =>
+        state.EditorState.create({ doc: 'col', extensions: editableExtension({ state, view }, locked) });
+    /** What picking a suggestion sends: the word in place of what was typed of it, and the cursor behind it. */
+    const picked = {
+        changes: { from: 0, to: 3, insert: 'columns' }, selection: { anchor: 7 }, userEvent: 'input.complete',
+    };
+
+    it('takes no suggestion, and the cursor stays in the text', () => {
+        const after = opened(true).update(picked).state;
+        expect(after.doc.toString()).toBe('col');
+        expect(after.selection.main.head).toBeLessThanOrEqual(3);
+    });
+
+    it('can still be selected, and an open one takes the suggestion', () => {
+        expect(opened(true).update({ selection: { anchor: 2 } }).state.selection.main.head).toBe(2);
+        expect(opened(false).update(picked).state.doc.toString()).toBe('columns');
     });
 });
