@@ -23,10 +23,10 @@ predate this file would be a worse record than not having them.
 - **A locked text of the code editor cannot be changed at all**: a suggestion picked with the mouse from a list that was
   open when the lock came wrote its word all the same (CodeMirror asks `readOnly` for its commands, not for that).
 
-- **An editor drawn in a page can save its content as a copy**: `HostedEditor.copy(name)` writes a new file beside the one
-  opened, never over a file, and answers where it is. The host offers it when someone else saved or deleted the file
-  first, and shows what the copy left out (`HostedCopy.said`); an editor whose copy is composed from the file opened
-  says so (`copyNeedsOriginal`). The code editor has it; an editor without it offers no copy, as before.
+- **An editor drawn in a page can save its content as a copy**: `HostedEditor.copy(name, folder?)` writes a new file, beside
+  the one opened or in the folder given, never over a file, and answers where it is. The host offers it when someone else
+  saved or deleted the file first, and shows what the copy left out (`HostedCopy.said`); an editor whose copy is composed
+  from the file opened says so (`copyNeedsOriginal`). The code editor has it; an editor without it offers no copy, as before.
   `copyNameOffer(name)` gives the name to offer, `notes (copy).txt` for `notes.txt`.
 
 - **"Save as a copy" of the code editor names the file the copy is made from** (`copyOf`). A server that

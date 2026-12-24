@@ -399,11 +399,13 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
             return;
         }
 
-        this.http.get<{ content: string; contentHash?: string | null }>(url).pipe(
+        this.http.get<{ content: string; contentHash?: string | null; fileId?: string | null }>(url).pipe(
             takeUntilDestroyed(this.destroyRef),
         ).subscribe({
-            next: ({ content, contentHash }) => {
+            next: ({ content, contentHash, fileId }) => {
                 this.loading.set(false);
+                // The file read, which need not be the one a list showed at this path earlier.
+                this.sourceId = fileId ?? this.sourceId;
                 this.target.update(t => ({ ...t, version: contentHash ?? null }));
                 // A read that names no version: shown and editable, never saved over -- there is nothing to name.
                 if (!contentHash) this.notice.set('unversioned');
@@ -415,7 +417,7 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
                         this.host.register({
                             save: version => this.saveOver(version),
                             text: () => this.editorView?.state.doc.toString() ?? content,
-                            copy: name => this.copy(name),
+                            copy: (name, folder) => this.copy(name, folder),
                         });
                     }
                 }
@@ -603,12 +605,14 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
         });
     }
 
-    /** `content` written as a new file beside the one opened, never over a file; null where no address takes it. */
-    private writeCopy(content: string, name: string): Observable<{ id?: string; path: string; version: string | null }> | null {
+    /** `content` written as a new file, beside the one opened or in `folder`, never over a file; null where no address takes it. */
+    private writeCopy(
+        content: string, name: string, folder?: string,
+    ): Observable<{ id?: string; path: string; version: string | null }> | null {
         const url = this.store.selectSnapshot(AppConfigState.manifest)?.vfs?.binaryWriteUrl;
         if (!url) return null;
         const original = this.target().path;
-        const path = `${original.slice(0, original.lastIndexOf('/'))}/${name}`;
+        const path = `${(folder ?? original.slice(0, original.lastIndexOf('/'))).replace(/\/+$/, '')}/${name}`;
         const form = new FormData();
         form.append('path', path);
         form.append('overwrite', '0');
@@ -619,18 +623,23 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
         );
     }
 
-    /** Hosted: the text as it stands saved as a new file beside this one. It stays unsaved here: this file has none of it. */
-    async copy(name: string): Promise<HostedCopy> {
+    /**
+     * Hosted: the text as it stands saved as a new file, beside this one or in `folder`. It stays unsaved here: this file
+     * has none of it. Locked before the text is read, as for a save: a letter typed later would be in neither file.
+     */
+    async copy(name: string, folder?: string): Promise<HostedCopy> {
         const said = name.trim() === '' ? 'The copy needs a name.' : copyNameRefusal(name);
         if (said !== null) throw new HostedSaveRefused(0, said);
-        const content = this.editorView?.state.doc.toString();
-        const written = content === undefined ? null : this.writeCopy(content, name.trim());
-        if (written === null) throw new HostedSaveRefused(0, null);
+        if (!this.editorView) throw new HostedSaveRefused(0, null);
         this.saving.set(true);
+        this.drawEditable();
         try {
+            const written = this.writeCopy(this.editorView.state.doc.toString(), name.trim(), folder);
+            if (written === null) throw new HostedSaveRefused(0, null);
             const { path } = await firstValueFrom(written);
             return { path };
         } catch (err: unknown) {
+            if (err instanceof HostedSaveRefused) throw err;
             throw new HostedSaveRefused(err instanceof HttpErrorResponse ? err.status : 0, refusalWords(err));
         } finally {
             this.saving.set(false);

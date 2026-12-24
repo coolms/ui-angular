@@ -100,6 +100,16 @@ describe('CodeEditorComponent -- drawn in a host page', () => {
         expect(editor.target(), 'still the file it opened').toEqual({ path: '/docs/a.txt', version: 'h1' });
     });
 
+    it('a copy goes to the folder it is given, and names the file that was read', async () => {
+        http.expectOne({ method: 'GET', url: CONTENT }).flush({ content: 'text', contentHash: 'h1', fileId: 'n2' });
+        const answer = registered().copy!('b.txt', '/home/u1/');
+        const post = http.expectOne({ method: 'POST', url: COPIES });
+        const sent = post.request.body as FormData;
+        expect([sent.get('path'), sent.get('copyOf')]).toEqual(['/home/u1/b.txt', 'n2']);
+        post.flush({ path: '/home/u1/b.txt', contentHash: 'c1' });
+        await expect(answer).resolves.toEqual({ path: '/home/u1/b.txt' });
+    });
+
     it('a copy the server refuses, or a name that is none, leaves the edits here, unsaved, and says why', async () => {
         http.expectOne({ method: 'GET', url: CONTENT }).flush({ content: 'text', contentHash: 'h1' });
         editor.dirty.set(true);
@@ -129,7 +139,10 @@ describe('CodeEditorComponent -- drawn in a host page', () => {
         expect(host.register).not.toHaveBeenCalled();
     });
 
-    it('cannot be typed in while a save runs, from before its text is read until the answer, a refusal too', async () => {
+    it.each([
+        ['a save', 'PUT', CONTENT, (): Promise<unknown> => registered().save('h1')],
+        ['a copy', 'POST', COPIES, (): Promise<unknown> => registered().copy!('b.txt')],
+    ])('cannot be typed in while %s runs, from before its text is read until the answer, a refusal too', async (_, method, url, act) => {
         http.expectOne({ method: 'GET', url: CONTENT }).flush({ content: 'text', contentHash: 'h1' });
         const said: string[] = [];
         const same = { of: (value: unknown): unknown => value };
@@ -142,9 +155,9 @@ describe('CodeEditorComponent -- drawn in a host page', () => {
             },
         });
 
-        const refused = registered().save('h1');
+        const refused = act();
         expect(said.slice(0, 2)).toEqual(['locked', 'read']);
-        http.expectOne({ method: 'PUT', url: CONTENT }).flush(null, { status: 500, statusText: 'Error' });
+        http.expectOne({ method, url }).flush(null, { status: 500, statusText: 'Error' });
         await expect(refused).rejects.toMatchObject({ status: 500 });
         TestBed.tick();
         expect(said.at(-1), 'after a refusal the words can be changed again').toBe('open');
