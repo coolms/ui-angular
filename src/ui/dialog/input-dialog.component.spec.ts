@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
-import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { DIALOG_DATA, Dialog, DialogRef } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
+import { userEvent } from 'vitest/browser';
 
 import { InputDialogComponent } from './input-dialog.component';
 import type { InputDialogContentData } from './input-dialog.component';
@@ -192,6 +193,36 @@ describe('InputDialogComponent', () => {
         area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 
         expect(close).not.toHaveBeenCalled();
+    });
+
+    /** A key pressed in the browser, not an event made by hand: only that goes on to the button the focus returns to. */
+    it('one Enter answers the box and does not press the button that opened it', async () => {
+        const dialog = TestBed.inject(Dialog);
+        const answers: unknown[] = [];
+        const opener = document.createElement('button');
+        opener.textContent = 'New folder';
+        const opened = vi.fn(() => {
+            dialog.open(InputDialogComponent, { data: { ...BASE, initialValue: 'Invoices' } })
+                .closed.subscribe(answer => answers.push(answer));
+        });
+        opener.addEventListener('click', opened);
+        document.body.append(opener);
+        try {
+            opener.focus();
+            opener.click();
+            await vi.waitFor(() => expect(document.activeElement?.id).toBe('input-dialog-value'));
+
+            await userEvent.keyboard('{Enter}');
+            await vi.waitFor(() => expect(answers).toEqual([{ value: 'Invoices', choice: null }]));
+            await new Promise(resolve => setTimeout(resolve, 50));
+
+            expect(document.activeElement, 'the focus is back on the button').toBe(opener);
+            expect(opened).toHaveBeenCalledTimes(1);
+            expect(dialog.openDialogs).toHaveLength(0);
+        } finally {
+            dialog.closeAll();
+            opener.remove();
+        }
     });
 
     it('cancels with null rather than a half-filled result', () => {
