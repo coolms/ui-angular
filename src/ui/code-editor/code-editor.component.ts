@@ -640,6 +640,10 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
             return { path };
         } catch (err: unknown) {
             if (err instanceof HostedSaveRefused) throw err;
+            // A new file is refused with 404 for its folder alone; the host takes a 404 as this file deleted.
+            if (err instanceof HttpErrorResponse && err.status === 404) {
+                throw new HostedSaveRefused(0, 'The folder for the copy is no longer there.');
+            }
             throw new HostedSaveRefused(err instanceof HttpErrorResponse ? err.status : 0, refusalWords(err));
         } finally {
             this.saving.set(false);

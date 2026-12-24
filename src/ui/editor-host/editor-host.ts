@@ -8,7 +8,8 @@ export interface HostedEditor {
     text(): string;
     /**
      * Saves the content as it stands as a new file called `name`, never over a file, and answers where it is; throws a
-     * {@link HostedSaveRefused} when it cannot. The file lies beside the one opened, or in `folder`, a path as the server
+     * {@link HostedSaveRefused} when it cannot, with 404 only for the file opened: a folder that is gone is a sentence of
+     * its own, with 0. The file lies beside the one opened, or in `folder`, a path as the server
      * names it: for a person who may write the file and not its folder (403). The way on after a file was saved or
      * deleted by someone else. Either way the editor stays at the file it opened with its edits unsaved: it takes no
      * typing from before the content is read, the host none while the copy is written, and then the host ends this

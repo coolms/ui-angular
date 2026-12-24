@@ -110,6 +110,13 @@ describe('CodeEditorComponent -- drawn in a host page', () => {
         await expect(answer).resolves.toEqual({ path: '/home/u1/b.txt' });
     });
 
+    it('a copy whose folder is gone is refused for that, not as this file deleted', async () => {
+        http.expectOne({ method: 'GET', url: CONTENT }).flush({ content: 'text', contentHash: 'h1' });
+        const answer = registered().copy!('b.txt', '/home/u1');
+        http.expectOne({ method: 'POST', url: COPIES }).flush(null, { status: 404, statusText: 'Not Found' });
+        await expect(answer).rejects.toEqual(new HostedSaveRefused(0, 'The folder for the copy is no longer there.'));
+    });
+
     it('a copy the server refuses, or a name that is none, leaves the edits here, unsaved, and says why', async () => {
         http.expectOne({ method: 'GET', url: CONTENT }).flush({ content: 'text', contentHash: 'h1' });
         editor.dirty.set(true);
