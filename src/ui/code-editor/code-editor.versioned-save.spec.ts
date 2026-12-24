@@ -93,6 +93,24 @@ describe('CodeEditorComponent -- a save names the version it opened', () => {
         expect(editor.notice()).toBeNull();
     });
 
+    it('a copy names the file it is made from, and a copy of that copy names the copy', async () => {
+        const refused = async (path: string, answer: object): Promise<FormData> => {
+            editor.dirty.set(true);
+            editor.save();
+            http.expectOne({ method: 'PUT', url: `/api/v1/vfs/files/content?path=${encodeURIComponent(path)}` })
+                .flush({ detail: 'changed' }, { status: 412, statusText: 'Precondition Failed' });
+            await Promise.resolve();
+            await Promise.resolve();
+            const post = http.expectOne({ method: 'POST', url: BINARY });
+            post.flush({ contentHash: 'c1', ...answer });
+            return post.request.body as FormData;
+        };
+        opened('h1');
+        expect((await refused('/docs/a.txt', { id: 'n2' })).getAll('copyOf')).toEqual(['n1']);
+        expect((await refused('/docs/a (copy).txt', {})).getAll('copyOf')).toEqual(['n2']);
+        expect((await refused('/docs/a (copy).txt', {})).getAll('copyOf'), 'never without a source').toEqual(['n2']);
+    });
+
     it('a refused copy says the server\'s declared words, naming the copy', async () => {
         opened('h1');
         editor.save();

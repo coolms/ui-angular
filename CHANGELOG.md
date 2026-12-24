@@ -9,6 +9,11 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
+## Unreleased
+
+- **"Save as a copy" of the code editor names the file the copy is made from** (`copyOf`), so the server can give the copy
+  the rights of that file. A server that does not know the field passes over it.
+
 ## 2.0.0-alpha.17 - 2026-12-24
 
 - **What is typed while a save ran is not counted as saved**: the code editor and the ordered list (`app-ordered-builder`)

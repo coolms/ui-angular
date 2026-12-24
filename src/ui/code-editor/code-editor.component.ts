@@ -278,6 +278,8 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
      * 404 or 412 offers to save as a copy. The opened file until a copy is saved; then the copy.
      */
     readonly target = signal<{ path: string; version: string | null }>({ path: this.data.node.path, version: null });
+    /** The file a copy is made from: the one opened, then the last copy saved. */
+    private sourceId: string | undefined = this.data.node.id;
 
     /**
      * Said above the editor: the file changed or went elsewhere, its read named no version (so it is never saved over;
@@ -579,12 +581,15 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
         const form = new FormData();
         form.append('path', copyPath);
         form.append('overwrite', '0');
+        // The server gives the copy no more rights than the file it is made from has.
+        if (this.sourceId) form.append('copyOf', this.sourceId);
         form.append('file', new Blob([content], { type: this.node.mimeType ?? 'text/plain' }), chosen.trim());
-        this.http.post<{ contentHash?: string | null }>(binaryUrl, form).pipe(
+        this.http.post<{ id?: string; contentHash?: string | null }>(binaryUrl, form).pipe(
             takeUntilDestroyed(this.destroyRef),
         ).subscribe({
             next: res => {
                 this.target.set({ path: copyPath, version: res?.contentHash ?? null });
+                this.sourceId = res?.id ?? this.sourceId;
                 this.notice.set(null);
                 this.wrote(content);
                 this.toast.success('Saved as a copy', chosen.trim());
