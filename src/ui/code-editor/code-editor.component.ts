@@ -581,7 +581,6 @@ export class CodeEditorComponent implements OnDestroy, AfterViewInit {
         const form = new FormData();
         form.append('path', copyPath);
         form.append('overwrite', '0');
-        // The server gives the copy no more rights than the file it is made from has.
         if (this.sourceId) form.append('copyOf', this.sourceId);
         form.append('file', new Blob([content], { type: this.node.mimeType ?? 'text/plain' }), chosen.trim());
         this.http.post<{ id?: string; contentHash?: string | null }>(binaryUrl, form).pipe(

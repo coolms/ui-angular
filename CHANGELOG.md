@@ -11,8 +11,8 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
-- **"Save as a copy" of the code editor names the file the copy is made from** (`copyOf`), so the server can give the copy
-  the rights of that file. A server that does not know the field passes over it.
+- **"Save as a copy" of the code editor names the file the copy is made from** (`copyOf`). A server that
+  does not know the field passes over it.
 
 ## 2.0.0-alpha.17 - 2026-12-24
 
