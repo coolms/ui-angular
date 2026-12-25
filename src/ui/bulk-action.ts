@@ -90,8 +90,8 @@ export function filledNote(template: string, facts: Readonly<Record<string, unkn
 /** How many items a confirmation names before "and N more". */
 export const NAMED_ITEMS = 5;
 
-/** The kit's words under a delete whose node declares no note of its own (the confirmation's long-standing line). */
-export const CANNOT_BE_UNDONE = 'This action cannot be undone.';
+/** The kit's words under every delete that says nothing of its own. */
+export const CANNOT_BE_UNDONE = "This can't be undone.";
 
 /** The words for an item the kit could not even send (its row lacks a field its route names). */
 export const UNSENDABLE = 'This item cannot be done from here.';
@@ -146,7 +146,7 @@ export function itemLabel(spec: BulkSpec, row: Readonly<Record<string, unknown>>
 }
 
 /**
- * The confirmation: "Delete 3 groups?" naming up to five of them, then "and N more" ("Delete "Backup"?" for one); the
+ * The confirmation: "Delete 3 groups?" naming up to five of them, then "and N more" ("Delete Backup?" for one); the
  * spec's note (one) or notes (several) under the names, filled from `facts` (the answer of its `noteFrom`; null when
  * there was none or it failed). A note the answer cannot fill is not said, not even half: the action then has no note
  * of its own, and a DELETE says it cannot be undone, as any delete without one does (a deletion with no waiting period
@@ -175,7 +175,7 @@ function confirmWordsOf(
         const filled = filledNote(template, facts);
         return filled !== '' ? filled : spec.method === 'DELETE' ? CANNOT_BE_UNDONE : '';
     };
-    if (rows.length === 1) return { title: `${spec.verb} "${names[0]}"?`, message: noteOf(spec.note) };
+    if (rows.length === 1) return { title: `${spec.verb} ${names[0]}?`, message: noteOf(spec.note) };
     const shown = names.slice(0, NAMED_ITEMS).join(', ');
     const more = rows.length > NAMED_ITEMS ? ` and ${rows.length - NAMED_ITEMS} more` : '';
     const listed = `${shown}${more}.`;

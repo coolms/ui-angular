@@ -5,6 +5,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DialogRef, DIALOG_DATA } from '@angular/cdk/dialog';
+import { CANNOT_BE_UNDONE } from '../bulk-action';
 import { ModalComponent } from '../modal/modal.component';
 
 /** Input data for {@link DeleteNodeDialogComponent}. */
@@ -44,7 +45,7 @@ export interface DeleteNodeDialogResult {
     template: `
         <app-modal [title]="title">
             <p class="delete-msg">
-                {{ data.message ?? 'This action cannot be undone.' }}
+                {{ message }}
             </p>
 
             @if (data.showRecursive) {
@@ -83,7 +84,8 @@ export class DeleteNodeDialogComponent {
     readonly dialogRef = inject<DialogRef<DeleteNodeDialogResult | null>>(DialogRef);
     readonly data      = inject<DeleteNodeDialogData>(DIALOG_DATA);
 
-    readonly title = `Delete "${this.data.name}"?`;
+    readonly title = `Delete ${this.data.name}?`;
+    readonly message = this.data.message ?? CANNOT_BE_UNDONE;
 
     recursiveModel = false;
 

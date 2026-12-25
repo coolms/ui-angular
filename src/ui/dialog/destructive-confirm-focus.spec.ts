@@ -39,7 +39,7 @@ describe('Destructive confirmations open with Cancel focused', () => {
         const pageDelete = vi.fn().mockImplementation((e: KeyboardEvent) => e.key === 'Delete');
         const unbind = TestBed.inject(KeyboardScopeService).bind(page, pageDelete);
         const ref = dialog.open<DeleteNodeDialogResult | null>(DeleteNodeDialogComponent, {
-            data: { name: 'a.png', message: 'This action cannot be undone.' },
+            data: { name: 'a.png', message: "This can't be undone." },
         });
         let result: DeleteNodeDialogResult | null | undefined = undefined;
         let closed = false;
@@ -59,7 +59,7 @@ describe('Destructive confirmations open with Cancel focused', () => {
 
     it('the shared confirm with danger: Cancel is focused', async () => {
         dialog.open(ConfirmDialogComponent, {
-            data: { title: 'Delete "a.png"?', message: 'This action cannot be undone.', confirmLabel: 'Delete', cancelLabel: 'Cancel', danger: true },
+            data: { title: 'Delete a.png?', message: "This can't be undone.", confirmLabel: 'Delete', cancelLabel: 'Cancel', danger: true },
         });
         await settled();
         expect(focusedText()).toBe('Cancel');

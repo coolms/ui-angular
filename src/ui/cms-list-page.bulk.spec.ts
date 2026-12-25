@@ -218,7 +218,7 @@ describe('cms-list-page: an action run once per selected row', () => {
         http.expectOne('/api/v1/auth/deletion-policy').flush('down', { status: 503, statusText: 'Service Unavailable' });
         await settle();
 
-        expect(asked[0].message).toBe('Backup, Content, Media.\nThis action cannot be undone.');
+        expect(asked[0].message).toBe("Backup, Content, Media.\nThis can't be undone.");
         for (const row of ROWS) { http.expectOne(`/api/v1/auth/groups/${row.id}`).flush(null, { status: 204, statusText: 'No Content' }); await settle(); }
     });
 
@@ -234,7 +234,7 @@ describe('cms-list-page: an action run once per selected row', () => {
         await new Promise((r) => setTimeout(r, 60));
         await settle();
 
-        expect(asked[0].message).toBe('Backup, Content, Media.\nThis action cannot be undone.');
+        expect(asked[0].message).toBe("Backup, Content, Media.\nThis can't be undone.");
         expect(policy[0].cancelled, 'the read given up on is cancelled').toBe(true);
         for (const row of ROWS) { http.expectOne(`/api/v1/auth/groups/${row.id}`).flush(null, { status: 204, statusText: 'No Content' }); await settle(); }
     });
@@ -245,7 +245,7 @@ describe('cms-list-page: an action run once per selected row', () => {
         page.onAction('delete');
         await settle();
 
-        expect(asked[0]).toEqual(expect.objectContaining({ title: 'Delete 3 groups?', message: 'Backup, Content, Media.\nThis action cannot be undone.', danger: true }));
+        expect(asked[0]).toEqual(expect.objectContaining({ title: 'Delete 3 groups?', message: "Backup, Content, Media.\nThis can't be undone.", danger: true }));
         for (const row of ROWS) {
             const req = http.expectOne(`/api/v1/auth/groups/${row.id}`);
             expect(req.request.method).toBe('DELETE');
@@ -379,7 +379,7 @@ describe('cms-list-page: an action run once per selected row', () => {
             await settle();
 
             expect(asked[0].title).toBe('Delete 2 groups?');
-            expect(asked[0].message).toBe(`Content, Media.\nThis action cannot be undone.\nNot included: Backup. ${SYSTEM}`);
+            expect(asked[0].message).toBe(`Content, Media.\nThis can't be undone.\nNot included: Backup. ${SYSTEM}`);
             for (const id of ['g2', 'g3']) { http.expectOne(`/api/v1/auth/groups/${id}`).flush(null, { status: 204, statusText: 'No Content' }); await settle(); }
             http.expectNone('/api/v1/auth/groups/g1');
         });
