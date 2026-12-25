@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { from, Observable } from 'rxjs';
+import { CANNOT_BE_UNDONE } from './bulk-action';
 import { NativeDialogService, type ConfirmQuestion } from './dialog/native-dialog.service';
 
 export interface ConfirmDialogData {
@@ -37,8 +38,8 @@ export class ConfirmDialogService {
 
     confirmDelete(name: string): Observable<boolean> {
         return this.open({
-            title:        `Delete "${name}"?`,
-            message:      'This action cannot be undone.',
+            title:        `Delete ${name}?`,
+            message:      CANNOT_BE_UNDONE,
             confirmLabel: 'Delete',
             danger:       true,
         });

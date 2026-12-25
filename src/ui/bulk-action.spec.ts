@@ -29,10 +29,10 @@ describe('an action run once per selected row', () => {
     });
 
     it('asks once, naming the count and up to five items, then "and N more"; one item by its name; what is true under them', () => {
-        expect(confirmWords(GROUPS, rows(3))).toEqual({ title: 'Delete 3 groups?', message: 'Group 0, Group 1, Group 2.\nThis action cannot be undone.' });
-        expect(confirmWords(GROUPS, rows(12)).message).toBe('Group 0, Group 1, Group 2, Group 3, Group 4 and 7 more.\nThis action cannot be undone.');
-        expect(confirmWords(GROUPS, rows(5)).message).toBe('Group 0, Group 1, Group 2, Group 3, Group 4.\nThis action cannot be undone.');
-        expect(confirmWords(GROUPS, rows(1))).toEqual({ title: 'Delete "Group 0"?', message: 'This action cannot be undone.' });
+        expect(confirmWords(GROUPS, rows(3))).toEqual({ title: 'Delete 3 groups?', message: "Group 0, Group 1, Group 2.\nThis can't be undone." });
+        expect(confirmWords(GROUPS, rows(12)).message).toBe("Group 0, Group 1, Group 2, Group 3, Group 4 and 7 more.\nThis can't be undone.");
+        expect(confirmWords(GROUPS, rows(5)).message).toBe("Group 0, Group 1, Group 2, Group 3, Group 4.\nThis can't be undone.");
+        expect(confirmWords(GROUPS, rows(1))).toEqual({ title: 'Delete Group 0?', message: "This can't be undone." });
     });
 
     it('a node\'s declared note (one) and notes (several) are said instead of the kit\'s line, filled from the server\'s answer', () => {
@@ -50,7 +50,7 @@ describe('an action run once per selected row', () => {
         expect(confirmWords(users, two, { days: 30 }).message)
             .toBe('Ann, Bo.\nAccess ends at once. The accounts are deleted after 30 days. Until then, you can cancel this in Deletions.');
         expect(confirmWords(users, [two[0]], { days: 7 }))
-            .toEqual({ title: 'Delete "Ann"?', message: 'Access ends at once. The account is deleted after 7 days. Until then, you can cancel this in Deletions.' });
+            .toEqual({ title: 'Delete Ann?', message: 'Access ends at once. The account is deleted after 7 days. Until then, you can cancel this in Deletions.' });
     });
 
     it('a note the answer cannot fill is never said half: the delete then says it cannot be undone, as one without a note does', () => {
@@ -59,10 +59,10 @@ describe('an action run once per selected row', () => {
         }))!;
         // A waiting period of 0 is answered with no days: the deletion is final at once.
         expect(confirmWords(users, [{ id: 'u1' }], { days: null }).message).toBe(CANNOT_BE_UNDONE);
-        expect(confirmWords(users, [{ id: 'u1' }, { id: 'u2' }], { days: null }).message).toBe('u1, u2.\nThis action cannot be undone.');
+        expect(confirmWords(users, [{ id: 'u1' }, { id: 'u2' }], { days: null }).message).toBe("u1, u2.\nThis can't be undone.");
         // No answer at all (the server down), or one without the field: the same.
         expect(confirmWords(users, [{ id: 'u1' }], null).message).toBe(CANNOT_BE_UNDONE);
-        expect(confirmWords(users, [{ id: 'u1' }, { id: 'u2' }], { other: 1 }).message).toBe('u1, u2.\nThis action cannot be undone.');
+        expect(confirmWords(users, [{ id: 'u1' }, { id: 'u2' }], { other: 1 }).message).toBe("u1, u2.\nThis can't be undone.");
         expect(filledNote('No fields here.', null)).toBe('No fields here.');
     });
 
