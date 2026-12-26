@@ -100,7 +100,8 @@ const TYPE_ICON: Readonly<Record<Toast['type'], string>> = {
     styles: [`
         .cms-toast-container {
             position: fixed;
-            bottom: 16px;
+            /* Above the bar of buttons at the foot of a page: the next press is often there. */
+            bottom: 80px;
             right: 16px;
             z-index: 2000;
             display: flex;
@@ -109,6 +110,8 @@ const TYPE_ICON: Readonly<Record<Toast['type'], string>> = {
             width: min(380px, calc(100vw - 32px));
             pointer-events: none;
         }
+        /* That bar has up to three rows on a narrow page. */
+        @media (max-width: 599.98px) { .cms-toast-container { bottom: 152px; } }
         .cms-toast {
             display: flex;
             align-items: flex-start;

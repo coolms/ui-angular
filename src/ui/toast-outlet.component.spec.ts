@@ -30,13 +30,31 @@ describe('ToastOutletComponent -- what was done and what arrived, drawn alike', 
         return fixture.nativeElement as HTMLElement;
     }
 
-    it('sits at the bottom right', () => {
+    /** How far above the lower edge the stack stands in a window of that width: drawn in a frame with the same styles. */
+    function bottomAt(width: number): string {
         const stack = host().querySelector('.cms-toast-container') as HTMLElement;
-        const style = getComputedStyle(stack);
+        const frame = document.body.appendChild(document.createElement('iframe'));
+        frame.style.border = '0';
+        frame.style.width = `${width}px`;
+        const inner = frame.contentDocument as Document;
+        inner.head.append(...Array.from(document.querySelectorAll('style'), style => inner.importNode(style, true)));
+        const drawn = inner.body.appendChild(inner.importNode(stack, true));
+        const bottom = (frame.contentWindow as Window).getComputedStyle(drawn).bottom;
+        frame.remove();
+
+        return bottom;
+    }
+
+    it('sits at the bottom right', () => {
+        const style = getComputedStyle(host().querySelector('.cms-toast-container') as HTMLElement);
 
         expect(style.position).toBe('fixed');
-        expect(style.bottom).toBe('16px');
         expect(style.right).toBe('16px');
+    });
+
+    it('stands above the buttons at the foot of a page, higher where they may take three rows', () => {
+        expect(bottomAt(600)).toBe('80px');
+        expect(bottomAt(599)).toBe('152px');
     });
 
     it('an arrival: its kind\'s icon, its count, and two actions, the first the primary one', () => {

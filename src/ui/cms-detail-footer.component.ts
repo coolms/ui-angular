@@ -67,6 +67,8 @@ import { CmsSplitButtonComponent, type SplitButtonItem } from './split-button/cm
     styles: [`
         .cms-detail-footer {
             display: flex;
+            /* More rows where they do not fit: held at the end, the first ones would leave the page. */
+            flex-wrap: wrap;
             align-items: center;
             justify-content: flex-end;
             gap: 8px;

@@ -11,6 +11,12 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **The buttons at the foot of a page are all there on a narrow one**: they take more rows where they do not fit. The
+  first ones lay outside the page before, out of reach.
+
+- **A message in the corner stands above the buttons at the foot of a page.** "Process suspended" covered Resume for five
+  seconds, and a press on the button closed the message instead.
+
 - **The editors' toolbar row and bottom bar live in `@coolms/core-angular`** and are passed on from here under the same names, so
   the text editor can draw them too. Needs the `@coolms/core-angular` that has them.
 - **A delete asks in one way**: "Delete Backup? This can't be undone.", as pages and files are asked about. It was
