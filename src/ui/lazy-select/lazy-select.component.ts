@@ -13,9 +13,8 @@ import {
     output,
     signal,
 } from '@angular/core';
-import { FloatingMenus } from '@coolms/core-angular';
+import { FLOATING_BELOW_THEN_ABOVE, FloatingMenus } from '@coolms/core-angular';
 import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
-import { FLOATING_BELOW_THEN_ABOVE } from '../overlay/floating-positions';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { CmsLoaderComponent } from '@coolms/core-angular';
 import { HttpClient, HttpParams } from '@angular/common/http';

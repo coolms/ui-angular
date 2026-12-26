@@ -8,7 +8,7 @@ import {
     output,
     signal,
 } from '@angular/core';
-import { FloatingMenus } from '@coolms/core-angular';
+import { FLOATING_BELOW_THEN_ABOVE_END, FloatingMenus } from '@coolms/core-angular';
 
 import {
     CdkDrag,
@@ -19,7 +19,6 @@ import {
     moveItemInArray,
 } from '@angular/cdk/drag-drop';
 import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
-import { FLOATING_BELOW_THEN_ABOVE_END } from '../ui/overlay/floating-positions';
 import { DataGridColumnDef } from './datagrid.types';
 
 @Component({

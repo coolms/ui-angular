@@ -12,10 +12,9 @@ import {
     signal,
     untracked,
 } from '@angular/core';
-import { FloatingMenus } from '@coolms/core-angular';
+import { FLOATING_BELOW_THEN_ABOVE, FloatingMenus } from '@coolms/core-angular';
 
 import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
-import { FLOATING_BELOW_THEN_ABOVE } from '../overlay/floating-positions';
 import { UserCalendarPreferencesService } from '../../util/user-calendar-preferences.service';
 import { MonthGridComponent } from './month-grid.component';
 import { TimeOfDayPickerComponent } from './time-of-day-picker.component';

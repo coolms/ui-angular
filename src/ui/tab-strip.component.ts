@@ -13,9 +13,8 @@ import {
     signal,
     viewChild,
 } from '@angular/core';
-import { FloatingMenus } from '@coolms/core-angular';
+import { FLOATING_BELOW_THEN_ABOVE_END, FloatingMenus } from '@coolms/core-angular';
 import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
-import { FLOATING_BELOW_THEN_ABOVE_END } from './overlay/floating-positions';
 
 /** One tab in an {@link TabStripComponent}. */
 export interface TabStripItem {
