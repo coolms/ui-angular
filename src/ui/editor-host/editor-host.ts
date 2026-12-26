@@ -21,6 +21,25 @@ export interface HostedEditor {
      * made, and none is offered. May depend on the kind of the file: the host asks when it needs to know.
      */
     readonly copyNeedsOriginal?: boolean;
+    /**
+     * The file as opened at `version` with the changes made since, to keep on the person's own computer; nothing is
+     * written on the server. For a file of a host with an {@link EditorHost.address}, where no copy can be laid beside it:
+     * the way on after a refused save. Throws a {@link HostedSaveRefused} when there is none.
+     */
+    withChanges?(version: string): Promise<Blob>;
+}
+
+/**
+ * The addresses of a file that has no path among the person's own files: one somebody shared, which the server knows by
+ * its id. Whole addresses, ready to be asked.
+ */
+export interface HostedFileAddress {
+    /** Read with GET: what the editor's own address answers for a path. */
+    readonly open: string;
+    /** Saved to with PUT, `If-Match` naming the version opened. */
+    readonly save: string;
+    /** Asked with POST, `If-Match` and the body of a save: answers the file with the changes in it and writes nothing. */
+    readonly withChanges: string;
 }
 
 /** Where a hosted editor saved its copy. */
@@ -47,6 +66,12 @@ export interface HostedCommand {
  * the editor shell; the editor draws only its body and tells the host what happens in it.
  */
 export interface EditorHost {
+    /**
+     * Where the file is read and saved, when it is not by its path. An editor that finds it here uses these and no other
+     * address, takes the kind of the file from its name, and offers nothing that needs a place among the person's own files:
+     * no copy, no preview, no download of its own. Absent, the editor goes by the path, as ever.
+     */
+    readonly address?: HostedFileAddress;
     /** Read only, as the host's mode says; switched in place. */
     readonly readOnly: Signal<boolean>;
     /** Something in the editor changed. */
