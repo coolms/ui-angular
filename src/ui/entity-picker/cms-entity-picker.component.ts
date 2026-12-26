@@ -13,11 +13,10 @@ import {
     signal,
     untracked,
 } from '@angular/core';
-import { FloatingMenus } from '@coolms/core-angular';
+import { FLOATING_BELOW_THEN_ABOVE, FloatingMenus } from '@coolms/core-angular';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
-import { FLOATING_BELOW_THEN_ABOVE } from '../overlay/floating-positions';
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { EntitySearchResult, EntitySearchService } from '@coolms/core-angular';
 /**

@@ -16,8 +16,7 @@ import {
 } from '@angular/core';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
-import { FLOATING_BELOW_THEN_ABOVE_END } from '../overlay/floating-positions';
-import { FloatingMenus } from '@coolms/core-angular';
+import { FLOATING_BELOW_THEN_ABOVE_END, FloatingMenus } from '@coolms/core-angular';
 import { from, isObservable, type Subscription } from 'rxjs';
 import { StateComponent } from '../state/state.component';
 import {

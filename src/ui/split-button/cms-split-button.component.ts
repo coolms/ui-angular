@@ -12,7 +12,7 @@ import {
     viewChild,
 } from '@angular/core';
 import { CdkConnectedOverlay, CdkOverlayOrigin, Overlay } from '@angular/cdk/overlay';
-import { FloatingMenus } from '@coolms/core-angular';
+import { FLOATING_BELOW_THEN_ABOVE_END, FloatingMenus } from '@coolms/core-angular';
 import {
     chooseItem,
     clearTyped,
@@ -30,7 +30,6 @@ import {
     type SplitButtonKey,
     type SplitButtonState,
 } from '@coolms/ui-client';
-import { FLOATING_BELOW_THEN_ABOVE_END } from '../overlay/floating-positions';
 
 export type { SplitButtonItem } from '@coolms/ui-client';
 
