@@ -9,7 +9,9 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
-## 2.0.0-alpha.18 - 2026-12-28
+## 2.0.0-alpha.19 - 2026-12-28
+
+There is a tag 2.0.0-alpha.18 with the same changes, and no package of that version.
 
 - **A host page can say where a file is read and saved** (`EditorHost.address`), for a file that has no path among the
   person's own: one somebody shared, known by its id. An editor hands back the file with the changes made in it
@@ -50,7 +52,7 @@ predate this file would be a worse record than not having them.
   the one opened or in the folder given, never over a file, and answers where it is. The host offers it when someone else
   saved or deleted the file first, and shows what the copy left out (`HostedCopy.said`); an editor whose copy is composed
   from the file opened says so (`copyNeedsOriginal`). The code editor has it; an editor without it offers no copy, as before.
-  `copyNameOffer(name)` gives the name to offer, `notes (copy).txt` for `notes.txt`.
+  `copyNameOffer(name)` gives the name to offer: the same name with "(copy)" in front of its ending.
 
 - **"Save as a copy" of the code editor names the file the copy is made from** (`copyOf`). A server that
   does not know the field passes over it.
