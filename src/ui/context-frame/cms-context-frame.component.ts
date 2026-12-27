@@ -66,7 +66,9 @@ export interface ContextAsset {
             width: 100%;
             height: 100%;
             border: 0;
-            background: var(--cms-surface);
+            /* Paper in both themes. A browser gives a page without colours of its own a white ground when it is loaded,
+               and not again when the theme turns dark: its black text would then stand on the ground of the frame. */
+            background: var(--cms-paper);
         }
     `],
 })

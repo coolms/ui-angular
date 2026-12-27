@@ -9,6 +9,11 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
+## Unreleased
+
+- **The preview of a page stays black on white when the theme turns dark while it is open** (`cms-context-frame`): a page
+  that sets no colours of its own was black on the dark ground until it was drawn again. A page with its own ground keeps it.
+
 ## 2.0.0-alpha.19 - 2026-12-28
 
 There is a tag 2.0.0-alpha.18 with the same changes, and no package of that version.
