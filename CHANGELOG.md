@@ -11,6 +11,11 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **A host page can say where a file is read and saved** (`EditorHost.address`), for a file that has no path among the
+  person's own: one somebody shared, known by its id. An editor hands back the file with the changes made in it
+  (`HostedEditor.withChanges`, asked for with `fileWithChanges()`), for a person whose save was refused. Without an
+  address nothing changes.
+
 - **The buttons at the foot of a page are all there on a narrow one**: they take more rows where they do not fit. The
   first ones lay outside the page before, out of reach.
 
@@ -19,6 +24,9 @@ predate this file would be a worse record than not having them.
 
 - **The editors' toolbar row and bottom bar live in `@coolms/core-angular`** and are passed on from here under the same names, so
   the text editor can draw them too. Needs the `@coolms/core-angular` that has them.
+- **The preferences of a person say how their numbers are written**: `UserCalendarPreferencesService.numberFormat` is one of
+  `space-comma`, `point-comma`, `comma-point` and `apostrophe-point`, the sign between thousands first. A server that does
+  not say it leaves `comma-point`.
 - **A delete asks in one way**: "Delete Backup? This can't be undone.", as pages and files are asked about. It was
   "Delete "Backup"? This action cannot be undone." An action on one selected row names it without quotes too; an action
   with a note of its own keeps it.

@@ -2,7 +2,7 @@ import type { Mock } from 'vitest';
 import { vi } from 'vitest';
 import { ElementRef, signal, type WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpClient, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { DIALOG_DATA } from '@angular/cdk/dialog';
 import * as state from '@codemirror/state';
@@ -13,6 +13,7 @@ import { CodeEditorComponent, editableExtension } from './code-editor.component'
 import { ToastService } from '../toast.service';
 import { NativeDialogService } from '../dialog/native-dialog.service';
 import { EDITOR_HOST, HostedSaveRefused, type HostedEditor } from '../editor-host/editor-host';
+import { fileWithChanges } from '../editor-host/file-with-changes';
 import type { VfsNodeDto } from '../../vfs/vfs.types';
 
 /**
@@ -189,5 +190,42 @@ describe('A locked text of the code editor', () => {
     it('can still be selected, and an open one takes the suggestion', () => {
         expect(opened(true).update({ selection: { anchor: 2 } }).state.selection.main.head).toBe(2);
         expect(opened(false).update(picked).state.doc.toString()).toBe('columns');
+    });
+});
+
+/** The way on of a hosted editor whose file has an address of its own: the file with the changes in it, or why there is none. */
+describe('The file with the changes made in a hosted editor', () => {
+    const AT = { open: '/one/open', save: '/one/save', withChanges: '/one/with-changes' };
+    let http: HttpTestingController;
+    const ask = (): Promise<Blob> => fileWithChanges(TestBed.inject(HttpClient), AT, 'v1', { cells: [1] });
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+        http = TestBed.inject(HttpTestingController);
+    });
+    afterEach(() => http.verify());
+
+    it('is asked for with what a save would send, over the version opened, and comes back as bytes', async () => {
+        const done = ask();
+        const asked = http.expectOne(AT.withChanges);
+        const sent = asked.request;
+        expect([sent.method, sent.headers.get('If-Match'), sent.body, sent.responseType]).toEqual(['POST', '"v1"', { cells: [1] }, 'blob']);
+        asked.flush(new Blob(['PK']));
+        expect(await (await done).text()).toBe('PK');
+    });
+
+    it('a refusal carries its status and the words of the server; no answer at all is refused too', async () => {
+        const problem = { type: '/errors/one/gone', detail: 'That version is not kept.' };
+        const asBytes = ask().catch((err: unknown) => err);
+        http.expectOne(AT.withChanges).flush(new Blob([JSON.stringify(problem)]), { status: 410, statusText: 'Gone' });
+        const refused = await asBytes as HostedSaveRefused;
+        expect(refused).toBeInstanceOf(HostedSaveRefused);
+        expect([refused.status, refused.sentence]).toEqual([410, 'That version is not kept.']);
+
+        const unheard = ask().catch((err: unknown) => err);
+        http.expectOne(AT.withChanges).error(new ProgressEvent('error'));
+        const offline = await unheard as HostedSaveRefused;
+        expect(offline).toBeInstanceOf(HostedSaveRefused);
+        expect([offline.status, typeof offline.sentence]).toEqual([0, 'string']);
     });
 });

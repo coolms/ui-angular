@@ -34,7 +34,16 @@ export interface CalendarPrefs {
     readonly weekStart:           'monday' | 'sunday';
     /** The interface language the person chose (a BCP 47 tag): dates and times are written in it. */
     readonly language?:           string;
+    /** How the person's numbers are written. */
+    readonly numberFormat?:       NumberFormat;
 }
+
+/** The signs of a number: the first word names the one between thousands, the second the one before the decimals. */
+export type NumberFormat = 'space-comma' | 'point-comma' | 'comma-point' | 'apostrophe-point';
+
+const NUMBER_FORMATS: readonly NumberFormat[] = ['space-comma', 'point-comma', 'comma-point', 'apostrophe-point'];
+
+const numberFormatOf = (value: unknown): NumberFormat | null => NUMBER_FORMATS.find(one => one === value) ?? null;
 
 /**
  * Last-resort fallback used only when the API manifest carries no
@@ -49,6 +58,7 @@ const HARDCODED_FALLBACK: CalendarPrefs = {
     defaultCalendarSlug: null,
     weekStart:           'monday',
     language:            'en',
+    numberFormat:        'comma-point',
 };
 
 /** The word a time zone setting holds when the person follows their device: never a zone. */
@@ -90,6 +100,10 @@ export function calendarPrefsFromSettings(all: Record<string, unknown> | null | 
     }
     if (typeof region['language'] === 'string' && region['language'] !== '') {
         out.language = region['language'];
+    }
+    const numberFormat = numberFormatOf(region['numberFormat']);
+    if (numberFormat !== null) {
+        out.numberFormat = numberFormat;
     }
     if (typeof calendar['defaultCalendarSlug'] === 'string') {
         out.defaultCalendarSlug = calendar['defaultCalendarSlug'];
@@ -164,6 +178,7 @@ export class UserCalendarPreferencesService {
     readonly timeFormat         = computed(() => this._prefs().timeFormat);
     readonly weekStart          = computed(() => this._prefs().weekStart);
     readonly language           = computed(() => this._prefs().language ?? 'en');
+    readonly numberFormat       = computed<NumberFormat>(() => this._prefs().numberFormat ?? 'comma-point');
 
     /**
      * Whether a date format is chosen for the person: one the installation locks, else their own value in the declared
@@ -331,6 +346,7 @@ export class UserCalendarPreferencesService {
             // platform default, not silently through.
             timeFormat:          this.clock ?? clockOf(overrides.timeFormat) ?? defaults.timeFormat,
             language:            this.coerceString(overrides.language, defaults.language ?? 'en'),
+            numberFormat:        numberFormatOf(overrides.numberFormat) ?? defaults.numberFormat ?? 'comma-point',
             weekStart:           overrides.weekStart === 'monday' || overrides.weekStart === 'sunday'
                                     ? overrides.weekStart
                                     : defaults.weekStart,
@@ -365,6 +381,8 @@ export class UserCalendarPreferencesService {
             weekStart:           pd.weekStart  === 'sunday' ? 'sunday' : 'monday',
             defaultCalendarSlug: null,
             language:            this.coerceString(pd.locale, 'en'),
+            // The settings answer the format in force for whoever is signed in; this is for before that, where the installation names one.
+            numberFormat:        numberFormatOf((pd as { readonly numberFormat?: unknown }).numberFormat) ?? HARDCODED_FALLBACK.numberFormat,
         };
     }
 

@@ -98,7 +98,7 @@ describe('UserCalendarPreferencesService.update()', () => {
         defaultCalendarSlug: 'team-ops',
     };
 
-    function setup(): UserCalendarPreferencesService {
+    function setup(installation: Record<string, string> = PLATFORM_DEFAULTS): UserCalendarPreferencesService {
         TestBed.resetTestingModule();
         TestBed.configureTestingModule({
             providers: [
@@ -111,7 +111,7 @@ describe('UserCalendarPreferencesService.update()', () => {
                 { provide: IdentityApiClient, useValue: { getSettings: () => of({ calendar: {} }) } },
                 {
                     provide: Store,
-                    useValue: { selectSnapshot: () => ({ platformDefaults: PLATFORM_DEFAULTS }) },
+                    useValue: { selectSnapshot: () => ({ platformDefaults: installation }) },
                 },
             ],
         });
@@ -132,6 +132,27 @@ describe('UserCalendarPreferencesService.update()', () => {
         expect(svc.defaultCalendarSlug()).toBe('team-ops');
     });
 
+    it('says how numbers are written, a saved choice at once and the point until one is known', () => {
+        const svc = setup();
+        expect(svc.numberFormat()).toBe('comma-point');
+
+        svc.update({ numberFormat: 'space-comma' });
+        expect(svc.numberFormat()).toBe('space-comma');
+
+        svc.update({ weekStart: 'sunday' });
+        expect(svc.numberFormat(), 'and another choice leaves it').toBe('space-comma');
+    });
+
+    it('writes numbers as the installation does for a person who chose nothing, and as they are written today where it names no format or an unknown one', () => {
+        const without = (named: Record<string, string>): string => {
+            const svc = setup({ ...PLATFORM_DEFAULTS, ...named });
+            svc.update({ weekStart: 'sunday' });
+
+            return svc.numberFormat();
+        };
+        expect([without({ numberFormat: 'point-comma' }), without({}), without({ numberFormat: 'comma-comma' })]).toEqual(['point-comma', 'comma-point', 'comma-point']);
+    });
+
     it('keeps wire junk out of the VO — a keyless bag stores nothing and changes nothing', () => {
         const svc = setup();
         svc.update(STORED);
@@ -144,7 +165,7 @@ describe('UserCalendarPreferencesService.update()', () => {
         // Nothing from the bag reached the VO -- not as a stray property, and
         // not as an `undefined` where a widget expects a string.
         expect(Object.keys(svc.prefs()).sort()).toEqual(
-            ['dateFormat', 'defaultCalendarSlug', 'language', 'timeFormat', 'tz', 'weekStart'],
+            ['dateFormat', 'defaultCalendarSlug', 'language', 'numberFormat', 'timeFormat', 'tz', 'weekStart'],
         );
         expect(svc.language()).toBe(before);
         // ...and nothing changed, which is the part the user saw: the save
@@ -168,6 +189,11 @@ describe('calendarPrefsFromSettings()', () => {
     it('reads the interface language from region; an empty one is left out', () => {
         expect(calendarPrefsFromSettings({ region: { language: 'ru' } })).toEqual({ language: 'ru' });
         expect(calendarPrefsFromSettings({ region: { language: '' } })).toEqual({});
+    });
+
+    it('reads how numbers are written; a word it does not know is left out', () => {
+        expect(calendarPrefsFromSettings({ region: { numberFormat: 'space-comma' } })).toEqual({ numberFormat: 'space-comma' });
+        expect(calendarPrefsFromSettings({ region: { numberFormat: 'comma-comma' } })).toEqual({});
     });
 
     it('reads automatic as no zone of the person\'s: null, so a reader leaves the zone it had', () => {
