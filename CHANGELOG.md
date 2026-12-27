@@ -9,7 +9,7 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
-## Unreleased
+## 2.0.0-alpha.18 - 2026-12-28
 
 - **A host page can say where a file is read and saved** (`EditorHost.address`), for a file that has no path among the
   person's own: one somebody shared, known by its id. An editor hands back the file with the changes made in it
@@ -23,7 +23,7 @@ predate this file would be a worse record than not having them.
   seconds, and a press on the button closed the message instead.
 
 - **The editors' toolbar row and bottom bar live in `@coolms/core-angular`** and are passed on from here under the same names, so
-  the text editor can draw them too. Needs the `@coolms/core-angular` that has them.
+  the text editor can draw them too. Needs `@coolms/core-angular` 2.0.0-alpha.14.
 - **The preferences of a person say how their numbers are written**: `UserCalendarPreferencesService.numberFormat` is one of
   `space-comma`, `point-comma`, `comma-point` and `apostrophe-point`, the sign between thousands first. A server that does
   not say it leaves `comma-point`.
