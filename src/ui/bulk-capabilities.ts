@@ -19,6 +19,19 @@ export interface CapabilityRow {
 /** How many items one request asks about at most (the endpoint's limit). */
 export const SUBJECTS_PER_REQUEST = 50;
 
+/** How many actions one request asks about at most, with a list of items (the endpoint's limit). */
+export const ACTIONS_PER_REQUEST = 5;
+
+/** The requests that ask about one item for several actions, at most 5 actions each, in order. */
+export function capabilityUrlsOfOne(actions: readonly string[], id: string): string[] {
+    const urls: string[] = [];
+    for (let i = 0; i < actions.length; i += ACTIONS_PER_REQUEST) {
+        const page = actions.slice(i, i + ACTIONS_PER_REQUEST).map(encodeURIComponent).join(',');
+        urls.push(`/api/v1/capabilities?actions=${page}&subjects=${encodeURIComponent(id)}`);
+    }
+    return urls;
+}
+
 /** The requests that ask about these items for one action, at most 50 items each, in order. */
 export function capabilityUrls(action: string, ids: readonly string[]): string[] {
     const urls: string[] = [];

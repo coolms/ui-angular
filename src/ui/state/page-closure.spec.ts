@@ -1,9 +1,14 @@
 import { computed, signal } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Store } from '@ngxs/store';
 import { of } from 'rxjs';
-import { ELEVATION_REQUIRED_PROBLEM_TYPE, ElevationService } from '@coolms/core-angular';
+import { ELEVATION_REQUIRED_PROBLEM_TYPE, ElevationService, ErrorHandlerService } from '@coolms/core-angular';
 import { CmsListPageComponent } from '../cms-list-page.component';
+import { ConfirmDialogService } from '../confirm-dialog.service';
+import { ToastService } from '../toast.service';
 import { PAGE_CLOSURE, type PageClosure } from './page-closure';
 import { StateComponent } from './state.component';
 
@@ -101,5 +106,35 @@ describe('PAGE_CLOSURE', () => {
         closure.close({});
         fixture.detectChanges();
         expect(footer(), 'closed').toBeNull();
+    });
+
+    it('a list page hides the bar of the list\'s own actions while the page is closed, and keeps the header\'s', () => {
+        TestBed.configureTestingModule({
+            providers: [
+                provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+                { provide: Store, useValue: { selectSnapshot: () => ({}), dispatch: () => undefined } },
+                { provide: ConfirmDialogService, useValue: {} },
+                { provide: ToastService, useValue: {} },
+                { provide: ErrorHandlerService, useValue: { humanize: () => 'refused' } },
+            ],
+        });
+        const fixture = TestBed.createComponent(CmsListPageComponent);
+        fixture.componentRef.setInput('title', 'Users');
+        fixture.componentRef.setInput('actions', [{ id: 'invite', label: 'Invite user' }]);
+        fixture.componentRef.setInput('toolbarLeftActions', [{ id: 'edit', label: 'Edit' }]);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        const bar = () => host.querySelector<HTMLElement>('app-page-toolbar')!;
+        expect(bar().hidden).toBe(false);
+
+        const by = {};
+        closure.close(by);
+        fixture.detectChanges();
+        expect(bar().hidden, 'closed').toBe(true);
+        expect(host.querySelector('cms-page-header')?.textContent).toContain('Invite user');
+
+        closure.open(by);
+        fixture.detectChanges();
+        expect(bar().hidden, 'open again').toBe(false);
     });
 });
