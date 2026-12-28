@@ -27,7 +27,8 @@ import { PageFooterService } from '../ui/page-footer.service';
 import { PageTitleService } from '../ui/page-title.service';
 import { DataGridComponent } from '../datagrid/datagrid.component';
 import { DataGridData } from '../datagrid/datagrid.types';
-import { AppConfigState } from '@coolms/core-angular';
+import { StateComponent } from '../ui/state/state.component';
+import { AppConfigState, isElevationRefusal } from '@coolms/core-angular';
 @Component({
     selector: 'app-dynamic-record-list',
     // The title input is drawn as the component's heading; a title attribute left on the host would be a tooltip
@@ -35,7 +36,7 @@ import { AppConfigState } from '@coolms/core-angular';
     host: { '[attr.title]': 'null' },
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, DataGridComponent],
+    imports: [RouterLink, DataGridComponent, StateComponent],
     template: `
         @if (configLoadFailed()) {
             <!-- No fields defined yet, or type not found (gridId config returned 404) -->
@@ -55,6 +56,15 @@ import { AppConfigState } from '@coolms/core-angular';
                 }
             </div>
         } @else if (configBaseUrl()) {
+            <!-- A read that failed with no rows to show stands in place of the grid: Elevate where that is what is
+                 missing, else Try again. The grid stays mounted, hidden, so it keeps its sort and filters. -->
+            @if (failure() !== null) {
+                <cms-state [kind]="loading() ? 'loading' : 'error'" placement="page"
+                           [title]="loading() ? 'Loading the records' : 'The records could not be loaded'"
+                           [description]="needsElevation() && !loading() ? 'They are read in an elevated session only.' : ''"
+                           [error]="failure()"
+                           actionLabel="Try again" (acted)="tryAgain()" />
+            }
             <!-- DataGrid — config fetched from /api/v1/datagrids/dynamic:{alias}.
                  Guarded by configBaseUrl() so the DataGrid never fires a request
                  with an empty base URL before AppConfigState.manifest has loaded.
@@ -62,6 +72,7 @@ import { AppConfigState } from '@coolms/core-angular';
                  first loadMore after config resolves; records are then loaded via
                  (loadMore) and pushed back into gridData signal by loadRecords(). -->
             <coolms-datagrid
+                [hidden]="failure() !== null"
                 [embedded]="embedded()"
                 [gridId]="gridId()"
                 [configBaseUrl]="configBaseUrl()"
@@ -76,6 +87,7 @@ import { AppConfigState } from '@coolms/core-angular';
     `,
     styles: [`
         :host { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+        coolms-datagrid[hidden] { display: none !important; }
 
         .drl-empty {
             display: flex;
@@ -105,8 +117,13 @@ export class DynamicRecordListComponent implements OnInit {
      */
     readonly embedded   = input<boolean>(false);
 
+    /** A number the host raises when the records changed outside this list: the list then reads them again. */
+    readonly revision   = input<number>(0);
+
     /** Emits the total record count after every successful load. */
     readonly totalChange = output<number>();
+    /** The records could not be read and none are shown: a count the host shows for this list no longer holds. */
+    readonly loadFailed  = output<void>();
     /**
      * Emitted in embedded mode when the user triggers the "New record" action
      * via the toolbar button. The host component (e.g. DomainExplorerDetail)
@@ -160,6 +177,10 @@ export class DynamicRecordListComponent implements OnInit {
     /** True when the gridId config endpoint returned an error (e.g. 404 -- no fields yet). */
     readonly configLoadFailed = signal(false);
 
+    /** Why the records could not be read, while there are no rows to show; null once they were. */
+    readonly failure = signal<unknown>(null);
+    protected readonly needsElevation = computed(() => isElevationRefusal(this.failure()));
+
     /** DataGrid config ID derived from the type alias. */
     readonly gridId = computed(() => `dynamic:${this.typeAlias()}`);
 
@@ -201,6 +222,7 @@ export class DynamicRecordListComponent implements OnInit {
             this.typeAlias(); // track
             untracked(() => {
                 this.configLoadFailed.set(false);
+                this.failure.set(null);
                 this.records.set([]);
                 this.total.set(0);
                 this.page.set(1);
@@ -215,6 +237,20 @@ export class DynamicRecordListComponent implements OnInit {
                     totalPages: 0,
                     hasMore:    true,
                 });
+            });
+        });
+
+        // The host changed a record (added, edited or removed one): read again from the first page. The first value
+        // is no change, and the grid asks for its first rows itself.
+        let seen: number | null = null;
+        effect(() => {
+            const revision = this.revision();
+            untracked(() => {
+                if (seen !== null && seen !== revision) {
+                    this.page.set(1);
+                    this.loadRecords('replace');
+                }
+                seen = revision;
             });
         });
     }
@@ -308,6 +344,12 @@ export class DynamicRecordListComponent implements OnInit {
         this.loadRecords(isReset ? 'replace' : 'append');
     }
 
+    /** The records read again from the first page, with the last sort and filters. */
+    tryAgain(): void {
+        this.page.set(1);
+        this.loadRecords('replace');
+    }
+
     // -- Pagination -------------------------------------------------------------
 
     prevPage(): void {
@@ -356,8 +398,9 @@ export class DynamicRecordListComponent implements OnInit {
 
     private loadRecords(mode: 'replace' | 'append' = 'replace'): void {
         this.loading.set(true);
+        const alias = this.typeAlias();
 
-        this.recordSvc.listRecords(this.typeAlias(), {
+        this.recordSvc.listRecords(alias, {
             page:    this.page(),
             limit:   this.limit,
             filters: this.currentFilters(),
@@ -365,7 +408,10 @@ export class DynamicRecordListComponent implements OnInit {
         }).pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
                 next: data => {
+                    // The answer for a type that is no longer shown.
+                    if (alias !== this.typeAlias()) return;
                     const items = data.items ?? [];
+                    this.failure.set(null);
                     if (mode === 'append') {
                         this.records.update(prev => [...prev, ...items]);
                     } else {
@@ -391,6 +437,7 @@ export class DynamicRecordListComponent implements OnInit {
                     }
                 },
                 error: (e: { error?: { detail?: string } }) => {
+                    if (alias !== this.typeAlias()) return;
                     this.loading.set(false);
                     // Settle `hasMore`, or the failed page is retried forever: the
                     // snapshot is seeded with `hasMore: true` (so the FIRST loadMore
@@ -400,7 +447,17 @@ export class DynamicRecordListComponent implements OnInit {
                     // shows the loading skeleton with no resting state.
                     this.hasMore.set(false);
                     this.gridData.update(d => ({ ...d, hasMore: false }));
-                    this.toast.error(e?.error?.detail ?? 'Failed to load records');
+                    if (this.records().length > 0) {
+                        // The rows already read stay; only the further ones are missing.
+                        this.toast.error(e?.error?.detail ?? 'The records could not be loaded');
+                        return;
+                    }
+                    // No rows: an empty grid would say there are none, which nobody knows.
+                    this.failure.set(e);
+                    this.loadFailed.emit();
+                    if (!this.embedded()) {
+                        this.footer?.update({ count: '', pagination: undefined });
+                    }
                 },
             });
     }
