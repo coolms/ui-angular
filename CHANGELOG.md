@@ -27,6 +27,10 @@ predate this file would be a worse record than not having them.
 
 - **The space of a website is called "Website: " and its name** in the explorer, as the server calls it elsewhere.
 
+- **A window keeps its form when the elevation ends** (`cms-elevation-cover`): one line inside any window that needs an elevated
+  session. The window stays with everything typed in it, covered with "Elevate to continue"; once the session is elevated
+  the cover goes and the focus returns to the field it was in. The header stays free, so the window still closes.
+
 ## 2.0.0-alpha.19 - 2026-12-28
 
 There is a tag 2.0.0-alpha.18 with the same changes, and no package of that version.
