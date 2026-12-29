@@ -41,12 +41,13 @@ class GridStubComponent {
     standalone: true,
     imports: [DynamicRecordListComponent],
     template: `<app-dynamic-record-list [typeAlias]="alias()" [embedded]="true" [revision]="revision()"
-                   (totalChange)="said.push($event)" (loadFailed)="said.push('failed')" />`,
+                   (totalChange)="said.push($event)" (loadFailed)="said.push('failed'); refusal = $event" />`,
 })
 class HostComponent {
     readonly alias = signal('contract');
     readonly revision = signal(0);
     readonly said: (number | string)[] = [];
+    refusal: unknown = null;
 }
 
 /**
@@ -118,6 +119,7 @@ describe('DynamicRecordListComponent -- records that could not be read', () => {
         expect(state()?.textContent).toContain('The records could not be loaded');
         expect(grid().hidden, 'the empty grid is not drawn').toBe(true);
         expect(fixture.componentInstance.said, 'the host is told').toEqual(['failed']);
+        expect((fixture.componentInstance.refusal as HttpErrorResponse).status, 'and why').toBe(500);
         expect(toasts, 'the message stands on the page, not in a toast').toEqual([]);
 
         press('state-action');

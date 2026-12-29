@@ -122,8 +122,8 @@ export class DynamicRecordListComponent implements OnInit {
 
     /** Emits the total record count after every successful load. */
     readonly totalChange = output<number>();
-    /** The records could not be read and none are shown: a count the host shows for this list no longer holds. */
-    readonly loadFailed  = output<void>();
+    /** The records could not be read and none are shown, with the refusal: a count the host shows no longer holds. */
+    readonly loadFailed  = output<unknown>();
     /**
      * Emitted in embedded mode when the user triggers the "New record" action
      * via the toolbar button. The host component (e.g. DomainExplorerDetail)
@@ -454,7 +454,7 @@ export class DynamicRecordListComponent implements OnInit {
                     }
                     // No rows: an empty grid would say there are none, which nobody knows.
                     this.failure.set(e);
-                    this.loadFailed.emit();
+                    this.loadFailed.emit(e);
                     if (!this.embedded()) {
                         this.footer?.update({ count: '', pagination: undefined });
                     }

@@ -23,7 +23,7 @@ predate this file would be a worse record than not having them.
 
 - **A list of dynamic records that could not be loaded says so** (`dynamic-record-list`), in place of an empty grid: Elevate
   where the session is not elevated and that is what is missing, else Try again. Rows already read stay when only a further
-  page fails. The host is told of the failure and can ask the list to read again.
+  page fails. The host is told of the failure, with the refusal, and can ask the list to read again.
 
 - **The space of a website is called "Website: " and its name** in the explorer, as the server calls it elsewhere.
 
