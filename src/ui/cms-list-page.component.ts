@@ -19,8 +19,8 @@ import { PAGE_CLOSURE } from './state/page-closure';
 import { actionIdOf, type BoundGrid, type RowMenuSource } from './row-menu-source';
 import { bulkSpecOf, confirmWords, itemUrl, summaryWords, UNSENDABLE, type BulkSpec, type NotDone } from './bulk-action';
 import { ConfirmDialogService } from './confirm-dialog.service';
-import { CAPABILITIES_CONTEXT_KEY, CAPABILITY_REFUSALS_CONTEXT_KEY, capabilityStateOf } from './capability-state';
-import { bulkState, capabilityUrls, rowsOf, splitByAnswers, type CapabilityRow } from './bulk-capabilities';
+import { CAPABILITIES_CONTEXT_KEY, CAPABILITIES_PARTIAL_CONTEXT_KEY, CAPABILITY_REFUSALS_CONTEXT_KEY, capabilityStateOf } from './capability-state';
+import { bulkState, capabilityUrls, capabilityUrlsOfOne, rowsOf, splitByAnswers, type CapabilityRow } from './bulk-capabilities';
 import { ToastService } from './toast.service';
 import { HttpClient } from '@angular/common/http';
 import { ElevationService, ErrorHandlerService, isElevationRefusal, naviAccessOf } from '@coolms/core-angular';
@@ -101,6 +101,12 @@ export const LIST_RELOAD = 'list-reload';
 /** The tree of a bar that has not read it yet. */
 const NOT_READ: readonly NaviGraphNode[] = [];
 
+/** The states a page itself gives for its selection; none when it gives none. */
+function pageStates(context: Readonly<Record<string, unknown>>): Record<string, unknown> {
+    const states = context[CAPABILITIES_CONTEXT_KEY];
+    return states !== null && typeof states === 'object' && !Array.isArray(states) ? states as Record<string, unknown> : {};
+}
+
 /** What a toolbar tree calls the action that reads its list again. */
 const RELOAD_ACTIONS: ReadonlySet<string> = new Set(['reload', 'refresh']);
 
@@ -130,7 +136,8 @@ function bringsReload(nodes: readonly NaviGraphNode[]): boolean {
 
         <div class="cms-list-page__body">
             @if (showToolbar()) {
-                <app-page-toolbar
+                <!-- Hidden, not taken away, while the list is closed: the header's buttons come from the same tree. -->
+                <app-page-toolbar [hidden]="closed()"
                     [treeSlug]="toolbarTreeSlug()"
                     [context]="barContext()"
                     [leftActions]="toolbarLeftActions()"
@@ -209,7 +216,7 @@ export class CmsListPageComponent implements RowMenuSource {
 
     private readonly closure = inject(PAGE_CLOSURE, { optional: true });
 
-    /** The page is closed to the person (its content asks for elevation): a count of what was not read is left out. */
+    /** The page is closed to the person (its content asks for elevation): the count and the list's own actions are left out. */
     protected readonly closed = computed(() => this.closure?.closed() ?? false);
 
     /**
@@ -255,17 +262,19 @@ export class CmsListPageComponent implements RowMenuSource {
         return this.withBulkAnswers(base, count ?? 0);
     });
 
-    /** What the server said of the selected items, per bulk action that names one (empty until it answers). */
+    /** What the server said of the selected items, per action asked about (empty until it answers). */
     private readonly bulkAnswers = signal<ReadonlyMap<string, readonly CapabilityRow[]>>(new Map());
 
     /**
-     * The context with each answered bulk action's state for the selection: denied only when every selected item is
-     * refused, with the server's sentence when they share one.
+     * The context with each answered action's state for the selection: denied only when every selected item is
+     * refused, with the server's sentence when they share one. Where the page gives no states of its own, the answers
+     * are marked as partial: an action nobody asked about is not a refused one.
      */
     private withBulkAnswers(context: Record<string, unknown>, selected: number): Record<string, unknown> {
         const answers = this.bulkAnswers();
         if (answers.size === 0) return context;
-        const states: Record<string, unknown> = { ...(context[CAPABILITIES_CONTEXT_KEY] as Record<string, unknown> | undefined ?? {}) };
+        const own = pageStates(context);
+        const states: Record<string, unknown> = { ...own };
         const refusals: Record<string, unknown> = { ...(context[CAPABILITY_REFUSALS_CONTEXT_KEY] as Record<string, unknown> | undefined ?? {}) };
         for (const [action, rows] of answers) {
             const said = bulkState(selected, rows);
@@ -273,14 +282,20 @@ export class CmsListPageComponent implements RowMenuSource {
             states[action] = said.state;
             if (said.state === 'denied') refusals[action] = { refused: selected, of: selected, reasonText: said.reasonText };
         }
-        return { ...context, [CAPABILITIES_CONTEXT_KEY]: states, [CAPABILITY_REFUSALS_CONTEXT_KEY]: refusals };
+        return {
+            ...context, [CAPABILITIES_CONTEXT_KEY]: states, [CAPABILITY_REFUSALS_CONTEXT_KEY]: refusals,
+            ...(Object.keys(own).length === 0 ? { [CAPABILITIES_PARTIAL_CONTEXT_KEY]: true } : {}),
+        };
     }
 
     /** The selection the last ask was for; a newer selection makes an older answer stale. */
     private askedFor = 0;
     private askTimer: ReturnType<typeof setTimeout> | null = null;
 
-    /** Asks the server about the selected items for each bulk action of the bar that names one, a moment after a change. */
+    /**
+     * Asks the server about the selected items for each bulk action of the bar that names one, and about a single
+     * selected row for the actions that take one row, a moment after a change.
+     */
     private askAboutSelection(): void {
         if (this.askTimer !== null) clearTimeout(this.askTimer);
         const ask = ++this.askedFor;
@@ -290,10 +305,35 @@ export class CmsListPageComponent implements RowMenuSource {
     private async askNow(ask: number): Promise<void> {
         const rows = this.grid?.selectedRows() ?? [];
         const actions = [...new Set(this.treeNodes().map(n => bulkSpecOf(n)?.action ?? '').filter(a => a !== ''))];
-        if (rows.length === 0 || actions.length === 0) { this.bulkAnswers.set(new Map()); return; }
+        const ofOneRow = rows.length === 1 ? this.oneRowActions().filter(a => !actions.includes(a)) : [];
+        if (this.gone || rows.length === 0 || actions.length + ofOneRow.length === 0) { this.bulkAnswers.set(new Map()); return; }
         const answers = new Map<string, readonly CapabilityRow[]>();
-        for (const action of actions) answers.set(action, await this.answersFor(action, rows));
+        await Promise.all([
+            ...actions.map(async action => { answers.set(action, await this.answersFor(action, rows)); }),
+            this.answersOfOne(ofOneRow, String(rows[0]['id'] ?? '')).then(all => {
+                for (const action of ofOneRow) answers.set(action, all.filter(a => a.action === action));
+            }),
+        ]);
         if (ask === this.askedFor && !this.gone) this.bulkAnswers.set(answers);
+    }
+
+    /** The rights named by the actions that take one row, where the page gives no states of its own for them. */
+    private oneRowActions(): string[] {
+        if (Object.keys(pageStates(this.toolbarContext())).length > 0) return [];
+        return [...new Set(this.treeNodes().filter(n => n.meta['selection'] === 'single').map(n => n.meta['capability'])
+            .filter((c): c is string => typeof c === 'string' && c !== ''))];
+    }
+
+    /** The server's answers for one item and these actions; none when they cannot be had in time. */
+    private async answersOfOne(actions: readonly string[], id: string): Promise<CapabilityRow[]> {
+        if (actions.length === 0 || id === '') return [];
+        try {
+            const pages = await Promise.all(capabilityUrlsOfOne(actions, id).map(url =>
+                firstValueFrom(this.http.get<unknown>(url).pipe(timeout(this.noteWaitMs)))));
+            return pages.flatMap(p => actions.flatMap(action => rowsOf(p, action)));
+        } catch {
+            return [];
+        }
     }
 
     /** The server's answer for one action and these items; none when it cannot be had in time (the action then runs as always). */
@@ -385,7 +425,7 @@ export class CmsListPageComponent implements RowMenuSource {
         // opening when its tree was last read in the other state.
         (this.elevation as Partial<ElevationService>).changes$
             ?.pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe(() => this.rereadBar());
+            .subscribe(() => { this.rereadBar(); this.askAboutSelection(); });
         effect(() => {
             const slug = this.toolbarTreeSlug();
             if (this.bar() === undefined || slug === null) return;

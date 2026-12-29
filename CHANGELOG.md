@@ -14,6 +14,13 @@ predate this file would be a worse record than not having them.
 - **The preview of a page stays black on white when the theme turns dark while it is open** (`cms-context-frame`): a page
   that sets no colours of its own was black on the dark ground until it was drawn again. A page with its own ground keeps it.
 
+- **A list's menu refuses only what the server refused.** With a row selected, every action that names a right was drawn as
+  refused, with the words "not allowed": the page had asked the server about its bulk action alone. It asks about the
+  actions that take one row as well, so each has its own answer, and a refused one says the server's reason, or "You do not
+  have access to do this." where there is none.
+
+- **A list closed until the session is elevated hides the bar of its own actions with it.** The header's buttons stay.
+
 ## 2.0.0-alpha.19 - 2026-12-28
 
 There is a tag 2.0.0-alpha.18 with the same changes, and no package of that version.

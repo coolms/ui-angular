@@ -420,5 +420,59 @@ describe('cms-list-page: an action run once per selected row', () => {
             await settle();
             expect(capabilityStateOf(node.meta, page.context())).toBe('allowed');
         });
+
+        describe('beside actions that take one row and name a right', () => {
+            const GRANTS = 'identity.group.set_role_grants';
+            const MEMBERS = 'identity.group.member.list';
+            const OWNED = 'The members of this group are set by its module.';
+            const DEL = '/api/v1/capabilities?actions=identity.group.delete&subjects=g1';
+            const OF_ONE = `/api/v1/capabilities?actions=${GRANTS},${MEMBERS}&subjects=g1`;
+            const node = (id: string, meta: Record<string, unknown>): NaviGraphNode => ({ ...DELETE, id, path: id, meta });
+            const grants = node('/role-grants', { action: 'role-grants', selection: 'single', capability: GRANTS });
+            const members = node('/members', { action: 'members', selection: 'single', capability: MEMBERS });
+            const invite = node('/invite', { action: 'invite', position: 'header', capability: 'identity.user.invite' });
+            const del = node('/delete', { ...DELETE.meta, bulk: { ...(DELETE.meta['bulk'] as Record<string, unknown>), action: 'identity.group.delete' } });
+            const wait = (): Promise<void> => new Promise(r => setTimeout(r, 300));
+            const said = (n: NaviGraphNode): unknown => capabilityStateOf(n.meta, page.context());
+            const ofOne = (one: string, two: [string, string | null]) => ({ results: [
+                { subject: 'g1', action: GRANTS, state: one, reason: null, reasonText: null },
+                { subject: 'g1', action: MEMBERS, state: two[0], reason: null, reasonText: two[1] },
+            ] });
+
+            beforeEach(() => {
+                (page as unknown as { treeNodes: { set: (n: NaviGraphNode[]) => void } }).treeNodes.set([invite, grants, members, del]);
+                const grid = { selectedRows: () => [ROWS[0]] } as unknown as BoundGrid;
+                page.attachGrid(grid);
+            });
+
+            it('a refused Delete leaves the others to their own answers', async () => {
+                page.selectionChanged(1);
+                await wait();
+                http.expectOne(DEL).flush(answer({ g1: ['denied', 'system-group', SYSTEM] }));
+                http.expectOne(OF_ONE).flush(ofOne('allowed', ['allowed', null]));
+                await settle();
+                expect([grants, members, del].map(said)).toEqual(['allowed', 'allowed', 'denied']);
+                expect(said(invite), 'nobody asked about it: it is not refused').toBeUndefined();
+            });
+
+            it('one refused says the server\'s reason', async () => {
+                page.selectionChanged(1);
+                await wait();
+                http.expectOne(DEL).flush(answer({ g1: ['allowed', null, null] }));
+                http.expectOne(OF_ONE).flush(ofOne('allowed', ['denied', OWNED]));
+                await settle();
+                expect(said(members)).toBe('denied');
+                expect(refusalPhraseOf(members.meta, page.context())).toBe(OWNED);
+            });
+
+            it('no answer about them: they run as always, and the server has the last word', async () => {
+                page.selectionChanged(1);
+                await wait();
+                http.expectOne(DEL).flush(answer({ g1: ['denied', 'system-group', SYSTEM] }));
+                http.expectOne(OF_ONE).flush('down', { status: 503, statusText: 'Service Unavailable' });
+                await settle();
+                expect([grants, members, del].map(said)).toEqual([undefined, undefined, 'denied']);
+            });
+        });
     });
 });
