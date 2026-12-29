@@ -112,7 +112,7 @@ import { SpaceDto, spaceTitle } from './space-dto';
     `],
 })
 export class ExplorerAccordionComponent implements OnInit {
-    /** A space as it is called on screen (a section's prefixed "Section: "). */
+    /** A space as it is called on screen (a website's prefixed "Website: "). */
     protected readonly title = spaceTitle;
     private readonly prefs = inject(UserPreferencesService);
 

@@ -21,6 +21,12 @@ predate this file would be a worse record than not having them.
 
 - **A list closed until the session is elevated hides the bar of its own actions with it.** The header's buttons stay.
 
+- **A list of dynamic records that could not be loaded says so** (`dynamic-record-list`), in place of an empty grid: Elevate
+  where the session is not elevated and that is what is missing, else Try again. Rows already read stay when only a further
+  page fails. The host is told of the failure and can ask the list to read again.
+
+- **The space of a website is called "Website: " and its name** in the explorer, as the server calls it elsewhere.
+
 ## 2.0.0-alpha.19 - 2026-12-28
 
 There is a tag 2.0.0-alpha.18 with the same changes, and no package of that version.

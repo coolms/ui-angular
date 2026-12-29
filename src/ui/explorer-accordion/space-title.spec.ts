@@ -1,9 +1,9 @@
 import { spaceTitle } from './space-dto';
 
-/** A section's documents space reads "Section: <the section's label>"; the prefix is the interface's, the label its own. */
+/** A section's documents space reads "Website: <the section's label>"; the prefix is the interface's, the label its own. */
 describe('spaceTitle -- what a space is called on screen', () => {
-    it('a section\'s space is prefixed "Section: " before its own label', () => {
-        expect(spaceTitle({ label: 'Main Site', kind: 'section' })).toBe('Section: Main Site');
+    it('a section\'s space is prefixed "Website: " before its own label', () => {
+        expect(spaceTitle({ label: 'Main Site', kind: 'section' })).toBe('Website: Main Site');
     });
 
     it('a personal or shared space, and one whose server says no kind, keep their label as it is', () => {
