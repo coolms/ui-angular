@@ -216,8 +216,8 @@ export class UserCalendarPreferencesService {
     /**
      * Trigger a one-shot load of `/auth/me/settings`: the call asks, whether or
      * not its answer is subscribed to. Subsequent calls return the same cached
-     * observable. An answer that arrives after a reset (a sign-out, another
-     * account) or a refresh is not taken, and after a failure the next call asks again.
+     * observable. An answer that arrives after a reset or a refresh is not
+     * taken, and after a failure the next call asks again.
      */
     ensureLoaded(): Observable<CalendarPrefs> {
         if (this.loadOnce$) return this.loadOnce$;

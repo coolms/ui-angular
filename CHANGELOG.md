@@ -17,7 +17,7 @@ predate this file would be a worse record than not having them.
   of its own, which is gone. The rule is `@coolms/ui-client`'s.
 - **A person's date format is asked for as soon as a date is written** (`UserCalendarPreferencesService.ensureLoaded()`): the
   call asks by itself. The formatter relied on it, and where nothing else on the page asked, dates kept the installation's format.
-  An answer that comes after a sign-out is not taken.
+  An answer that a newer question has overtaken is not taken.
 
 - **The preview of a page stays black on white when the theme turns dark while it is open** (`cms-context-frame`): a page
   that sets no colours of its own was black on the dark ground until it was drawn again. A page with its own ground keeps it.

@@ -254,7 +254,7 @@ describe('UserCalendarPreferencesService.ensureLoaded()', () => {
         expect(asked).toBe(1);
     });
 
-    it('does not take an answer that comes after a sign-out', () => {
+    it('does not take an answer that comes after a reset', () => {
         const answer = new Subject<unknown>();
         const service = asking(() => answer);
         const before = service.dateFormat();
