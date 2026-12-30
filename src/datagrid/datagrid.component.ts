@@ -100,7 +100,7 @@ import {
     DataGridCellWidgetRegistry,
     type DataGridCellWidgetConfig,
 } from './cell-widgets/datagrid-cell-widget-registry';
-import { UserCalendarPreferencesService } from '../util/user-calendar-preferences.service';
+import { DateTimeFormatService } from '../util/date-time-format.service';
 import { LoadingComponent } from '../ui/state/loading.component';
 import { bindKeys } from '../ui/keyboard-scope/keyboard-scope.service';
 import { EmptyStateComponent } from '../ui/state/empty-state.component';
@@ -529,14 +529,8 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
     private readonly injector      = inject(Injector);
     private readonly destroyRef  = inject(DestroyRef);
     private readonly elevation   = inject(ElevationService);
-    /**
-     * DataGrid Ship C -- TZ-aware rendering for `'datetime'` columns. The
-     * Calendar prefs service is `providedIn: 'root'` so it always
-     * resolves; we only consume `tz()`/`dateFormat()`/`timeFormat()`
-     * when projecting `datetime` cells. Same dependency pattern as the
- * range-picker components.
-     */
-    private readonly userCalendarPrefs = inject(UserCalendarPreferencesService);
+    /** Writes the date, datetime and time cells. */
+    private readonly dateTimes = inject(DateTimeFormatService);
 
     /**
      * DataGrid live updates -- ids of currently flashing rows.
@@ -2205,17 +2199,6 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         this.setFilterImmediate(column, 'in', serialised);
     }
 
-    // --- DataGrid Ship C -- TZ-aware datetime cell rendering -------------
-
-    /**
-     * Project a raw cell value (ISO-8601 string, Date, or epoch number)
-     * into the user's preferred TZ + date/time format.
-     *
-     * Format string format follows the Angular `DatePipe` conventions
-     * since that's what the previous `'date'`-column cell renderer
-     * already used. We compose the user's dateFormat + timeFormat into
-     * a single pattern; the `'time'` column case uses timeFormat only.
-     */
     /**
      * Byte count -> B / KB / MB / GB.
      *
@@ -2246,77 +2229,17 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
         return `${(bytes / 1073741824).toFixed(1)} GB`;
     }
 
+    /**
+     * A date cell (an ISO instant or a Date) in the person's zone, date format and clock, as a list says it: without its
+     * year in this year. What is not a date is shown as it came.
+     */
     formatDateTimeCell(value: unknown, kind: 'date' | 'datetime' | 'time'): string {
         if (value === null || value === undefined || value === '') return '';
-        // Lazy-import the DatePipe each call to avoid carrying a stable
-        // instance (the user prefs can change at runtime and the
-        // formatter doesn't reach into them on its own).
-        const tz         = this.userCalendarPrefs.tz() || 'UTC';
-        const dateFmt    = this.userCalendarPrefs.dateFormat() || 'yyyy-MM-dd';
-        const timeIs12h  = this.userCalendarPrefs.timeFormat() === '12h';
-        const timeFmt    = timeIs12h ? 'h:mm a' : 'HH:mm';
-        const fmt = kind === 'date'     ? dateFmt
-                  : kind === 'time'     ? timeFmt
-                  : /* datetime */        `${dateFmt} ${timeFmt}`;
-        try {
-            // Angular's DatePipe is locale-aware -- but at this layer we
-            // only need TZ + pattern. Use Intl.DateTimeFormat via a
-            // light wrapper for stability across browsers.
-            const d = value instanceof Date ? value : new Date(String(value));
-            if (Number.isNaN(d.getTime())) return String(value);
-            return this.formatWithPattern(d, fmt, tz);
-        } catch {
-            return String(value);
-        }
-    }
-
-    /**
-     * Minimal pattern formatter matching the subset used by the user
-     * prefs (`yyyy-MM-dd`, `dd/MM/yyyy`, `MM/dd/yyyy`, `dd MMM yyyy`,
-     * `MMM d, yyyy`, `HH:mm`, `h:mm a`). Single-pass scanner; falls
-     * back to ISO if a token is unrecognised.
-     */
-    private formatWithPattern(d: Date, pattern: string, tz: string): string {
-        // Get the date parts via Intl.DateTimeFormat in the target TZ.
-        const parts = new Intl.DateTimeFormat('en-US', {
-            timeZone:    tz,
-            year:        'numeric',
-            month:       'short',
-            day:         '2-digit',
-            hour:        '2-digit',
-            minute:      '2-digit',
-            second:      '2-digit',
-            hour12:      false,
-        }).formatToParts(d).reduce<Record<string, string>>((acc, p) => {
-            if (p.type !== 'literal') acc[p.type] = p.value;
-            return acc;
-        }, {});
-        const yyyy = parts['year']   ?? '';
-        const dd   = parts['day']    ?? '';
-        const monthShort = parts['month'] ?? '';
-        const HH   = parts['hour']   ?? '';
-        const mm   = parts['minute'] ?? '';
-        // 'MM' (numeric month) -- derive from the short name via a lookup
-        const monthIdx = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-            .indexOf(monthShort);
-        const MM = monthIdx >= 0 ? String(monthIdx + 1).padStart(2, '0') : '01';
-        // Numeric day without zero-pad
-        const d_ = String(parseInt(dd, 10));
-        // 12h hour + AM/PM
-        const hourNum = parseInt(HH, 10);
-        const hour12  = hourNum % 12 === 0 ? 12 : hourNum % 12;
-        const ampm    = hourNum < 12 ? 'AM' : 'PM';
-        // Replace tokens longest-first to avoid prefix collisions.
-        return pattern
-            .replace(/yyyy/g, yyyy)
-            .replace(/MMM/g, monthShort)
-            .replace(/MM/g, MM)
-            .replace(/dd/g, dd)
-            .replace(/HH/g, HH)
-            .replace(/mm/g, mm)
-            .replace(/h/g, String(hour12))
-            .replace(/a/g, ampm)
-            .replace(/d/g, d_);
+        const at = value instanceof Date ? value : new Date(String(value));
+        if (Number.isNaN(at.getTime())) return String(value);
+        const iso = at.toISOString();
+        if (kind === 'time') return this.dateTimes.time(iso);
+        return kind === 'date' ? this.dateTimes.listDate(iso) : this.dateTimes.listDateTime(iso);
     }
 
     /**
@@ -2550,7 +2473,11 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
             canvas.font = getComputedStyle(el).font;
             return canvas.measureText(text).width;
         };
+        // The longest a date is written, with its year: the rows of this year are shorter.
         const sample = '2026-12-30T23:59:59Z';
+        const longest = {
+            date: this.dateTimes.date(sample), datetime: this.dateTimes.dateTime(sample), time: this.dateTimes.time(sample),
+        };
         const mins: Record<string, number> = {};
         for (const col of this.config()?.columns ?? this.visibleColumns()) {
             const declared = (col as { minWidth?: number | null }).minWidth;
@@ -2558,7 +2485,7 @@ export class DataGridComponent implements OnInit, AfterViewChecked, OnDestroy {
             const kind = col.type === 'date' || col.type === 'datetime' || col.type === 'time' ? col.type : null;
             const labels = this.declaredLabels(col);
             const content = kind !== null
-                ? textWidth(this.formatDateTimeCell(sample, kind), cell) + 24
+                ? textWidth(longest[kind], cell) + 24
                 // A badge, a choice or a flag: its widest declared label, drawn as a badge (caps, padding).
                 : labels.length > 0 ? Math.max(...labels.map(l => textWidth(l.toUpperCase(), cell))) + 40 : 0;
             const header = textWidth(col.label ?? '', head) + (col.sortable ? 28 : 18);

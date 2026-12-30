@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { formatListDate, shortMonthNames } from '@coolms/ui-client';
 
 import { UserCalendarPreferencesService } from './user-calendar-preferences.service';
 import { formatLocalDate, formatLocalTime } from '../ui/range-picker/prefs-format';
@@ -59,6 +60,18 @@ export class DateTimeFormatService {
         return p ? `${formatLocalDate(p.ymd, this.prefs.dateFormat())} ${formatLocalTime(p.hm, this.prefs.timeFormat())}` : '';
     }
 
+    /** A date as a table says it, in the person's date format: without its year in this year, with it in any other. */
+    listDate(iso: string | null | undefined, now: Date = new Date()): string {
+        const p = this.parts(iso);
+        return p ? this.listed(p.ymd, now) : '';
+    }
+
+    /** The same with the time: `22.12 14:30`, `22.12.2025 14:30`. */
+    listDateTime(iso: string | null | undefined, now: Date = new Date()): string {
+        const p = this.parts(iso);
+        return p ? `${this.listed(p.ymd, now)} ${formatLocalTime(p.hm, this.prefs.timeFormat())}` : '';
+    }
+
     /**
      * Relative display (the chat convention the user asked for): an instant
      * from TODAY (in the user's tz) shows the TIME only; anything older shows
@@ -77,8 +90,8 @@ export class DateTimeFormatService {
 
     /**
      * When, as a row in a list says it, in the person's interface language, time zone and clock: the time today,
-     * yesterday, the weekday within the last week, the day and month this year, and the full date before this year,
-     * in the person's chosen date format when they chose one. The components contract's convention for dates.
+     * yesterday, the weekday within the last week, the day and month this year, and the full date of another year,
+     * both in the person's chosen date format when they chose one. The components contract's convention for dates.
      */
     row(iso: string | null | undefined, now: Date = new Date()): string {
         const p = this.parts(iso);
@@ -104,14 +117,13 @@ export class DateTimeFormatService {
         if (days > 1 && days < 7) {
             return write({ weekday: 'short' });
         }
-        if (p.ymd.slice(0, 4) === today.slice(0, 4)) {
-            return write({ day: 'numeric', month: 'short' });
-        }
-        // Before this year: the full date, in the person's own date format when they chose one.
         if (this.prefs.dateFormatChosen?.() === true) {
-            return formatLocalDate(p.ymd, this.prefs.dateFormat());
+            return this.listed(p.ymd, now);
         }
-        return write({ day: 'numeric', month: 'short', year: 'numeric' });
+        // No format chosen: the order of the interface language, by the same rule for the year.
+        return p.ymd.slice(0, 4) === today.slice(0, 4)
+            ? write({ day: 'numeric', month: 'short' })
+            : write({ day: 'numeric', month: 'short', year: 'numeric' });
     }
 
     /**
@@ -139,6 +151,11 @@ export class DateTimeFormatService {
         const language = this.prefs.language();
         const word = new Intl.RelativeTimeFormat(language, { numeric: 'auto' }).format(0, 'day');
         return word.charAt(0).toLocaleUpperCase(language) + word.slice(1);
+    }
+
+    /** A day of a list in the person's date format, its year only when it is not this one; the months in their language. */
+    private listed(ymd: string, now: Date): string {
+        return formatListDate(ymd, this.prefs.dateFormat(), this.ymdInTz(now, this.prefs.tz()), shortMonthNames(this.prefs.language()));
     }
 
     /** Project an ISO instant into the user's tz as canonical `YYYY-MM-DD` + `HH:mm`. */

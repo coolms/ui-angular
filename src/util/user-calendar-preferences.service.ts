@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Store } from '@ngxs/store';
-import { Observable, of, ReplaySubject, shareReplay } from 'rxjs';
+import { defer, Observable, of, ReplaySubject, shareReplay } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { AuthState, AppConfigState, IdentityApiClient } from '@coolms/core-angular';
 
@@ -214,21 +214,23 @@ export class UserCalendarPreferencesService {
     // -- Lifecycle -------------------------------------------------------------
 
     /**
-     * Trigger a one-shot load of `/auth/me/settings`. Subsequent calls
-     * return the same cached observable. Callers may call this eagerly
-     * (e.g., at app-init) or rely on the signals lazily -- both work.
+     * Trigger a one-shot load of `/auth/me/settings`: the call asks, whether or
+     * not its answer is subscribed to. Subsequent calls return the same cached
+     * observable. An answer that arrives after a reset (a sign-out, another
+     * account) or a refresh is not taken, and after a failure the next call asks again.
      */
     ensureLoaded(): Observable<CalendarPrefs> {
         if (this.loadOnce$) return this.loadOnce$;
 
         this.readChoices();
-        this.loadOnce$ = this.api.getSettings().pipe(
+        const load$: Observable<CalendarPrefs> = defer(() => this.api.getSettings()).pipe(
             map(all => {
                 const read = calendarPrefsFromSettings(all);
-                this.sectionZone = null === read.tz ? null : read.tz ?? this.sectionZone;
+                if (this.loadOnce$ === load$) this.sectionZone = null === read.tz ? null : read.tz ?? this.sectionZone;
                 return this.merge(read);
             }),
             tap(prefs => {
+                if (this.loadOnce$ !== load$) return;
                 this._prefs.set(prefs);
                 this.loaded$.next(prefs);
             }),
@@ -238,13 +240,18 @@ export class UserCalendarPreferencesService {
                 // consumers never see null and pre-login rendering uses
                 // the deployment's configured TZ/format.
                 const defaults = this.merge(this.platformDefaults());
-                this._prefs.set(defaults);
-                this.loaded$.next(defaults);
+                if (this.loadOnce$ === load$) {
+                    this.loadOnce$ = undefined;
+                    this._prefs.set(defaults);
+                    this.loaded$.next(defaults);
+                }
                 return of(defaults);
             }),
             shareReplay({ bufferSize: 1, refCount: false }),
         );
-        return this.loadOnce$;
+        this.loadOnce$ = load$;
+        load$.subscribe();
+        return load$;
     }
 
     /**
@@ -312,11 +319,10 @@ export class UserCalendarPreferencesService {
      */
     private readChoices(): void {
         // Optional: a client stand-in that reads only the merged settings answers nothing here.
-        const read$ = this.api.getDeclaredSettings?.();
-        if (read$ === undefined) return;
+        if (this.api.getDeclaredSettings === undefined) return;
         // An answer that arrives after a reset (a sign-out, another account) is the previous person's: dropped.
         const generation = ++this.choiceGeneration;
-        read$.pipe(catchError(() => of(null))).subscribe(sections => {
+        defer(() => this.api.getDeclaredSettings()).pipe(catchError(() => of(null))).subscribe(sections => {
             if (generation !== this.choiceGeneration) return;
             const region = sections?.find(s => s.section === 'region');
             const key = region?.keys.find(k => k.key === 'dateFormat');

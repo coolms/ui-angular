@@ -11,6 +11,14 @@ predate this file would be a worse record than not having them.
 
 ## Unreleased
 
+- **The dates of a list follow the person's date format, without the year in this year** (`DateTimeFormatService.row()`,
+  `listDate()`, `listDateTime()`, the date cells of `cms-datagrid`): "22.12", "12/22" or "Dec 22", and "22.12.2025" for a day
+  of another year. A row said "Dec 22" whatever the person had chosen, and a table wrote the year every time, by a formatter
+  of its own, which is gone. The rule is `@coolms/ui-client`'s.
+- **A person's date format is asked for as soon as a date is written** (`UserCalendarPreferencesService.ensureLoaded()`): the
+  call asks by itself. The formatter relied on it, and where nothing else on the page asked, dates kept the installation's format.
+  An answer that comes after a sign-out is not taken.
+
 - **The preview of a page stays black on white when the theme turns dark while it is open** (`cms-context-frame`): a page
   that sets no colours of its own was black on the dark ground until it was drawn again. A page with its own ground keeps it.
 

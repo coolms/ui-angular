@@ -2,6 +2,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { NgxsModule } from '@ngxs/store';
 import { AppConfigState } from '@coolms/core-angular';
+import { DateTimeFormatService } from '../util/date-time-format.service';
 import { DataGridComponent } from './datagrid.component';
 import type { ActiveFilter } from './datagrid.types';
 
@@ -160,13 +161,7 @@ describe('DataGridComponent — range-filter bridges (Ship C)', () => {
         });
     });
 
-    // --- Tz-aware cell formatting ------------------------------------
-    // These tests assert the function tolerates each Angular-token-style
-    // pattern produced by user preferences. We don't pin specific
-    // formatted strings (the values depend on the host TZ environment
-    // when run); we only assert the formatter returns a non-empty
-    // result for valid inputs and the original input for unparseable
-    // ones.
+    // --- Date cells --------------------------------------------------
 
     it('formatDateTimeCell returns empty string for null/undefined/empty', () => {
         expect(component.formatDateTimeCell(null,       'datetime')).toBe('');
@@ -178,11 +173,17 @@ describe('DataGridComponent — range-filter bridges (Ship C)', () => {
         expect(component.formatDateTimeCell('not-a-date', 'datetime')).toBe('not-a-date');
     });
 
-    it('formatDateTimeCell renders a non-empty string for a valid ISO input', () => {
-        const out = component.formatDateTimeCell('2026-05-30T14:30:00Z', 'datetime');
-        // The exact format depends on the user prefs (defaulted to UTC +
-        // yyyy-MM-dd + 24h) but it must contain the year + time tokens.
-        expect(out).toContain('2026');
-        expect(out.length).toBeGreaterThan(0);
+    it('a date cell is written by the shared formatter: this year without the year, another with it', () => {
+        const dates = TestBed.inject(DateTimeFormatService);
+        const year = new Date().getFullYear();
+        const inThisYear = `${year}-05-30T14:30:00Z`;
+        const before = `${year - 2}-05-30T14:30:00Z`;
+        for (const at of [inThisYear, before]) {
+            expect(component.formatDateTimeCell(at, 'datetime')).toBe(dates.listDateTime(at));
+            expect(component.formatDateTimeCell(new Date(at), 'date')).toBe(dates.listDate(at));
+            expect(component.formatDateTimeCell(at, 'time')).toBe(dates.time(at));
+        }
+        expect(component.formatDateTimeCell(inThisYear, 'date')).not.toContain(String(year));
+        expect(component.formatDateTimeCell(before, 'date')).toContain(String(year - 2));
     });
 });
