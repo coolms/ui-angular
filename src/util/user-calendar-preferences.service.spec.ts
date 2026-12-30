@@ -231,6 +231,59 @@ describe('UserCalendarPreferencesService.ensureLoaded()', () => {
         expect(service.tz()).toBe('UTC');
         expect(service.weekStart()).toBe('sunday');
     });
+
+    function asking(getSettings: () => Observable<unknown>, getDeclaredSettings?: () => Observable<unknown>): UserCalendarPreferencesService {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: IdentityApiClient, useValue: { getSettings, getDeclaredSettings } },
+                { provide: Store, useValue: { selectSnapshot: () => null } },
+            ],
+        });
+        return TestBed.inject(UserCalendarPreferencesService);
+    }
+
+    it('asks the server once, though nobody waits for the answer', () => {
+        let asked = 0;
+        const service = asking(() => { asked++; return of({ region: { dateFormat: 'dd.MM.yyyy' } }); });
+
+        service.ensureLoaded();
+        service.ensureLoaded().subscribe();
+
+        expect(service.dateFormat()).toBe('dd.MM.yyyy');
+        expect(asked).toBe(1);
+    });
+
+    it('does not take an answer that comes after a reset', () => {
+        const answer = new Subject<unknown>();
+        const service = asking(() => answer);
+        const before = service.dateFormat();
+        service.ensureLoaded();
+        service.reset();
+
+        answer.next({ region: { dateFormat: 'dd.MM.yyyy', timezone: 'Asia/Tokyo' } });
+
+        expect(service.dateFormat()).toBe(before);
+        service.followDeviceZone(null);
+        expect(service.tz(), 'nor its zone, later').toBe('UTC');
+    });
+
+    it('keeps the defaults while the addresses of the server are not known, and asks again after that', () => {
+        let known = false;
+        const answer = (): Observable<unknown> => {
+            if (!known) throw new Error('no addresses yet');
+            return of({ region: { dateFormat: 'dd.MM.yyyy' } });
+        };
+        const service = asking(answer);
+        const before = service.dateFormat();
+
+        expect(() => service.ensureLoaded()).not.toThrow();
+        expect(service.dateFormat()).toBe(before);
+
+        known = true;
+        service.ensureLoaded();
+        expect(service.dateFormat()).toBe('dd.MM.yyyy');
+    });
 });
 
 describe('UserCalendarPreferencesService: a zone set back to automatic', () => {
