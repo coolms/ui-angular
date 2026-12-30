@@ -92,13 +92,34 @@ describe('Full dates follow the date format a person chose; words stay for today
         dateFormat.set('dd/MM/yyyy');
     });
 
-    it('a chosen format writes only the full dates, those before this year; this year stays day and month', () => {
+    it.each([
+        ['dd/MM/yyyy', '10/07', '10/07/2025'], ['dd.MM.yyyy', '10.07', '10.07.2025'], ['MM/dd/yyyy', '07/10', '07/10/2025'],
+        ['yyyy-MM-dd', '07-10', '2025-07-10'], ['dd MMM yyyy', '10 Jul', '10 Jul 2025'], ['MMM d, yyyy', 'Jul 10', 'Jul 10, 2025'],
+    ])('a chosen format writes the days of this year without the year, those of another with it: %s', (format, short, full) => {
         const fmt = service();
         chosen.set(true);
-        expect(fmt.row('2026-11-12T09:00:00Z', now)).toBe('Nov 12');
-        expect(fmt.dayLabel('2026-07-10T09:00:00Z', now)).toBe('Jul 10');
-        expect(fmt.row('2025-07-10T09:00:00Z', now)).toBe('10/07/2025');
-        expect(fmt.dayLabel('2025-07-10T09:00:00Z', now)).toBe('10/07/2025');
+        dateFormat.set(format);
+        expect(fmt.row('2026-07-10T09:00:00Z', now)).toBe(short);
+        expect(fmt.dayLabel('2026-07-10T09:00:00Z', now)).toBe(short);
+        expect(fmt.row('2025-07-10T09:00:00Z', now)).toBe(full);
+        expect(fmt.dayLabel('2025-07-10T09:00:00Z', now)).toBe(full);
+    });
+
+    it('a table says the day by the same rule, with the time where it has one', () => {
+        const fmt = service();
+        expect(fmt.listDate('2026-11-20T05:29:00Z', now)).toBe('20/11');
+        expect(fmt.listDateTime('2026-11-20T05:29:00Z', now)).toBe('20/11 08:29');
+        expect(fmt.listDateTime('2025-07-10T09:00:00Z', now)).toBe('10/07/2025 12:00');
+        expect(fmt.listDate(null, now)).toBe('');
+        expect(fmt.listDateTime('not a date', now)).toBe('');
+    });
+
+    it('the year turns in the zone of the person', () => {
+        const fmt = service();
+        // 22:30Z on 31 December is 01:30 on 1 January in Moscow.
+        const newYear = new Date('2026-12-31T22:30:00Z');
+        expect(fmt.listDate('2026-12-31T20:00:00Z', newYear)).toBe('31/12/2026');
+        expect(fmt.listDateTime('2026-12-31T21:05:00Z', newYear)).toBe('01/01 00:05');
     });
 
     it('today, yesterday and the weekday stay words, chosen format or not', () => {
