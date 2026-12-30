@@ -9,16 +9,20 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
-## Unreleased
+## 2.0.0-alpha.20 - 2026-12-31
+
+Needs `@coolms/core-angular` 2.0.0-alpha.15 and `@coolms/ui-client` 0.1.0-alpha.37.
 
 - **An editor can open a file where the person left it** (`EDITOR_PLACES`): the sheet, the cell, how far it was scrolled and the
   zoom, or the block of a text, kept on the server for the person and the file, apart from the file itself. An application
   provides it with `provideEditorPlaces()`; without it every file opens at its beginning. No file waits for the place, and
   every refusal passes without a word.
+
 - **The dates of a list follow the person's date format, without the year in this year** (`DateTimeFormatService.row()`,
   `listDate()`, `listDateTime()`, the date cells of `cms-datagrid`): "22.12", "12/22" or "Dec 22", and "22.12.2025" for a day
   of another year. A row said "Dec 22" whatever the person had chosen, and a table wrote the year every time, by a formatter
   of its own, which is gone. The rule is `@coolms/ui-client`'s.
+
 - **A person's date format is asked for as soon as a date is written** (`UserCalendarPreferencesService.ensureLoaded()`): the
   call asks by itself. The formatter relied on it, and where nothing else on the page asked, dates kept the installation's format.
   An answer that a newer question has overtaken is not taken.
