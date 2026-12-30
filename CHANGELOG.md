@@ -31,9 +31,13 @@ predate this file would be a worse record than not having them.
 
 - **A list of dynamic records that could not be loaded says so** (`dynamic-record-list`), in place of an empty grid: Elevate
   where the session is not elevated and that is what is missing, else Try again. Rows already read stay when only a further
-  page fails. The host is told of the failure and can ask the list to read again.
+  page fails. The host is told of the failure, with the refusal, and can ask the list to read again.
 
 - **The space of a website is called "Website: " and its name** in the explorer, as the server calls it elsewhere.
+
+- **A window keeps its form when the elevation ends** (`cms-elevation-cover`): one line inside any window that needs an elevated
+  session. The window stays with everything typed in it, covered with "Elevate to continue"; once the session is elevated
+  the cover goes and the focus returns to the field it was in. The header stays free, so the window still closes.
 
 ## 2.0.0-alpha.19 - 2026-12-28
 
