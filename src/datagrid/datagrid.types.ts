@@ -1,7 +1,7 @@
 // Typed contract -- mirrors DataGridRenderDefinition / DataGridResult PHP VOs exactly.
 // No `any` anywhere.
 
-import type { CapabilityState } from '../ui/capability-state';
+import type { CapabilityState } from '@coolms/core-angular';
 
 /**
  * Column kinds supported by the DataGrid renderer / filter row.

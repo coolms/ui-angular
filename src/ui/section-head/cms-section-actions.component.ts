@@ -11,7 +11,7 @@ import {
     output,
     signal,
 } from '@angular/core';
-import { ContextMenuService, type ContextMenuItem } from '../../context-menu/context-menu.service';
+import { ContextMenuService, type ContextMenuItem } from '@coolms/core-angular';
 import { iconForName } from '../icons/bootstrap-icons';
 import { SectionRowFit, type SectionPlan } from './section-fit';
 

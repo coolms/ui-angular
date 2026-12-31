@@ -19,13 +19,14 @@ import { PAGE_CLOSURE } from './state/page-closure';
 import { actionIdOf, type BoundGrid, type RowMenuSource } from './row-menu-source';
 import { bulkSpecOf, confirmWords, itemUrl, summaryWords, UNSENDABLE, type BulkSpec, type NotDone } from './bulk-action';
 import { ConfirmDialogService } from './confirm-dialog.service';
-import { CAPABILITIES_CONTEXT_KEY, CAPABILITIES_PARTIAL_CONTEXT_KEY, CAPABILITY_REFUSALS_CONTEXT_KEY, capabilityStateOf } from './capability-state';
 import { bulkState, capabilityUrls, capabilityUrlsOfOne, rowsOf, splitByAnswers, type CapabilityRow } from './bulk-capabilities';
 import { ToastService } from './toast.service';
 import { HttpClient } from '@angular/common/http';
-import { ElevationService, ErrorHandlerService, isElevationRefusal, naviAccessOf } from '@coolms/core-angular';
+import {
+    CAPABILITIES_CONTEXT_KEY, CAPABILITIES_PARTIAL_CONTEXT_KEY, CAPABILITY_REFUSALS_CONTEXT_KEY, capabilityStateOf, ElevationService,
+    ErrorHandlerService, isElevationRefusal, naviAccessOf, type NaviGraphNode,
+} from '@coolms/core-angular';
 import { firstValueFrom, timeout } from 'rxjs';
-import type { NaviGraphNode } from '@coolms/core-angular';
 
 /** For each bar's tree, whether the session was elevated when it was last read: the trees are kept between pages. */
 const barReadWhileElevated = new Map<string, boolean>();

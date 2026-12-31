@@ -1,4 +1,4 @@
-import { UNWORDED_REASON } from '../context-menu/unworded-reason';
+import { UNWORDED_REASON } from '@coolms/core-angular';
 import { bulkState, capabilityUrls, notIncludedLines, rowsOf, splitByAnswers, type CapabilityRow } from './bulk-capabilities';
 
 const OWN = 'You cannot delete your own account here; use your account page.';

@@ -1,7 +1,6 @@
 import type { DataGridColumnDef } from '../datagrid/datagrid.types';
 import { offeredInRowMenu } from '@coolms/ui-client';
-import { selectedCountOf } from './selection-cardinality';
-import type { NaviGraphNode } from '@coolms/core-angular';
+import { selectedCountOf, type NaviGraphNode } from '@coolms/core-angular';
 
 /**
  * A grid's row actions taken from its list page's action bar: the bar's own navigation tree, so the bar, the row menu

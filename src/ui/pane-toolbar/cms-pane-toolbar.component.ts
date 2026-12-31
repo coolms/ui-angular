@@ -14,7 +14,7 @@ import {
     untracked,
     viewChild,
 } from '@angular/core';
-import { ContextMenuService } from '../../context-menu/context-menu.service';
+import { ContextMenuService } from '@coolms/core-angular';
 import {
     type PaneToolbarAction,
     type PaneToolbarWidths,

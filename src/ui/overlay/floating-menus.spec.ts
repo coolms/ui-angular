@@ -3,12 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Store } from '@ngxs/store';
-import { ErrorHandlerService } from '@coolms/core-angular';
+import { ErrorHandlerService, ContextMenuComponent, ContextMenuService, FloatingMenus } from '@coolms/core-angular';
 
-import { ContextMenuComponent } from '../../context-menu/context-menu.component';
-import { ContextMenuService } from '../../context-menu/context-menu.service';
 import { LazySelectComponent } from '../lazy-select/lazy-select.component';
-import { FloatingMenus } from '@coolms/core-angular';
 
 @Component({
     standalone: true,

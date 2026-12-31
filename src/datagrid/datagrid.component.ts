@@ -19,7 +19,10 @@ import {
     ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CmsLoaderComponent } from '@coolms/core-angular';
+import {
+    CmsLoaderComponent, ElevationService, ErrorHandlerService, isElevationRefusal, type NaviGraphNode, NaviGraphService, UserPreferencesService,
+    ContextMenuService, ContextMenuItem, nodeAvailability, bindKeys,
+} from '@coolms/core-angular';
 import { linkMayLead } from '@coolms/ui-client';
 
 import { FormsModule } from '@angular/forms';
@@ -72,12 +75,7 @@ import { ColumnChooserComponent } from './column-chooser.component';
 import { anyOf } from './any-of';
 import { dragBorder, fitBorder, fractionsOf, resolveWidths, stepBorder, type ResolvedWidths } from './column-widths';
 import { DataGridLiveEventsService, type DataGridChangeEvent } from './datagrid-live-events.service';
-import {
-    ElevationService, ErrorHandlerService, isElevationRefusal, type NaviGraphNode, NaviGraphService, UserPreferencesService,
-} from '@coolms/core-angular';
-import { ContextMenuService, ContextMenuItem } from '../context-menu/context-menu.service';
 import { actionIdOf, defaultActionNode, rowMenuNodes, type RowMenuSource } from '../ui/row-menu-source';
-import { nodeAvailability } from '../ui/node-availability';
 import {
     DateRangePickerComponent,
     type DateRangeValue,
@@ -102,7 +100,6 @@ import {
 } from './cell-widgets/datagrid-cell-widget-registry';
 import { DateTimeFormatService } from '../util/date-time-format.service';
 import { LoadingComponent } from '../ui/state/loading.component';
-import { bindKeys } from '../ui/keyboard-scope/keyboard-scope.service';
 import { EmptyStateComponent } from '../ui/state/empty-state.component';
 import { ErrorBannerComponent } from '../ui/state/error-banner.component';
 import { ElevationRequiredComponent } from '../ui/state/elevation-required.component';
