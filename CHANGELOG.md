@@ -9,6 +9,13 @@ currently serves. Earlier alphas are deliberately not reconstructed: entries are
 in the same commit as the work they describe, and inventing the ones that
 predate this file would be a worse record than not having them.
 
+## Unreleased
+
+- **An editor can be fetched when its first file is opened** (`FileEditorRegistry.register(mime, { load })`, beside
+  `{ component }`): it is known at once, so menus and pages offer it, and costs nothing until then. Two presses open one
+  editor; one that cannot be fetched is said, and the next press tries again. **A descriptor's `component` may now be
+  missing**: who reads it asks for `load` as well.
+
 ## 2.0.0-alpha.20 - 2026-12-31
 
 Needs `@coolms/core-angular` 2.0.0-alpha.15 and `@coolms/ui-client` 0.1.0-alpha.37.
