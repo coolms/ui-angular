@@ -15,6 +15,10 @@ predate this file would be a worse record than not having them.
   `{ component }`): it is known at once, so menus and pages offer it, and costs nothing until then. Two presses open one
   editor; one that cannot be fetched is said, and the next press tries again. **A descriptor's `component` may now be
   missing**: who reads it asks for `load` as well.
+- **The context menu lives in `@coolms/core-angular` now** and is passed on from here under the same names: `ContextMenuComponent`,
+  `ContextMenuService`, `EscCoordinatorService`, `KeyboardScopeService`, `capabilityStateOf`, `firstDisabling` and the types beside
+  them. Nothing changes for whoever takes them from here. The editors, which this package itself uses, can open the same menu.
+- Needs the `@coolms/core-angular` that has the context menu.
 
 ## 2.0.0-alpha.20 - 2026-12-31
 

@@ -3,10 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Store } from '@ngxs/store';
-import { ErrorHandlerService } from '@coolms/core-angular';
+import { ErrorHandlerService, ContextMenuComponent, ContextMenuService } from '@coolms/core-angular';
 
-import { ContextMenuComponent } from '../context-menu/context-menu.component';
-import { ContextMenuService } from '../context-menu/context-menu.service';
 import { CmsPageHeaderComponent } from './cms-page-header.component';
 import type { ToolbarAction } from './page-toolbar.component';
 

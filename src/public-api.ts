@@ -42,8 +42,10 @@ export * from './ui/drop-zone.directive';
 export * from './ui/dropzone/cms-dropzone.directive';
 export * from './ui/dtmpl-token-input/cms-dtmpl-token-input.component';
 export * from './ui/entity-picker/cms-entity-picker.component';
-export * from './ui/esc-coordinator/esc-coordinator.service';
-export * from './ui/keyboard-scope/keyboard-scope.service';
+export { EscCoordinatorService } from '@coolms/core-angular';
+export type { EscHandler } from '@coolms/core-angular';
+export { KeyboardScopeService, controlOwnsKey, bindKeys } from '@coolms/core-angular';
+export type { KeyHandler, KeyBindingOptions } from '@coolms/core-angular';
 export * from './ui/explorer-accordion/explorer-accordion.component';
 export * from './ui/explorer-accordion/space-dto';
 export * from './ui/explorer-accordion/space-selection.store';
@@ -74,8 +76,10 @@ export * from './ui/page-actions.service';
 export * from './ui/page-footer.service';
 export * from './ui/page-title.service';
 export * from './ui/page-toolbar.component';
-export * from './ui/capability-state';
-export * from './ui/disabled-by';
+export { CAPABILITIES_CONTEXT_KEY, CAPABILITIES_PARTIAL_CONTEXT_KEY, NO_ACCESS_REASON, leastCapabilities, CAPABILITY_REFUSALS_CONTEXT_KEY, capabilityRefusals, capabilityContext, refusalPhraseOf, capabilityStateOf } from '@coolms/core-angular';
+export type { CapabilityState, CapabilityRefusal } from '@coolms/core-angular';
+export { disablingConditions, firstDisabling } from '@coolms/core-angular';
+export type { DisablingCondition } from '@coolms/core-angular';
 export * from './ui/pane-splitter/cms-pane-splitter.component';
 export * from './ui/keep-tallest.directive';
 export * from './ui/list-box/cms-list-box.component';
@@ -161,8 +165,9 @@ export * from './centrifugo/centrifugo-admin.service';
 export * from './centrifugo/types';
 
 // -- Context menus -------------------------------------------------------------
-export * from './context-menu/context-menu.component';
-export * from './context-menu/context-menu.service';
+export { ContextMenuComponent, sharedRefusalOf } from '@coolms/core-angular';
+export { ContextMenuService, UNWORDED_REASON } from '@coolms/core-angular';
+export type { ContextMenuItem, ContextMenuFocus } from '@coolms/core-angular';
 export { FLOATING_BELOW_THEN_ABOVE, FLOATING_BELOW_THEN_ABOVE_END } from '@coolms/core-angular';
 export * from './ui/overlay/floating-scroll';
 

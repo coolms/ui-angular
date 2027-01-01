@@ -5,7 +5,7 @@
  * item is refused, the action is disabled with that reason.
  */
 
-import { UNWORDED_REASON } from '../context-menu/unworded-reason';
+import { UNWORDED_REASON } from '@coolms/core-angular';
 
 /** One answer: an item (its id), the action, and the server's state, code and sentence. */
 export interface CapabilityRow {

@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Dialog } from '@angular/cdk/dialog';
-import { KeyboardScopeService } from '../keyboard-scope/keyboard-scope.service';
+import { KeyboardScopeService } from '@coolms/core-angular';
 import { DeleteNodeDialogComponent, type DeleteNodeDialogResult } from './delete-node-dialog.component';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
 

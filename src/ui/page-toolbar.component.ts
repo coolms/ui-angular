@@ -16,12 +16,11 @@ import {
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngxs/store';
-import { AppConfigState, ElevationService, NaviGraphService, NaviGraphNode, naviAccessOf } from '@coolms/core-angular';
-import { capabilityStateOf, refusalPhraseOf } from './capability-state';
-import { lockReasonOf, lockTitle, lockWords, selectedCountOf } from './selection-cardinality';
+import {
+    AppConfigState, ElevationService, NaviGraphService, NaviGraphNode, naviAccessOf, capabilityStateOf, refusalPhraseOf, lockReasonOf, lockTitle,
+    lockWords, selectedCountOf, nodeAvailability, ContextMenuService, UNWORDED_REASON, type ContextMenuItem,
+} from '@coolms/core-angular';
 import { selectedCountLabel, selectionNeedOf, shownForSelectionOnly } from '@coolms/ui-client';
-import { nodeAvailability } from './node-availability';
-import { ContextMenuService, UNWORDED_REASON, type ContextMenuItem } from '../context-menu/context-menu.service';
 import { givingWayUnits } from './section-head/cms-section-actions.component';
 import { SectionRowFit, type SectionPlan } from './section-head/section-fit';
 export interface ToolbarAction {

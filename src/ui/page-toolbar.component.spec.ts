@@ -5,9 +5,8 @@ import { Router } from '@angular/router';
 import { Store } from '@ngxs/store';
 import { of } from 'rxjs';
 import { PageToolbarComponent, ToolbarAction } from './page-toolbar.component';
-import { ElevationService, NaviGraphService, NaviGraphNode, ErrorHandlerService } from '@coolms/core-angular';
+import { ElevationService, NaviGraphService, NaviGraphNode, ErrorHandlerService, ContextMenuService } from '@coolms/core-angular';
 import { signal } from '@angular/core';
-import { ContextMenuService } from '../context-menu/context-menu.service';
 /**
  * Pins how a NaviGraph node becomes a ToolbarAction -- specifically the
  * conditions that decide an action's STATE rather than its existence.

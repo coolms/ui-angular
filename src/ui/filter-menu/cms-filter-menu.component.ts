@@ -11,7 +11,7 @@ import {
     untracked,
 } from '@angular/core';
 
-import { ContextMenuService, type ContextMenuFocus } from '../../context-menu/context-menu.service';
+import { ContextMenuService, type ContextMenuFocus } from '@coolms/core-angular';
 
 /** One choice of a list's filter: its value and its words. */
 export interface FilterMenuOption {

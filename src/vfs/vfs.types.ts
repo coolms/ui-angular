@@ -1,4 +1,4 @@
-import type { CapabilityState } from '../ui/capability-state';
+import type { CapabilityState } from '@coolms/core-angular';
 
 export interface VfsNodeDto {
     readonly id:          string;

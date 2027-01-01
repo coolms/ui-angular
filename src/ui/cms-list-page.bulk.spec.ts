@@ -1,16 +1,16 @@
 import { vi } from 'vitest';
-import { UNWORDED_REASON } from '../context-menu/unworded-reason';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { ELEVATION_REQUIRED_PROBLEM_TYPE, ElevationService, ErrorHandlerService, type NaviGraphNode } from '@coolms/core-angular';
+import {
+    UNWORDED_REASON, ELEVATION_REQUIRED_PROBLEM_TYPE, ElevationService, ErrorHandlerService, type NaviGraphNode, capabilityStateOf, refusalPhraseOf,
+} from '@coolms/core-angular';
 import { CmsListPageComponent } from './cms-list-page.component';
 import { ConfirmDialogService, type ConfirmDialogData } from './confirm-dialog.service';
 import type { ConfirmQuestion } from './dialog/native-dialog.service';
 import { ToastService } from './toast.service';
 import type { BoundGrid } from './row-menu-source';
-import { capabilityStateOf, refusalPhraseOf } from './capability-state';
 
 /**
  * A bulk Delete on the Groups page: with 3 rows selected, one danger confirmation naming them,
